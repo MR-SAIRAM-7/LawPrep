@@ -7,53 +7,89 @@ import { useQuery } from '@/db/useQuery';
 import { localized } from '@/domain/content/schema';
 import { topicLabel } from '@/domain/content/taxonomy';
 import { t } from '@/i18n';
+import type { AchievementDef } from '@/domain/gamification/achievements';
 import { cardProgressRepo, type Familiarity } from '@/repositories/cardProgressRepo';
 import { contentRepo } from '@/repositories/contentRepo';
+import { gamificationService } from '@/services/gamificationService';
 import { sessionService } from '@/services/sessionService';
-import { Bilingual, Button, Card, ChipGroup, Pill, Row, Screen, SectionTitle, Text } from '@/ui';
+import { useSettings } from '@/stores/settings';
+import {
+  answerFeedback,
+  Bilingual,
+  Button,
+  Card,
+  ChipGroup,
+  Pill,
+  Row,
+  Screen,
+  SectionTitle,
+  Text,
+} from '@/ui';
 
 import { useContentLanguage, useOptionLabel } from '../shared/display';
+import { UnlockBanner } from '../shared/gamification';
 import { MatchTable, OptionButton, PassageBlock } from '../test/components';
+import { NotFound } from '../shared/NotFound';
 
 export function CardScreen() {
   const { cardId } = useLocalSearchParams<{ cardId: string }>();
   const router = useRouter();
   const { mode, primary } = useContentLanguage();
   const label = useOptionLabel();
+  const game = useSettings().gamificationEnabled;
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  // Achievements unlocked by opening this card, and by passing its quick check.
+  const [readUnlocks, setReadUnlocks] = useState<AchievementDef[]>([]);
+  const [checkUnlocks, setCheckUnlocks] = useState<AchievementDef[]>([]);
 
   const data = useQuery(() => {
     const card = contentRepo.getCard(cardId);
     if (!card) return null;
+    // Next card in the same topic: the next unread one, else simply the next one.
+    const siblings = contentRepo.listCards({ topic: card.topic });
+    const at = siblings.findIndex((c) => c.id === cardId);
+    const after = [...siblings.slice(at + 1), ...siblings.slice(0, Math.max(at, 0))];
+    const inTopic =
+      after.find((c) => cardProgressRepo.get(c.id).status === 'NEW') ?? siblings[at + 1] ?? undefined;
+    // Topic finished: keep the reading streak going with the first unread card elsewhere.
+    const elsewhere = inTopic
+      ? undefined
+      : contentRepo.listCards().find((c) => c.id !== cardId && cardProgressRepo.get(c.id).status === 'NEW');
+    const nextCard = inTopic ?? elsewhere;
     return {
       card,
       progress: cardProgressRepo.get(cardId),
       checks: contentRepo.questionsByIds(card.quickCheckIds),
+      nextCard,
+      nextIsNewTopic: !inTopic && Boolean(elsewhere),
     };
   }, [cardId]);
 
   useEffect(() => {
-    if (data?.card) {
-      cardProgressRepo.advance(cardId, 'READ');
-      notifyDataChanged();
-    }
-    // Mark as read once, when the card opens.
+    if (!data?.card) return;
+    // Mark as read once, when the card opens (each card is its own screen, so state starts fresh).
+    const unlocked = gamificationService.unlockedBy(() => cardProgressRepo.advance(cardId, 'READ'));
+    notifyDataChanged();
+    if (unlocked.length) setTimeout(() => setReadUnlocks(unlocked), 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardId]);
 
-  if (!data) return null;
-  const { card, progress, checks } = data;
+  if (!data) return <NotFound />;
+  const { card, progress, checks, nextCard, nextIsNewTopic } = data;
 
   const answer = (questionId: string, key: string, correctKey: string) => {
     if (answers[questionId]) return;
     const next = { ...answers, [questionId]: key };
     setAnswers(next);
+    answerFeedback(key === correctKey);
     const allRight = checks.every((q) => next[q.id] === q.correctKey);
     if (key === correctKey && allRight) {
-      cardProgressRepo.advance(cardId, 'CHECKED');
+      setCheckUnlocks(gamificationService.unlockedBy(() => cardProgressRepo.advance(cardId, 'CHECKED')));
       notifyDataChanged();
     }
   };
+
+  const seeAchievements = () => router.push('/achievements');
 
   const practise = (ids?: string[]) => {
     const id = ids?.length
@@ -79,6 +115,8 @@ export function CardScreen() {
           {card.lawVersionDate ? <Pill label={`Law as of ${card.lawVersionDate}`} /> : null}
         </Row>
       </View>
+
+      {game ? readUnlocks.map((a) => <UnlockBanner key={a.id} a={a} onPress={seeAchievements} />) : null}
 
       <Bilingual text={card.explanation} mode={mode} />
 
@@ -157,6 +195,8 @@ export function CardScreen() {
         </>
       ) : null}
 
+      {game ? checkUnlocks.map((a) => <UnlockBanner key={a.id} a={a} onPress={seeAchievements} />) : null}
+
       <Card>
         <Text variant="label" tone="muted">
           {t('card.familiarity')}
@@ -176,9 +216,30 @@ export function CardScreen() {
       </Card>
 
       <View style={{ gap: 8 }}>
+        {nextCard && nextIsNewTopic ? (
+          <Text tone="muted" variant="caption">
+            {t('card.topicDone', { topic: topicLabel(card.topic) })}
+          </Text>
+        ) : null}
+        {nextCard ? (
+          <Button
+            label={
+              nextIsNewTopic
+                ? `${t('card.nextTopic')} · ${topicLabel(nextCard.topic)}`
+                : `${t('card.next')} · ${localized(nextCard.title, primary)}`
+            }
+            icon="arrow-right"
+            onPress={() => router.replace(`/card/${nextCard.id}`)}
+          />
+        ) : (
+          <Text tone="muted" variant="caption">
+            {t('card.allRead')}
+          </Text>
+        )}
         <Button
           label={t('card.practiseTopic')}
           icon="pencil-outline"
+          variant={nextCard ? 'secondary' : 'primary'}
           onPress={() => practise(card.questionIds)}
         />
       </View>

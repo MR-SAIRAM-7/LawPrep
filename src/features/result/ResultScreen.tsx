@@ -11,19 +11,24 @@ import { formatDuration } from '@/domain/exam/timer';
 import { t } from '@/i18n';
 import { attemptRepo } from '@/repositories/attemptRepo';
 import { contentRepo } from '@/repositories/contentRepo';
+import { gamificationService } from '@/services/gamificationService';
 import { sessionService } from '@/services/sessionService';
+import { useSettings } from '@/stores/settings';
 import { accuracyColor, BarRow, Button, Card, pct, Pill, Row, Screen, SectionTitle, Stat, Text } from '@/ui';
+
+import { RewardsCard } from '../shared/gamification';
 
 export function ResultScreen() {
   const { attemptId } = useLocalSearchParams<{ attemptId: string }>();
   const router = useRouter();
+  const game = useSettings((s) => s.gamificationEnabled);
 
   const data = useQuery(() => {
     const attempt = attemptRepo.get(attemptId);
     if (!attempt) return null;
     const questions = contentRepo.questionsByIds(attempt.questionIds);
     const responses = attemptRepo.responses(attemptId);
-    return { attempt, questions, responses };
+    return { attempt, questions, responses, reward: gamificationService.rewardFor(attemptId) };
   }, [attemptId]);
 
   const view = useMemo(() => {
@@ -76,6 +81,10 @@ export function ResultScreen() {
           />
         ) : null}
       </Card>
+
+      {game && data.reward ? (
+        <RewardsCard reward={data.reward} onAchievements={() => router.push('/achievements')} />
+      ) : null}
 
       <Card>
         <Row>

@@ -47,6 +47,7 @@ Test screen ─► useTestSession ─► attemptRepo (autosave every change)
             └► submitService (one transaction):
                  fill responses → mark first exposures → Leitner revision → mark submitted
                  → gamificationService (XP ledger, daily activity, badges)
+               then: snapshot before/after → SessionReward saved for the result screen
 
 Screens ─► useQuery(() => repo.query()) ─► re-runs after notifyDataChanged()
 ```
@@ -56,25 +57,27 @@ Screens ─► useQuery(() => repo.query()) ─► re-runs after notifyDataChang
 - **SQLite is synchronous** (expo-sqlite). Repository functions return values directly. Keep queries cheap; the dataset is thousands of rows, not millions.
 - **`useQuery`** (`src/db/useQuery.ts`) memoises a query and re-runs it when a dependency changes or any service calls `notifyDataChanged()`.
 - **Correctness is never stored.** Responses store the selected option and the key at answer time; scores use the current key. Fixing a key corrects every old result and shows "Answer corrected" in review.
-- **Derived data is recomputable.** XP totals, streaks and mastery tiers come from history through pure domain functions.
+- **Derived data is recomputable.** XP totals, streaks, achievements and mastery tiers come from history through pure domain functions.
+- **Rewards never block learning.** The reward snapshot runs after the submit transaction and any failure is swallowed; the Settings toggle hides the game layer but learning is always recorded.
 
 ## Key modules
 
-| Module                            | Responsibility                                                                           |
-| --------------------------------- | ---------------------------------------------------------------------------------------- |
-| `domain/exam/scoring.ts`          | Tally correct / wrong / unanswered overall, by section and by topic                      |
-| `domain/exam/timer.ts`            | Remaining time from the stored deadline, clamped to `[0, duration]`                      |
-| `domain/exam/palette.ts`          | CBT palette states and the submit summary                                                |
-| `domain/exam/pacing.ts`           | Questions answered at 30 / 60 minutes vs an even pace                                    |
-| `domain/analytics/metrics.ts`     | Topic / section stats, weak topics, slow-and-wrong, error tags, confidence matrix, trend |
-| `domain/revision/leitner.ts`      | 1 / 3 / 7 / 14-day boxes                                                                 |
-| `domain/gamification/xp.ts`       | Idempotent XP ledger with daily cap and rules version                                    |
-| `domain/gamification/streak.ts`   | Streaks with rest tokens and board-exam pauses                                           |
-| `domain/mastery/tiers.ts`         | Bronze / Silver / Gold from fresh-question evidence                                      |
-| `domain/practice/selection.ts`    | Seeded question picking for practice and the daily challenge                             |
-| `services/submitService.ts`       | The submit transaction                                                                   |
-| `services/syncService.ts`         | List → diff → download → upsert                                                          |
-| `features/test/useTestSession.ts` | In-memory test state, autosaved to SQLite                                                |
+| Module                                | Responsibility                                                                           |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `domain/exam/scoring.ts`              | Tally correct / wrong / unanswered overall, by section and by topic                      |
+| `domain/exam/timer.ts`                | Remaining time from the stored deadline, clamped to `[0, duration]`                      |
+| `domain/exam/palette.ts`              | CBT palette states and the submit summary                                                |
+| `domain/exam/pacing.ts`               | Questions answered at 30 / 60 minutes vs an even pace                                    |
+| `domain/analytics/metrics.ts`         | Topic / section stats, weak topics, slow-and-wrong, error tags, confidence matrix, trend |
+| `domain/revision/leitner.ts`          | 1 / 3 / 7 / 14-day boxes                                                                 |
+| `domain/gamification/xp.ts`           | Idempotent XP ledger with daily cap and rules version                                    |
+| `domain/gamification/streak.ts`       | Streaks with rest tokens and board-exam pauses                                           |
+| `domain/gamification/achievements.ts` | Achievements as data (metric + target), progress and "newly earned" between snapshots    |
+| `domain/mastery/tiers.ts`             | Bronze / Silver / Gold from fresh-question evidence                                      |
+| `domain/practice/selection.ts`        | Seeded question picking for practice and the daily challenge                             |
+| `services/submitService.ts`           | The submit transaction                                                                   |
+| `services/syncService.ts`             | List → diff → download → upsert                                                          |
+| `features/test/useTestSession.ts`     | In-memory test state, autosaved to SQLite                                                |
 
 ## How to…
 

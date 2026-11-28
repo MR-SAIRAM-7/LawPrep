@@ -6,6 +6,8 @@ export { Chip, ChipGroup, Pill } from './Chip';
 export { Icon, type IconName } from './Icon';
 export { Divider, EmptyState, ListRow, Row, SectionTitle, Stat } from './Layout';
 export { ProgressBar } from './ProgressBar';
+export { ProgressRing } from './ProgressRing';
 export { Screen } from './Screen';
 export { Text, type Tone } from './Text';
 export { fonts, radius, spacing, TOUCH_TARGET, useTheme, type Palette, type Theme } from './theme';
+export { answerFeedback, tapFeedback } from './haptics';

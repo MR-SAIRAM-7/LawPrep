@@ -10,6 +10,7 @@
 import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
 import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
+import { Platform } from 'react-native';
 
 import { isSyncConfigured } from '@/config/env';
 import { db } from '@/db/client';
@@ -24,7 +25,7 @@ export const BACKGROUND_SYNC_TASK = 'lawprep-background-sync';
 /** Minutes between background syncs (a minimum; Android decides the exact time). */
 const INTERVAL_MINUTES = 4 * 60;
 
-TaskManager.defineTask(BACKGROUND_SYNC_TASK, async () => {
+const runSync = async () => {
   try {
     await migrate(db, migrations);
     refreshTaxonomy();
@@ -38,11 +39,14 @@ TaskManager.defineTask(BACKGROUND_SYNC_TASK, async () => {
   } catch {
     return BackgroundTask.BackgroundTaskResult.Failed;
   }
-});
+};
+
+// Background tasks exist only on Android and iOS (not in the browser preview).
+if (Platform.OS !== 'web') TaskManager.defineTask(BACKGROUND_SYNC_TASK, runSync);
 
 /** Registers the periodic sync once per install (safe to call on every start). */
 export async function registerBackgroundSync(): Promise<boolean> {
-  if (!isSyncConfigured()) return false;
+  if (!isSyncConfigured() || Platform.OS === 'web') return false;
   try {
     if ((await BackgroundTask.getStatusAsync()) !== BackgroundTask.BackgroundTaskStatus.Available)
       return false;

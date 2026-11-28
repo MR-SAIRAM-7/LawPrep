@@ -14,6 +14,9 @@ sqlite.execSync('PRAGMA journal_mode = WAL;');
 
 export const db = drizzle(sqlite, { schema });
 
+/** Native opens synchronously; the web build (client.web.ts) has to wait for its worker. */
+export const whenDatabaseReady: Promise<void> = Promise.resolve();
+
 export type Db = typeof db;
 /** A transaction handle, for repository functions that accept one. */
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];

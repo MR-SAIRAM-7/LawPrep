@@ -7,6 +7,8 @@ import { SECTION_LABELS, topicLabel } from '@/domain/content/taxonomy';
 import { ERROR_TAG_LABELS, ERROR_TAGS } from '@/domain/exam/types';
 import { t } from '@/i18n';
 import { analyticsService } from '@/services/analyticsService';
+import { gamificationService } from '@/services/gamificationService';
+import { useSettings } from '@/stores/settings';
 import {
   accuracyColor,
   BarRow,
@@ -28,6 +30,11 @@ export function ProgressScreen() {
   const router = useRouter();
   const [scope, setScope] = useState<FactScope>('FIRST');
   const p = useQuery(() => analyticsService.progress(scope), [scope]);
+  const game = useSettings((s) => s.gamificationEnabled);
+  const badges = useQuery(() => {
+    const { list } = gamificationService.achievements();
+    return { earned: list.filter((a) => a.earned).length, total: list.length };
+  }, []);
 
   const wrongTotal = ERROR_TAGS.reduce((s, tag) => s + p.errorTags[tag], 0) + p.errorTags.UNTAGGED;
 
@@ -41,6 +48,18 @@ export function ProgressScreen() {
         value={scope}
         onChange={setScope}
       />
+
+      {game ? (
+        <Card>
+          <ListRow
+            icon="trophy-outline"
+            title={t('progress.achievements')}
+            subtitle={t('game.achievementsSubtitle')}
+            right={<Pill label={`${badges.earned}/${badges.total}`} tone="accent" />}
+            onPress={() => router.push('/achievements')}
+          />
+        </Card>
+      ) : null}
 
       {p.overall.attempted === 0 ? (
         <EmptyState icon="chart-line" title={t('progress.empty')} />

@@ -4,6 +4,7 @@ dist
 android
 ios
 src/db/migrations
+server/drizzle
 content/build
 assets/seed
 package-lock.json

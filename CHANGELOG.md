@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0 — 2026-11-28
+
+Learning that feels rewarding, without rewarding time spent.
+
+- **Rewards after every session:** XP gained (by reason), level progress, whether today now counts toward the streak, and any achievement just unlocked. Stored with the attempt, so reopening a result shows the same card.
+- **Achievements:** 16 earned only by learning (questions answered, streak length, cards read and checked, revision cleared, daily challenges, papers, PYQ papers, topics mastered), each with progress. New Achievements screen with level, streak week, rest days and "next up".
+- **Home redesign:** daily-goal ring, streak week, +XP today and a single next step (revision → today's challenge → practise your weakest topic); "New for you" lists a new model paper and unread cards.
+- **Learn flow:** "Next card" goes straight to the next unread card, then to the next topic; reading or passing a quick check celebrates any achievement on the spot.
+- **Practice:** "N in a row" on correct answers; haptic feedback for right and wrong answers.
+- The whole game layer still switches off in Settings; learning is always recorded.
+- "Not available" screen when a link points at withdrawn content; `npm run web` browser preview.
+- Backend version 1.2.0 (reported by `/health`).
+
 ## 1.1.0 — 2026-11-28
 
 Nothing about the content is hard-coded any more.

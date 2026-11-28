@@ -9,9 +9,9 @@ import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
-import { AppState, ScrollView, StyleSheet } from 'react-native';
+import { AppState, Platform, ScrollView, StyleSheet } from 'react-native';
 
-import { db } from '@/db/client';
+import { db, whenDatabaseReady } from '@/db/client';
 import migrations from '@/db/migrations/migrations';
 import { notificationService } from '@/services/notificationService';
 import { registerBackgroundSync } from '@/services/backgroundSync';
@@ -29,7 +29,16 @@ function backgroundSync() {
     .catch(() => undefined);
 }
 
+/** Waits for the database (immediate on Android; the web preview opens it asynchronously). */
 export default function RootLayout() {
+  const [dbReady, setDbReady] = useState(Platform.OS !== 'web');
+  useEffect(() => {
+    if (!dbReady) void whenDatabaseReady.then(() => setDbReady(true));
+  }, [dbReady]);
+  return dbReady ? <AppRoot /> : null;
+}
+
+function AppRoot() {
   const theme = useTheme();
   const migration = useMigrations(db, migrations);
   const [fontsLoaded, fontError] = useFonts({ NotoSansTelugu_400Regular, NotoSansTelugu_600SemiBold });

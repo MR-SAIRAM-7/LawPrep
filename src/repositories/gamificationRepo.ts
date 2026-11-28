@@ -1,8 +1,17 @@
 /** XP ledger, daily activity and badges (Phase 2). */
-import { asc, desc, eq, sum } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, like, sum } from 'drizzle-orm';
 
 import { db, type Executor } from '@/db/client';
-import { badgeAwards, dailyActivity, xpEvents } from '@/db/schema';
+import {
+  attempts,
+  badgeAwards,
+  cardProgress,
+  dailyActivity,
+  dailyChallenges,
+  questionSets,
+  responses,
+  xpEvents,
+} from '@/db/schema';
 import type { BadgeAward } from '@/domain/gamification/badges';
 import type { XpCategory, XpEntry } from '@/domain/gamification/xp';
 import type { DayKey } from '@/lib/day';
@@ -87,5 +96,63 @@ export const gamificationRepo = {
         .onConflictDoNothing()
         .run();
     }
+  },
+
+  /** Counts behind the achievements (everything except streak and mastery). */
+  counts(tx: Executor = db) {
+    const n = (rows: { n: number }[]) => rows[0]?.n ?? 0;
+    const submitted = eq(attempts.status, 'SUBMITTED');
+    const answered = n(
+      tx
+        .select({ n: count() })
+        .from(responses)
+        .innerJoin(attempts, eq(attempts.id, responses.attemptId))
+        .where(and(submitted, isNotNull(responses.selectedKey)))
+        .all(),
+    );
+    const cardsRead = n(
+      tx
+        .select({ n: count() })
+        .from(cardProgress)
+        .where(inArray(cardProgress.status, ['READ', 'CHECKED']))
+        .all(),
+    );
+    const cardsChecked = n(
+      tx.select({ n: count() }).from(cardProgress).where(eq(cardProgress.status, 'CHECKED')).all(),
+    );
+    const revisionCleared = n(
+      tx.select({ n: count() }).from(xpEvents).where(like(xpEvents.key, 'revision:%')).all(),
+    );
+    const challengesDone = n(
+      tx.select({ n: count() }).from(dailyChallenges).where(isNotNull(dailyChallenges.completedAt)).all(),
+    );
+    const papers = tx
+      .select({ kind: questionSets.kind, questionCount: questionSets.questionCount })
+      .from(attempts)
+      .innerJoin(questionSets, eq(questionSets.id, attempts.setId))
+      .where(and(submitted, eq(attempts.mode, 'MOCK'), inArray(questionSets.kind, ['mock', 'pyq_paper'])))
+      .all();
+    return {
+      answered,
+      cardsRead,
+      cardsChecked,
+      revisionCleared,
+      challengesDone,
+      papersDone: papers.length,
+      pyqPapersDone: papers.filter((p) => p.kind === 'pyq_paper').length,
+    };
+  },
+
+  /** Meaningful-day flags for the given days (for the week strip on Home). */
+  activityFor(days: readonly DayKey[]): Map<DayKey, boolean> {
+    if (!days.length) return new Map();
+    return new Map(
+      db
+        .select({ day: dailyActivity.day, meaningful: dailyActivity.meaningful })
+        .from(dailyActivity)
+        .where(inArray(dailyActivity.day, [...days]))
+        .all()
+        .map((r) => [r.day, r.meaningful]),
+    );
   },
 };

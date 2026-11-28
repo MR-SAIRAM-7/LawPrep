@@ -9,6 +9,7 @@ import { t } from '@/i18n';
 import { contentRepo } from '@/repositories/contentRepo';
 import { sessionService } from '@/services/sessionService';
 import { Button, Card, Icon, Pill, Row, Screen, Text } from '@/ui';
+import { NotFound } from '../shared/NotFound';
 
 export function InstructionsScreen() {
   const { setId } = useLocalSearchParams<{ setId: string }>();
@@ -23,7 +24,7 @@ export function InstructionsScreen() {
     return { set, bySection, profile: contentRepo.examProfile(set.examProfileId ?? EXAM.profileId) };
   }, [setId]);
 
-  if (!data) return null;
+  if (!data) return <NotFound />;
   const { set, bySection, profile } = data;
   const isPaper = set.kind === 'pyq_paper' || set.kind === 'mock';
   const minutes = isPaper

@@ -10,7 +10,19 @@ import { CONFIDENCE_LABELS, CONFIDENCE_LEVELS, MODE_BEHAVIOUR } from '@/domain/e
 import { t } from '@/i18n';
 import { contentRepo } from '@/repositories/contentRepo';
 import { useSettings } from '@/stores/settings';
-import { Bilingual, Button, Card, ChipGroup, Icon, Pill, Row, Text, spacing, useTheme } from '@/ui';
+import {
+  answerFeedback,
+  Bilingual,
+  Button,
+  Card,
+  ChipGroup,
+  Icon,
+  Pill,
+  Row,
+  Text,
+  spacing,
+  useTheme,
+} from '@/ui';
 
 import { nextContentLanguage, useContentLanguage, useOptionLabel } from '../shared/display';
 import {
@@ -32,6 +44,7 @@ export function TestScreen() {
   const label = useOptionLabel();
   const updateSettings = useSettings((s) => s.update);
   const askConfidence = useSettings((s) => s.askConfidence);
+  const game = useSettings((s) => s.gamificationEnabled);
 
   const s = useTestSession();
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -92,6 +105,24 @@ export function TestScreen() {
   const summary = submitSummary(attempt.questionIds, new Map(Object.entries(s.responses)));
   const hasTelugu = Boolean(q.question.te || q.passage?.text.te);
   const modeLabel = { en: 'EN', te: 'తె', both: 'EN+తె' }[mode];
+
+  // Answers right in a row, counting back from the latest checked answer (practice modes).
+  const keyById = new Map(s.questions.map((x) => [x.id, x.correctKey]));
+  const answeredInOrder = Object.entries(s.responses)
+    .filter(([, r]) => r.selectedKey != null && r.answeredAt != null)
+    .sort((a, b) => (a[1].answeredAt ?? 0) - (b[1].answeredAt ?? 0));
+  let inARow = 0;
+  for (let i = answeredInOrder.length - 1; i >= 0; i--) {
+    const [id, r] = answeredInOrder[i];
+    if (r.selectedKey !== keyById.get(id)) break;
+    inARow += 1;
+  }
+
+  const checkAnswer = () => {
+    const chosen = pending?.key;
+    s.check();
+    if (chosen) answerFeedback(chosen === q.correctKey);
+  };
 
   const optionState = (key: string): OptionState => {
     if (checked) {
@@ -184,18 +215,27 @@ export function TestScreen() {
                 />
               </>
             ) : null}
-            <Button label={t('test.check')} icon="check" onPress={s.check} />
+            <Button label={t('test.check')} icon="check" onPress={checkAnswer} />
           </Card>
         ) : null}
 
         {/* Practice: feedback */}
         {checked ? (
           <Card tone={response?.selectedKey === q.correctKey ? 'success' : 'danger'}>
-            <Text variant="bodyStrong">
-              {response?.selectedKey === q.correctKey
-                ? t('test.correct')
-                : t('test.incorrect', { key: label(q.correctKey) })}
-            </Text>
+            <Row>
+              <Icon
+                name={response?.selectedKey === q.correctKey ? 'check-circle' : 'close-circle'}
+                color={response?.selectedKey === q.correctKey ? 'success' : 'danger'}
+              />
+              <Text variant="bodyStrong" style={styles.flex}>
+                {response?.selectedKey === q.correctKey
+                  ? t('test.correct')
+                  : t('test.incorrect', { key: label(q.correctKey) })}
+              </Text>
+              {game && response?.selectedKey === q.correctKey && inARow >= 2 ? (
+                <Pill label={`🔥 ${t('game.inARow', { n: inARow })}`} tone="accent" />
+              ) : null}
+            </Row>
             <Bilingual text={q.explanation} mode={mode} />
             {q.lawVersionNote ? (
               <Text variant="caption" tone="muted">

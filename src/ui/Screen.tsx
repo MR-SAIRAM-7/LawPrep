@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Platform, RefreshControl, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { Text } from './Text';
@@ -33,7 +33,7 @@ export function Screen({
 }: ScreenProps) {
   const { colors } = useTheme();
   const header = title ? (
-    <View style={styles.header}>
+    <View style={[styles.header, Platform.OS === 'web' && styles.webTabsClearance]}>
       <View style={styles.headerText}>
         <Text variant="display" accessibilityRole="header">
           {title}
@@ -73,4 +73,6 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   headerText: { flex: 1, gap: spacing.xs },
+  // Tab screens only: the web preview's tab bar floats over the top of the page.
+  webTabsClearance: { paddingTop: 56 },
 });

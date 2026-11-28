@@ -1,6 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { NativeTabs } from 'expo-router/native-tabs';
 import type { ComponentProps } from 'react';
+import { Platform } from 'react-native';
 
 import { t, type StringKey } from '@/i18n';
 import { useTheme } from '@/ui';
@@ -26,9 +27,12 @@ export default function TabsLayout() {
       {TABS.map((tab) => (
         <NativeTabs.Trigger key={tab.name} name={tab.name}>
           <NativeTabs.Trigger.Label>{t(tab.label)}</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon
-            src={<NativeTabs.Trigger.VectorIcon family={MaterialCommunityIcons} name={tab.icon} />}
-          />
+          {/* Vector tab icons are rendered to images natively; the web preview shows labels only. */}
+          {Platform.OS !== 'web' ? (
+            <NativeTabs.Trigger.Icon
+              src={<NativeTabs.Trigger.VectorIcon family={MaterialCommunityIcons} name={tab.icon} />}
+            />
+          ) : null}
         </NativeTabs.Trigger>
       ))}
     </NativeTabs>

@@ -77,6 +77,17 @@ export const analyticsService = {
       .map((t) => t.topic);
   },
 
+  /** Topics at Bronze mastery or better (for achievements). */
+  masteredTopicCount(): number {
+    const byTopic = new Map<TopicId, ResponseFact[]>();
+    for (const f of analyticsRepo.facts()) byTopic.set(f.topic, [...(byTopic.get(f.topic) ?? []), f]);
+    let n = 0;
+    for (const facts of byTopic.values()) {
+      if (evaluateTier(topicEvidence(facts, masteryRules), masteryRules) !== 'NONE') n += 1;
+    }
+    return n;
+  },
+
   topicProgress(topic: TopicId): TopicProgress | undefined {
     const facts = analyticsRepo.facts().filter((f) => f.topic === topic);
     if (facts.length === 0) return undefined;

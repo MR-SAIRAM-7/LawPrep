@@ -17,7 +17,7 @@ import type { Scheduler } from './scheduler';
 import { adminRoutes } from './routes/admin';
 import { publicRoutes } from './routes/public';
 
-export const SERVER_VERSION = '1.0.0';
+export const SERVER_VERSION = '1.2.0';
 
 export interface AppDeps {
   config: Config;

@@ -10,6 +10,7 @@ import { sessionService } from '@/services/sessionService';
 import { Bilingual, Button, Card, ListRow, Pill, Row, Screen, SectionTitle, Text } from '@/ui';
 
 import { useContentLanguage } from '../shared/display';
+import { NotFound } from '../shared/NotFound';
 
 /** A study note: a few minutes of structured reading, then linked cards and practice. */
 export function MaterialScreen() {
@@ -27,7 +28,7 @@ export function MaterialScreen() {
     };
   }, [materialId]);
 
-  if (!data) return null;
+  if (!data) return <NotFound />;
   const { material, cards, questionCount } = data;
 
   const practise = () => {

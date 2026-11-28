@@ -34,17 +34,18 @@ The repository ships no past papers. Add them from the official sources yourself
 
 ## What the app does
 
-| Area                                                                                                                         | Status |
-| ---------------------------------------------------------------------------------------------------------------------------- | ------ |
-| Home: countdown to TG LAWCET, resume, revision due, daily challenge, PYQ drill, focus topic, maxim of the day, announcements | ✅     |
-| Learn: concept cards and study notes by topic, quick checks, "have you studied this?" diagnostic                             | ✅     |
-| Practice: section / topic / size, all questions or previous-year only, instant feedback, confidence, wrong & bookmarked sets | ✅     |
-| Mocks: PYQ papers by year and TG-pattern model papers; CBT palette, mark for review, auto-submit, resume after a crash       | ✅     |
-| Result and review: sections, pacing, explanations, "Learn this concept", error tags, notes, "answer corrected", report       | ✅     |
-| Progress: first-exposure vs all, trend, section and topic accuracy, mastery tiers, error-tag mix, confidence check           | ✅     |
-| Revision queue (1 / 3 / 7 / 14 days), XP ledger, streaks, rest tokens, board-exam mode                                       | ✅     |
-| Content sync from the backend; push notification when new content is published                                               | ✅     |
-| Labels: "AI-written · auto-checked" on generated content, "Previous-year question" on PYQs                                   | ✅     |
+| Area                                                                                                                            | Status |
+| ------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| Home: daily-goal ring, streak week and one clear next step; "New for you" (new model paper, unread cards); countdown, PYQ drill | ✅     |
+| Learn: concept cards and study notes by topic, quick checks, "Next card" reading flow across topics, "have you studied this?"   | ✅     |
+| Practice: section / topic / size, all questions or previous-year only, instant feedback, confidence, wrong & bookmarked sets    | ✅     |
+| Mocks: PYQ papers by year and TG-pattern model papers; CBT palette, mark for review, auto-submit, resume after a crash          | ✅     |
+| Result and review: sections, pacing, explanations, "Learn this concept", error tags, notes, "answer corrected", report          | ✅     |
+| Progress: first-exposure vs all, trend, section and topic accuracy, mastery tiers, error-tag mix, confidence check              | ✅     |
+| Revision queue (1 / 3 / 7 / 14 days), streaks with rest tokens, board-exam mode                                                 | ✅     |
+| Rewards: XP and levels, 16 achievements with progress, a rewards card after every session, "N in a row", haptics                | ✅     |
+| Content sync from the backend; push notification when new content is published                                                  | ✅     |
+| Labels: "AI-written · auto-checked" on generated content, "Previous-year question" on PYQs                                      | ✅     |
 
 ## How automatic content works
 
@@ -72,6 +73,8 @@ npm start          # scan the QR code with Expo Go
 ```
 
 The app runs on the bundled starter pack without a backend. To connect it to your backend, set `EXPO_PUBLIC_API_URL` in `.env` (see `.env.example`).
+
+No phone handy? `npm run web` opens a browser preview of the same app (handy for checking screens; the real app is Android).
 
 Run the backend locally (needs Postgres):
 

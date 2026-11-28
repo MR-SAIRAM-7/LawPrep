@@ -13,7 +13,7 @@ import { db } from '@/db/client';
 import { notifyDataChanged } from '@/db/events';
 import { dailyChallenges } from '@/db/schema';
 import { isCorrect } from '@/domain/exam/scoring';
-import type { LearningEvent } from '@/domain/gamification/xp';
+import type { LearningEvent, XpEntry } from '@/domain/gamification/xp';
 import { cycleKey, enqueue, isDue, review } from '@/domain/revision/leitner';
 import { toDayKey } from '@/lib/day';
 import { attemptRepo } from '@/repositories/attemptRepo';
@@ -31,6 +31,8 @@ export const submitService = {
 
     const questions = contentRepo.questionsByIds(attempt.questionIds);
     const today = toDayKey(now);
+    const before = safely(() => gamificationService.snapshot(today));
+    let awarded: XpEntry[] = [];
     const events: LearningEvent[] = [];
     let answered = 0;
 
@@ -102,7 +104,7 @@ export const submitService = {
         events.push({ type: 'MOCK_DONE', at: now, setId: attempt.setId, attemptId });
       }
 
-      gamificationService.record(tx, {
+      awarded = gamificationService.record(tx, {
         attempt,
         events,
         answered,
@@ -112,6 +114,20 @@ export const submitService = {
       });
     });
 
+    // Rewards are presentation only: a problem here must never undo a submitted attempt.
+    if (before) {
+      safely(() =>
+        gamificationService.saveReward(attemptId, before, gamificationService.snapshot(today), awarded),
+      );
+    }
     notifyDataChanged();
   },
 };
+
+function safely<T>(fn: () => T): T | null {
+  try {
+    return fn();
+  } catch {
+    return null;
+  }
+}

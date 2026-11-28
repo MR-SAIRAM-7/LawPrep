@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useQuery } from '@/db/useQuery';
 import { topicLabel } from '@/domain/content/taxonomy';
@@ -8,6 +8,7 @@ import { seededRandom } from '@/domain/practice/selection';
 import { t } from '@/i18n';
 import { diffDays, toDayKey } from '@/lib/day';
 import { attemptRepo } from '@/repositories/attemptRepo';
+import { cardProgressRepo } from '@/repositories/cardProgressRepo';
 import { contentRepo } from '@/repositories/contentRepo';
 import { revisionRepo } from '@/repositories/revisionRepo';
 import { analyticsService } from '@/services/analyticsService';
@@ -22,12 +23,14 @@ import {
   Icon,
   ListRow,
   Pill,
-  ProgressBar,
+  ProgressRing,
   Row,
   Screen,
   SectionTitle,
   Text,
 } from '@/ui';
+
+import { LevelBar, StreakWeek } from '../shared/gamification';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -36,33 +39,73 @@ export function HomeScreen() {
   const settings = useSettings();
   const [refreshing, setRefreshing] = useState(false);
   const today = toDayKey();
+  const game = settings.gamificationEnabled;
 
   const data = useQuery(() => {
     const sets = contentRepo.listSets();
-    const maxims = contentRepo.listCards({ topic: 'LEGAL_MAXIMS' });
+    const cards = contentRepo.listCards();
+    const progress = cardProgressRepo.all();
+    const maxims = cards.filter((c) => c.topic === 'LEGAL_MAXIMS');
     const maxim = maxims.length ? maxims[Math.floor(seededRandom(today)() * maxims.length)] : undefined;
-    const focus = analyticsService.focusTopics(1)[0];
+    const recent = sets.filter((s) => Date.now() - s.releaseAt < WEEK_MS && s.kind !== 'card_check');
+    const newPaper = recent.find(
+      (s) => (s.kind === 'mock' || s.kind === 'pyq_paper') && !attemptRepo.hasAttemptedSet(s.id),
+    );
     return {
       inProgress: attemptRepo.inProgress(),
       due: revisionRepo.dueCount(today),
       challenge: sessionService.challengeStatus(today),
       game: gamificationService.summary(today),
-      focus,
-      newSets: sets.filter((s) => Date.now() - s.releaseAt < WEEK_MS && s.kind !== 'card_check').slice(0, 3),
+      week: gamificationService.week(today),
+      focus: analyticsService.focusTopics(1)[0],
+      newPaper,
+      newSets: recent.filter((s) => s.id !== newPaper?.id).slice(0, 3),
+      unreadCards: cards.filter((c) => (progress.get(c.id)?.status ?? 'NEW') === 'NEW').length,
+      notes: contentRepo.listMaterials().length,
       hasSample: sets.some((s) => s.isSample),
       maxim,
       announcement: contentRepo.activeAnnouncement(),
       pyqCount: contentRepo.pyqQuestionCount(),
-      focusPyq: focus ? contentRepo.questionPool({ topic: focus, pyqOnly: true }).length : 0,
+      focusPyq: 0,
     };
   }, [today]);
 
   const daysLeft = diffDays(today, settings.examDate);
   const boardMode = isBoardModeActive(settings.boardModeRanges, today);
+  const g = data.game;
+  const goalLeft = Math.max(g.dailyTarget - g.practicedToday, 0);
 
   const open = (attemptId: string | null) => {
     if (attemptId) router.push(`/test/${attemptId}`);
   };
+
+  // One clear next step: revision due → today's challenge → practice (weakest topic first).
+  const next = data.due
+    ? {
+        label: t('home.startRevision', { n: data.due }),
+        icon: 'cards-outline' as const,
+        run: () => router.push('/revision'),
+      }
+    : data.challenge !== 'DONE'
+      ? {
+          label: t('home.startChallenge'),
+          icon: 'lightning-bolt' as const,
+          run: () => open(sessionService.startDailyChallenge(today)),
+        }
+      : {
+          label: data.focus
+            ? `${t('home.startPractice')} · ${topicLabel(data.focus)}`
+            : t('home.startPractice'),
+          icon: 'pencil' as const,
+          run: () =>
+            open(
+              sessionService.startPractice({
+                count: 10,
+                topic: data.focus,
+                title: data.focus ? topicLabel(data.focus) : t('tab.practice'),
+              }),
+            ),
+        };
 
   const refresh = async () => {
     setRefreshing(true);
@@ -84,12 +127,6 @@ export function HomeScreen() {
           <Icon name="cog-outline" size={26} />
         </Pressable>
       }>
-      {data.hasSample ? (
-        <Card tone="accent">
-          <Text variant="label">{t('home.sampleBanner')}</Text>
-        </Card>
-      ) : null}
-
       {data.announcement ? (
         <Card tone="primary">
           <Text variant="bodyStrong">{data.announcement.title}</Text>
@@ -111,9 +148,76 @@ export function HomeScreen() {
         </Card>
       ) : null}
 
+      {/* Today: goal ring, streak and the one next step */}
+      <Card>
+        <Row gap={16}>
+          <ProgressRing
+            value={g.practicedToday / g.dailyTarget}
+            color={goalLeft === 0 ? 'success' : 'primary'}
+            accessibilityLabel={t('home.practiceTarget', { done: g.practicedToday, target: g.dailyTarget })}>
+            <Text variant="heading">{Math.min(g.practicedToday, g.dailyTarget)}</Text>
+            <Text variant="caption" tone="muted">
+              / {g.dailyTarget}
+            </Text>
+          </ProgressRing>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text variant="label" tone="muted">
+              {t('home.goal')}
+            </Text>
+            <Text variant="heading">
+              {goalLeft === 0 ? t('home.goalDone') : t('home.goalLeft', { n: goalLeft })}
+            </Text>
+            {game ? (
+              <Row gap={6}>
+                <Icon name="fire" color="accent" size={18} />
+                <Text variant="label" tone="accent">
+                  {g.streak.current ? t('home.streak', { n: g.streak.current }) : t('game.startStreak')}
+                </Text>
+                {g.xpToday ? <Pill label={`+${g.xpToday} XP`} tone="accent" /> : null}
+              </Row>
+            ) : null}
+            {boardMode ? <Pill label={t('home.boardMode')} tone="accent" /> : null}
+          </View>
+        </Row>
+        {game ? <StreakWeek days={data.week} /> : null}
+        <Button label={next.label} icon={next.icon} onPress={next.run} />
+      </Card>
+
+      {data.newPaper || data.unreadCards || data.newSets.length ? (
+        <>
+          <SectionTitle title={t('home.newForYou')} />
+          <Card>
+            {data.newPaper ? (
+              <ListRow
+                icon="file-document-edit-outline"
+                title={t('home.newPaper', { title: data.newPaper.title })}
+                subtitle={t('common.questions', { n: data.newPaper.questionCount })}
+                onPress={() => router.push(`/instructions/${data.newPaper!.id}`)}
+              />
+            ) : null}
+            {data.unreadCards ? (
+              <ListRow
+                icon="cards-outline"
+                title={t('home.newCards', { n: data.unreadCards })}
+                subtitle={data.notes ? t('home.plusNotes', { n: data.notes }) : undefined}
+                onPress={() => router.push('/learn')}
+              />
+            ) : null}
+            {data.newSets.map((s) => (
+              <ListRow
+                key={s.id}
+                icon="new-box"
+                title={s.title}
+                subtitle={t('common.questions', { n: s.questionCount })}
+                onPress={() => router.push(`/instructions/${s.id}`)}
+              />
+            ))}
+          </Card>
+        </>
+      ) : null}
+
       <SectionTitle title={t('home.today')} />
       <Card>
-        {boardMode ? <Pill label={t('home.boardMode')} tone="accent" /> : null}
         <ListRow
           icon="cards-outline"
           title={data.due ? t('home.revisionDue', { n: data.due }) : t('home.revisionNone')}
@@ -130,40 +234,25 @@ export function HomeScreen() {
           <ListRow
             icon="history"
             title={t('home.pyqDrill')}
-            subtitle={data.focus && data.focusPyq >= 5 ? topicLabel(data.focus) : undefined}
             onPress={() =>
-              open(
-                sessionService.startPractice({
-                  source: 'PYQ',
-                  count: 10,
-                  topic: data.focus && data.focusPyq >= 5 ? data.focus : undefined,
-                  title: 'PYQ drill',
-                }),
-              )
+              open(sessionService.startPractice({ source: 'PYQ', count: 10, title: 'PYQ drill' }))
             }
           />
         ) : null}
-        <Text variant="label" tone="muted">
-          {t('home.practiceTarget', { done: data.game.practicedToday, target: data.game.dailyTarget })}
-        </Text>
-        <ProgressBar value={data.game.practicedToday / data.game.dailyTarget} color="success" />
       </Card>
 
-      {settings.gamificationEnabled ? (
-        <Card>
-          <Row>
-            <Icon name="fire" color="accent" />
-            <Text variant="bodyStrong" style={{ flex: 1 }}>
-              {t('home.streak', { n: data.game.streak.current })}
-            </Text>
-            {data.game.streak.tokensAvailable ? (
-              <Pill label={t('home.tokens', { n: data.game.streak.tokensAvailable })} />
-            ) : null}
-          </Row>
-          <Text variant="label" tone="muted">
-            {t('home.level', { title: data.game.level.level.title, xp: data.game.xpTotal })}
+      {game ? (
+        <Card onPress={() => router.push('/achievements')} accessibilityLabel={t('game.achievements')}>
+          <LevelBar
+            title={g.level.level.title}
+            progress={g.level.progress}
+            nextTitle={g.level.next?.title ?? null}
+            xpToNext={g.level.next ? Math.max(g.level.next.minXp - g.xpTotal, 0) : null}
+            xp={g.xpTotal}
+          />
+          <Text variant="label" tone="primary">
+            {t('game.seeAchievements')}
           </Text>
-          <ProgressBar value={data.game.level.progress} color="accent" />
         </Card>
       ) : null}
 
@@ -178,26 +267,8 @@ export function HomeScreen() {
       ) : (
         <Card>
           <Text tone="muted">{t('home.focusEmpty')}</Text>
-          <Button label={t('practice.start')} variant="secondary" onPress={() => router.push('/practice')} />
         </Card>
       )}
-
-      {data.newSets.length ? (
-        <>
-          <SectionTitle title={t('home.newSets')} />
-          <Card>
-            {data.newSets.map((s) => (
-              <ListRow
-                key={s.id}
-                icon="new-box"
-                title={s.title}
-                subtitle={t('common.questions', { n: s.questionCount })}
-                onPress={() => router.push(`/instructions/${s.id}`)}
-              />
-            ))}
-          </Card>
-        </>
-      ) : null}
 
       {data.maxim ? (
         <>
@@ -207,6 +278,12 @@ export function HomeScreen() {
             <Bilingual text={data.maxim.remember} mode={settings.contentLanguage} />
           </Card>
         </>
+      ) : null}
+
+      {data.hasSample ? (
+        <Text variant="caption" tone="muted">
+          {t('home.sampleBanner')}
+        </Text>
       ) : null}
     </Screen>
   );

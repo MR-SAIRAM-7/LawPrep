@@ -99,7 +99,7 @@ function card(input: { topic: string; telugu: boolean }) {
     subtopic: null,
     title: { en: `[Mock] Concept ${n}: ${input.topic}`, te: te(input.telugu, `భావన ${n}`) },
     explanation: {
-      en: `[Mock] This card was written by the offline development generator for ${input.topic}. Real cards are written by the language model once ANTHROPIC_API_KEY is set.`,
+      en: `[Mock] This card was written by the offline development generator for ${input.topic}. Real cards are written by a language model once an API key (Anthropic, Gemini, Groq or OpenAI) is set on the server.`,
       te: te(input.telugu, 'అభివృద్ధి కోసం రాసిన నమూనా కార్డు.'),
     },
     example: null,
