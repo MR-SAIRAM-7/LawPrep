@@ -43,6 +43,7 @@ export function SettingsScreen() {
   const [examDate, setExamDate] = useState(s.examDate);
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [pushMessage, setPushMessage] = useState<string | null>(null);
   const today = toDayKey();
   const boardActive = isBoardModeActive(s.boardModeRanges, today);
   const boardEnd = s.boardModeRanges.find((r) => r.start <= today && r.end >= today)?.end;
@@ -61,11 +62,28 @@ export function SettingsScreen() {
     setSyncing(false);
     setSyncMessage(
       r.status === 'OK'
-        ? `${r.newSets} new, ${r.updatedSets} updated sets, ${r.cards} cards`
+        ? t('settings.syncResult', {
+            sets: r.newSets,
+            updated: r.updatedSets,
+            cards: r.cards,
+            notes: r.materials,
+          })
         : r.status === 'ERROR'
           ? (r.error ?? 'Sync failed')
           : null,
     );
+  };
+
+  const togglePush = async (on: boolean) => {
+    setPushMessage(null);
+    if (!on) {
+      await notificationService.disablePush(s.pushToken);
+      s.update({ pushEnabled: false, pushToken: null });
+      return;
+    }
+    const r = await notificationService.enablePush();
+    if (r.ok) s.update({ pushEnabled: true, pushToken: r.token });
+    else setPushMessage(r.reason);
   };
 
   return (
@@ -180,6 +198,15 @@ export function SettingsScreen() {
               onPress={syncNow}
             />
             {syncMessage ? <Text variant="caption">{syncMessage}</Text> : null}
+            <ToggleRow label={t('settings.push')} value={s.pushEnabled} onChange={togglePush} />
+            <Text variant="caption" tone="muted">
+              {t('settings.pushHint')}
+            </Text>
+            {pushMessage ? (
+              <Text variant="caption" tone="danger">
+                {pushMessage}
+              </Text>
+            ) : null}
           </>
         ) : (
           <Text tone="muted">{t('settings.syncNotConfigured')}</Text>

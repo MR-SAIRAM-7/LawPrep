@@ -51,7 +51,8 @@ function createAttempt(opts: CreateOptions): string {
   return id;
 }
 
-export type PracticeSource = 'NEW' | 'WRONG' | 'BOOKMARKED';
+/** NEW = any question (unseen first); PYQ = previous-year TG LAWCET questions only. */
+export type PracticeSource = 'NEW' | 'PYQ' | 'WRONG' | 'BOOKMARKED';
 
 export interface PracticeRequest {
   section?: SectionId;
@@ -87,7 +88,11 @@ export const sessionService = {
     } else if (req.source === 'BOOKMARKED') {
       ids = metaRepo.bookmarkedIds().slice(0, req.count);
     } else {
-      const pool = contentRepo.questionPool({ section: req.section, topic: req.topic });
+      const pool = contentRepo.questionPool({
+        section: req.section,
+        topic: req.topic,
+        pyqOnly: req.source === 'PYQ',
+      });
       ids = pickPracticeQuestions(pool, {
         count: req.count,
         seenIds: attemptRepo.answeredQuestionIds(),

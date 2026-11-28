@@ -144,6 +144,8 @@ export function TestScreen() {
           <Pill label={SECTION_LABELS[q.section].part} />
           <Pill label={TOPIC_LABELS[q.topic]} />
           {q.isSample ? <Pill label={t('common.sample')} tone="accent" /> : null}
+          {q.isPyq ? <Pill label={t('common.pyq')} tone="success" /> : null}
+          {q.isAi ? <Pill label={t('common.ai')} /> : null}
           {response?.flagged ? <Pill label={t('palette.MARKED')} tone="accent" /> : null}
         </Row>
 

@@ -134,6 +134,7 @@ describe('public sync API', () => {
       await ctx.app.inject('/v1/manifest'),
     );
     expect(m.sets.length).toBeGreaterThan(0);
+    expect((m as unknown as { examProfiles: { id: string }[] }).examProfiles.map((p) => p.id)).toEqual(['TG_LAWCET_5Y']);
     const sets = json<{ sets: unknown[] }>(
       await ctx.app.inject({ method: 'POST', url: '/v1/sets/batch', payload: { ids: m.sets.map((s) => s.id) } }),
     ).sets;

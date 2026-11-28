@@ -1,5 +1,6 @@
 /** Server entry point: config → database migrations → HTTP server → scheduler. */
 import { buildApp } from './app';
+import { ensureExamProfile } from './content/bootstrap';
 import { loadConfig } from './config';
 import { createDatabase, runMigrations } from './db/client';
 import { createLlm, GenerationService } from './generation/service';
@@ -16,6 +17,7 @@ async function main() {
   logger.info('Applying database migrations…');
   await runMigrations(database);
   await failStaleRuns(database.db);
+  await ensureExamProfile(database.db);
 
   const push = new PushService(database.db, config);
   const llm = createLlm(config);

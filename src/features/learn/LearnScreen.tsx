@@ -17,15 +17,21 @@ export function LearnScreen() {
   const router = useRouter();
   const data = useQuery(() => {
     const cards = contentRepo.listCards();
+    const materials = contentRepo.listMaterials();
     const progress = cardProgressRepo.all();
-    const byTopic = new Map<TopicId, { total: number; read: number }>();
+    const byTopic = new Map<TopicId, { total: number; read: number; notes: number }>();
+    const entry = (topic: TopicId) => {
+      const e = byTopic.get(topic) ?? { total: 0, read: 0, notes: 0 };
+      byTopic.set(topic, e);
+      return e;
+    };
     for (const c of cards) {
-      const entry = byTopic.get(c.topic) ?? { total: 0, read: 0 };
-      entry.total += 1;
-      if ((progress.get(c.id)?.status ?? 'NEW') !== 'NEW') entry.read += 1;
-      byTopic.set(c.topic, entry);
+      const e = entry(c.topic);
+      e.total += 1;
+      if ((progress.get(c.id)?.status ?? 'NEW') !== 'NEW') e.read += 1;
     }
-    return { byTopic, total: cards.length };
+    for (const m of materials) entry(m.topic).notes += 1;
+    return { byTopic, total: cards.length + materials.length };
   }, []);
 
   return (
@@ -44,9 +50,13 @@ export function LearnScreen() {
               return (
                 <ListRow
                   key={topic}
-                  icon={p.read === p.total ? 'check-circle-outline' : 'book-open-variant'}
+                  icon={p.total && p.read === p.total ? 'check-circle-outline' : 'book-open-variant'}
                   title={TOPIC_LABELS[topic]}
-                  subtitle={t('learn.cards', { read: p.read, total: p.total })}
+                  subtitle={
+                    p.notes
+                      ? t('learn.cardsAndNotes', { read: p.read, total: p.total, notes: p.notes })
+                      : t('learn.cards', { read: p.read, total: p.total })
+                  }
                   onPress={() => router.push(`/topic/${topic}`)}
                 />
               );

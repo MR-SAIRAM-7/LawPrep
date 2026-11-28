@@ -15,6 +15,7 @@ export interface SeedResult {
   seedVersion: number;
   sets: number;
   cards: number;
+  materials: number;
 }
 
 /** Loaded lazily with `require` so the type checker does not parse the whole JSON file. */
@@ -25,7 +26,7 @@ function bundledSeed(): unknown {
 export function importBundledSeed(raw: unknown = bundledSeed()): SeedResult {
   const stored = Number(contentRepo.getMeta(SEED_VERSION_KEY) ?? 0);
   const peekVersion = (raw as { seedVersion?: number }).seedVersion ?? 0;
-  if (peekVersion <= stored) return { imported: false, seedVersion: stored, sets: 0, cards: 0 };
+  if (peekVersion <= stored) return { imported: false, seedVersion: stored, sets: 0, cards: 0, materials: 0 };
 
   const bundle = SeedBundleSchema.parse(raw);
   const localSets = contentRepo.localSetVersions();
@@ -33,14 +34,23 @@ export function importBundledSeed(raw: unknown = bundledSeed()): SeedResult {
   // Never downgrade content that sync already updated.
   const sets: QuestionSet[] = bundle.sets.filter((s) => (localSets.get(s.id) ?? 0) <= s.version);
   const cards = bundle.cards.filter((c) => (localCards.get(c.id) ?? 0) <= c.version);
+  const localMaterials = contentRepo.localMaterialVersions();
+  const materials = bundle.materials.filter((m) => (localMaterials.get(m.id) ?? 0) <= m.version);
   const now = Date.now();
 
   db.transaction((tx) => {
     contentRepo.upsertExamProfiles(tx, bundle.examProfiles);
     contentRepo.upsertSets(tx, sets, now);
     contentRepo.upsertCards(tx, cards);
+    contentRepo.upsertMaterials(tx, materials);
     contentRepo.setMeta(tx, SEED_VERSION_KEY, String(bundle.seedVersion));
   });
   notifyDataChanged();
-  return { imported: true, seedVersion: bundle.seedVersion, sets: sets.length, cards: cards.length };
+  return {
+    imported: true,
+    seedVersion: bundle.seedVersion,
+    sets: sets.length,
+    cards: cards.length,
+    materials: materials.length,
+  };
 }

@@ -29,6 +29,9 @@ export interface SettingsState {
   reminderHour: number;
   reminderMinute: number;
   lastSyncAt: number | null;
+  /** "New content" push notifications from the backend. */
+  pushEnabled: boolean;
+  pushToken: string | null;
 }
 
 interface SettingsActions {
@@ -48,6 +51,8 @@ export const DEFAULT_SETTINGS: SettingsState = {
   reminderHour: 19,
   reminderMinute: 0,
   lastSyncAt: null,
+  pushEnabled: false,
+  pushToken: null,
 };
 
 export const useSettings = create<SettingsState & SettingsActions>()(

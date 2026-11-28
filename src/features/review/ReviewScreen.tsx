@@ -14,6 +14,7 @@ import { t, type StringKey } from '@/i18n';
 import { attemptRepo, type SavedResponse } from '@/repositories/attemptRepo';
 import { contentRepo } from '@/repositories/contentRepo';
 import { metaRepo, type QuestionMeta } from '@/repositories/metaRepo';
+import { REPORT_REASON_LABELS, REPORT_REASONS, reportService, type ReportReason } from '@/services/reportService';
 import { Bilingual, Button, Card, ChipGroup, Icon, Pill, Row, Text, radius, spacing, useTheme } from '@/ui';
 
 import { useContentLanguage, useOptionLabel } from '../shared/display';
@@ -173,6 +174,8 @@ const ReviewItem = memo(function ReviewItem({
       {expanded ? (
         <View style={styles.detail}>
           {corrected ? <Pill label={t('review.corrected')} tone="accent" /> : null}
+          {q.isPyq ? <Pill label={t('common.pyq')} tone="success" /> : null}
+          {q.isAi ? <Pill label={t('common.ai')} /> : null}
           {q.passage ? <PassageBlock passage={q.passage} mode={mode} /> : null}
           {q.match ? <MatchTable match={q.match} mode={mode} /> : null}
           {q.options.map((o) => {
@@ -270,11 +273,72 @@ const ReviewItem = memo(function ReviewItem({
             multiline
             style={[styles.note, { borderColor: colors.border, color: colors.text }]}
           />
+          <ReportBox questionId={q.id} />
         </View>
       ) : null}
     </Card>
   );
 });
+
+/** "Report a problem": a reason, an optional note, sent now or queued until online. */
+function ReportBox({ questionId }: { questionId: string }) {
+  const { colors } = useTheme();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<ReportReason | null>(null);
+  const [note, setNote] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'queued'>('idle');
+
+  if (state === 'sent' || state === 'queued') {
+    return (
+      <Text variant="caption" tone="success">
+        {state === 'sent' ? t('review.reportSent') : t('review.reportQueued')}
+      </Text>
+    );
+  }
+  if (!open) {
+    return (
+      <Row>
+        <Button compact variant="ghost" icon="flag-outline" label={t('review.report')} onPress={() => setOpen(true)} />
+      </Row>
+    );
+  }
+  return (
+    <View style={styles.detail}>
+      <Text variant="label" tone="muted">
+        {t('review.reportReason')}
+      </Text>
+      <ChipGroup
+        options={REPORT_REASONS.map((r) => ({ value: r, label: REPORT_REASON_LABELS[r] }))}
+        value={reason}
+        onChange={setReason}
+      />
+      <TextInput
+        value={note}
+        onChangeText={setNote}
+        placeholder={t('review.reportNote')}
+        placeholderTextColor={colors.textMuted}
+        maxLength={500}
+        multiline
+        style={[styles.note, { borderColor: colors.border, color: colors.text }]}
+      />
+      <Row>
+        <Button
+          compact
+          icon="send-outline"
+          label={t('review.reportSend')}
+          disabled={!reason}
+          loading={state === 'sending'}
+          onPress={async () => {
+            if (!reason) return;
+            setState('sending');
+            setState(await reportService.submit(questionId, reason, note));
+          }}
+        />
+        <Button compact variant="ghost" label={t('common.cancel')} onPress={() => setOpen(false)} />
+      </Row>
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
   root: { flex: 1 },

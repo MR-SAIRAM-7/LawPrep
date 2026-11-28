@@ -34,6 +34,7 @@ const list = (fallback: string[]) =>
 export const DEFAULT_NEWS_FEEDS = [
   'https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3',
   'https://www.thehindu.com/news/national/feeder/default.rss',
+  'https://www.thehindu.com/news/national/telangana/feeder/default.rss',
   'https://www.thehindu.com/news/international/feeder/default.rss',
   'https://www.thehindu.com/business/Economy/feeder/default.rss',
   'https://www.thehindu.com/sci-tech/science/feeder/default.rss',

@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import pino from 'pino';
 
 import { buildApp } from '../src/app';
+import { ensureExamProfile } from '../src/content/bootstrap';
 import { loadConfig, type Config } from '../src/config';
 import { createDatabase, runMigrations, type Database } from '../src/db/client';
 import { GenerationService } from '../src/generation/service';
@@ -68,6 +69,7 @@ export function fakeFetch(feedItems = 30): typeof fetch & { pushes: unknown[] } 
 export async function testServer(overrides: Record<string, string> = {}) {
   const config = testConfig(overrides);
   const database = await freshDatabase();
+  await ensureExamProfile(database.db);
   const fetchImpl = fakeFetch();
   const push = new PushService(database.db, config, fetchImpl);
   const quiet = { info: () => undefined, warn: () => undefined, error: () => undefined };

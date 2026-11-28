@@ -26,16 +26,18 @@ export function PracticeScreen() {
   const [section, setSection] = useState<SectionId | 'ALL'>('ALL');
   const [topic, setTopic] = useState<TopicId | 'ALL'>('ALL');
   const [count, setCount] = useState<number>(learningConfig.practiceSessionSizes[0]);
+  const [pyqOnly, setPyqOnly] = useState(false);
 
   const data = useQuery(
     () => ({
-      topicCounts: contentRepo.topicCounts(),
+      topicCounts: contentRepo.topicCounts({ pyqOnly }),
+      pyqTotal: contentRepo.pyqQuestionCount(),
       wrong: attemptRepo.wrongQuestionIds().length,
       bookmarked: metaRepo.bookmarkedIds().length,
       caSets: contentRepo.listSets({ kinds: ['current_affairs'] }),
       topicSets: contentRepo.listSets({ kinds: ['topic_set', 'reasoning'] }),
     }),
-    [],
+    [pyqOnly],
   );
 
   const { topicCounts, caSets } = data;
@@ -52,10 +54,11 @@ export function PracticeScreen() {
     return [...groups];
   }, [caSets]);
 
-  const start = (source: PracticeSource = 'NEW') => {
+  const start = (source: PracticeSource = pyqOnly ? 'PYQ' : 'NEW') => {
+    const fresh = source === 'NEW' || source === 'PYQ';
     const id = sessionService.startPractice({
       source,
-      count: source === 'NEW' ? count : 30,
+      count: fresh ? count : 30,
       section: section === 'ALL' ? undefined : section,
       topic: topic === 'ALL' ? undefined : topic,
       title:
@@ -63,19 +66,35 @@ export function PracticeScreen() {
           ? t('practice.wrong')
           : source === 'BOOKMARKED'
             ? t('practice.bookmarked')
-            : topic !== 'ALL'
-              ? TOPIC_LABELS[topic]
-              : section !== 'ALL'
-                ? SECTION_LABELS[section].title
-                : t('tab.practice'),
+            : `${
+                topic !== 'ALL'
+                  ? TOPIC_LABELS[topic]
+                  : section !== 'ALL'
+                    ? SECTION_LABELS[section].title
+                    : t('tab.practice')
+              }${source === 'PYQ' ? ' · PYQ' : ''}`,
     });
     if (id) router.push(`/test/${id}`);
-    else Alert.alert(t('practice.nothing'));
+    else Alert.alert(source === 'PYQ' ? t('practice.pyqNone') : t('practice.nothing'));
   };
 
   return (
     <Screen title={t('tab.practice')} subtitle={t('practice.subtitle')}>
       <Card>
+        <Text variant="label" tone="muted">
+          {t('practice.source')}
+        </Text>
+        <ChipGroup
+          options={[
+            { value: 'ALL' as const, label: t('practice.sourceAll') },
+            { value: 'PYQ' as const, label: `${t('practice.sourcePyq')} (${data.pyqTotal})` },
+          ]}
+          value={pyqOnly ? 'PYQ' : 'ALL'}
+          onChange={(v) => {
+            setPyqOnly(v === 'PYQ');
+            setTopic('ALL');
+          }}
+        />
         <Text variant="label" tone="muted">
           {t('practice.section')}
         </Text>
@@ -110,7 +129,7 @@ export function PracticeScreen() {
           value={count}
           onChange={setCount}
         />
-        <Button label={t('practice.start')} icon="play" onPress={() => start('NEW')} />
+        <Button label={t('practice.start')} icon="play" onPress={() => start()} />
       </Card>
 
       <Card>

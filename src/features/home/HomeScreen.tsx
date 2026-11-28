@@ -52,6 +52,8 @@ export function HomeScreen() {
       hasSample: sets.some((s) => s.isSample),
       maxim,
       announcement: contentRepo.activeAnnouncement(),
+      pyqCount: contentRepo.pyqQuestionCount(),
+      focusPyq: focus ? contentRepo.questionPool({ topic: focus, pyqOnly: true }).length : 0,
     };
   }, [today]);
 
@@ -124,6 +126,23 @@ export function HomeScreen() {
             data.challenge === 'DONE' ? undefined : () => open(sessionService.startDailyChallenge(today))
           }
         />
+        {data.pyqCount ? (
+          <ListRow
+            icon="history"
+            title={t('home.pyqDrill')}
+            subtitle={data.focus && data.focusPyq >= 5 ? TOPIC_LABELS[data.focus] : undefined}
+            onPress={() =>
+              open(
+                sessionService.startPractice({
+                  source: 'PYQ',
+                  count: 10,
+                  topic: data.focus && data.focusPyq >= 5 ? data.focus : undefined,
+                  title: 'PYQ drill',
+                }),
+              )
+            }
+          />
+        ) : null}
         <Text variant="label" tone="muted">
           {t('home.practiceTarget', { done: data.game.practicedToday, target: data.game.dailyTarget })}
         </Text>
