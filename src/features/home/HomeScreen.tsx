@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable } from 'react-native';
 
 import { useQuery } from '@/db/useQuery';
-import { TOPIC_LABELS } from '@/domain/content/taxonomy';
+import { topicLabel } from '@/domain/content/taxonomy';
 import { seededRandom } from '@/domain/practice/selection';
 import { t } from '@/i18n';
 import { diffDays, toDayKey } from '@/lib/day';
@@ -130,7 +130,7 @@ export function HomeScreen() {
           <ListRow
             icon="history"
             title={t('home.pyqDrill')}
-            subtitle={data.focus && data.focusPyq >= 5 ? TOPIC_LABELS[data.focus] : undefined}
+            subtitle={data.focus && data.focusPyq >= 5 ? topicLabel(data.focus) : undefined}
             onPress={() =>
               open(
                 sessionService.startPractice({
@@ -170,7 +170,7 @@ export function HomeScreen() {
       <SectionTitle title={t('home.focus')} />
       {data.focus ? (
         <Card onPress={() => router.push(`/topic/${data.focus}`)}>
-          <Text variant="bodyStrong">{TOPIC_LABELS[data.focus]}</Text>
+          <Text variant="bodyStrong">{topicLabel(data.focus)}</Text>
           <Text tone="muted" variant="caption">
             {t('topic.cards')} → {t('topic.practise')}
           </Text>

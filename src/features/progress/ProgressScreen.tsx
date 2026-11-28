@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { useQuery } from '@/db/useQuery';
 import type { FactScope } from '@/domain/analytics/facts';
-import { SECTION_LABELS, TOPIC_LABELS } from '@/domain/content/taxonomy';
+import { SECTION_LABELS, topicLabel } from '@/domain/content/taxonomy';
 import { ERROR_TAG_LABELS, ERROR_TAGS } from '@/domain/exam/types';
 import { t } from '@/i18n';
 import { analyticsService } from '@/services/analyticsService';
@@ -85,7 +85,7 @@ export function ProgressScreen() {
             {p.topics.slice(0, 10).map((topic) => (
               <ListRow
                 key={topic.topic}
-                title={TOPIC_LABELS[topic.topic]}
+                title={topicLabel(topic.topic)}
                 subtitle={`${pct(topic.accuracy)} · ${topic.correct}/${topic.attempted}`}
                 right={topic.tier !== 'NONE' ? <Pill label={topic.tier} tone="success" /> : undefined}
                 onPress={() => router.push(`/topic/${topic.topic}`)}

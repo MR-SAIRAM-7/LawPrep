@@ -7,7 +7,7 @@
  */
 import { z } from 'zod';
 
-import { isTopicInSection, SECTIONS, type SectionId, type TopicId, ALL_TOPICS } from './taxonomy';
+import { isTopic, isTopicInSection, SECTIONS, TOPIC_ID_PATTERN, type SectionId, type TopicId } from './taxonomy';
 
 export const LANGUAGES = ['en', 'te'] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -77,7 +77,11 @@ export const LIST_I_LABELS = ['a', 'b', 'c', 'd', 'e', 'f'] as const;
 export const LIST_II_LABELS = ['i', 'ii', 'iii', 'iv', 'v', 'vi'] as const;
 
 export const SectionSchema = z.enum(SECTIONS);
-export const TopicSchema = z.enum(ALL_TOPICS as unknown as [TopicId, ...TopicId[]]);
+/** A topic tag. Which tags exist is data (the exam profile); see `configureTaxonomy`. */
+export const TopicSchema = z
+  .string()
+  .regex(TOPIC_ID_PATTERN, 'Topic tags use A-Z, 0-9 and underscores')
+  .refine((t) => isTopic(t), { message: 'Unknown topic tag (add it to the exam profile first)' });
 
 /**
  * - `draft`: not ready; never built or uploaded.
@@ -279,7 +283,28 @@ export const ExamProfileSchema = z
     /** How options are labelled in the real exam (TG: "numbered as 1, 2, 3 and 4"). */
     optionLabels: OptionLabelStyleSchema.default('numeric'),
     negativeMarkPerWrong: z.number().min(0),
-    sections: z.array(z.object({ id: SectionSchema, questionCount: z.number().int().positive() })),
+    /**
+     * The paper pattern and topic list. `passageQuestions` = how many of the part's questions
+     * are based on comprehension passages. `topics` (optional) replaces the built-in topic list
+     * of the part: `weight` is the expected number of questions per paper, used to balance
+     * generated content until previous-year papers give the real mix.
+     */
+    sections: z.array(
+      z.object({
+        id: SectionSchema,
+        questionCount: z.number().int().positive(),
+        passageQuestions: z.number().int().min(0).default(0),
+        topics: z
+          .array(
+            z.object({
+              id: z.string().regex(TOPIC_ID_PATTERN, 'Topic tags use A-Z, 0-9 and underscores'),
+              label: z.string().trim().min(1),
+              weight: z.number().min(0).default(1),
+            }),
+          )
+          .default([]),
+      }),
+    ),
     languages: z.array(z.string()).min(1),
     officialUrl: z.string().optional(),
     notes: z.string().optional(),

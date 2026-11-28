@@ -7,7 +7,7 @@ import { useQuery } from '@/db/useQuery';
 import {
   SECTION_LABELS,
   SECTIONS,
-  TOPIC_LABELS,
+  topicLabel,
   type SectionId,
   type TopicId,
 } from '@/domain/content/taxonomy';
@@ -68,7 +68,7 @@ export function PracticeScreen() {
             ? t('practice.bookmarked')
             : `${
                 topic !== 'ALL'
-                  ? TOPIC_LABELS[topic]
+                  ? topicLabel(topic)
                   : section !== 'ALL'
                     ? SECTION_LABELS[section].title
                     : t('tab.practice')
@@ -116,7 +116,7 @@ export function PracticeScreen() {
         <ChipGroup
           options={[
             { value: 'ALL' as const, label: t('practice.all') },
-            ...topics.map((c) => ({ value: c.topic, label: `${TOPIC_LABELS[c.topic]} (${c.count})` })),
+            ...topics.map((c) => ({ value: c.topic, label: `${topicLabel(c.topic)} (${c.count})` })),
           ]}
           value={topic}
           onChange={setTopic}

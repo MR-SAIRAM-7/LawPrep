@@ -14,7 +14,9 @@ import { AppState, ScrollView, StyleSheet } from 'react-native';
 import { db } from '@/db/client';
 import migrations from '@/db/migrations/migrations';
 import { notificationService } from '@/services/notificationService';
+import { registerBackgroundSync } from '@/services/backgroundSync';
 import { importBundledSeed } from '@/services/seedService';
+import { refreshTaxonomy } from '@/services/taxonomyService';
 import { syncService } from '@/services/syncService';
 import { spacing, Text, useTheme } from '@/ui';
 
@@ -39,11 +41,16 @@ export default function RootLayout() {
     if (!migration.success) return;
     let cancelled = false;
     Promise.resolve()
-      .then(() => importBundledSeed())
+      .then(() => {
+        refreshTaxonomy();
+        importBundledSeed();
+        refreshTaxonomy();
+      })
       .then(() => {
         if (cancelled) return;
         setSeeded(true);
         backgroundSync();
+        void registerBackgroundSync();
       })
       .catch((e: unknown) => {
         if (!cancelled) setBootError(e instanceof Error ? e.message : String(e));

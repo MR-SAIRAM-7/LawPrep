@@ -19,6 +19,8 @@ export const emptyStats = (): RunStats => ({
   outputTokens: 0,
   published: [],
   drafts: [],
+  papers: 0,
+  models: {},
 });
 
 export async function createRun(

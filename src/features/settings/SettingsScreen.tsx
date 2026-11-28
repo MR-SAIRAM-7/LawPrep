@@ -1,9 +1,9 @@
 import Constants from 'expo-constants';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Linking, StyleSheet, Switch, TextInput, View } from 'react-native';
 
-import { isSyncConfigured } from '@/config/env';
+import { env, isSyncConfigured } from '@/config/env';
 import { EXAM } from '@/config/exam';
 import { t } from '@/i18n';
 import { addDays, isDayKey, toDayKey } from '@/lib/day';
@@ -12,6 +12,8 @@ import { notificationService } from '@/services/notificationService';
 import { syncService } from '@/services/syncService';
 import { isBoardModeActive, useSettings } from '@/stores/settings';
 import { Button, Card, ChipGroup, Row, Screen, SectionTitle, Text, radius, spacing, useTheme } from '@/ui';
+
+import { examPatternText, useExamProfile } from '../shared/display';
 
 const REMINDER_TIMES = [
   { value: 7, label: '7:00' },
@@ -39,6 +41,7 @@ function ToggleRow({
 
 export function SettingsScreen() {
   const s = useSettings();
+  const profile = useExamProfile();
   const { colors } = useTheme();
   const [examDate, setExamDate] = useState(s.examDate);
   const [syncing, setSyncing] = useState(false);
@@ -92,9 +95,9 @@ export function SettingsScreen() {
 
       <SectionTitle title={t('settings.exam')} />
       <Card>
-        <Text variant="bodyStrong">{EXAM.name}</Text>
+        <Text variant="bodyStrong">{profile?.name ?? EXAM.name}</Text>
         <Text variant="caption" tone="muted">
-          {t('settings.examInfo', { body: EXAM.conductedBy })}
+          {t('settings.examInfo', { pattern: examPatternText(profile), body: EXAM.conductedBy })}
         </Text>
         <Text variant="label" tone="muted">
           {t('settings.examDate')}
@@ -219,8 +222,17 @@ export function SettingsScreen() {
           LawPrep {Constants.expoConfig?.version ?? ''} · seed v{contentRepo.getMeta('seed_version') ?? '0'}
         </Text>
         <Text variant="caption" tone="muted">
-          {t('settings.disclaimer', { url: EXAM.officialUrl })}
+          {t('settings.disclaimer', { url: profile?.officialUrl ?? EXAM.officialUrl })}
         </Text>
+        {isSyncConfigured() ? (
+          <Button
+            variant="ghost"
+            compact
+            icon="shield-account-outline"
+            label={t('settings.admin')}
+            onPress={() => Linking.openURL(`${env.apiUrl}/admin`)}
+          />
+        ) : null}
       </Card>
     </Screen>
   );

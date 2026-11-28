@@ -1,19 +1,25 @@
 /**
- * In-process schedule: today's plan every morning (05:10 India time by default) and a
- * news refresh a few times a day. Runs alongside any external trigger; the generation
- * service makes repeated runs harmless.
+ * In-process schedule, driven by the admin-page settings: today's plan at `dailyTime` in
+ * `timezone` (if enabled), and a news refresh every six hours. Saving the settings page
+ * calls `reschedule()`, so a new time applies at once. Runs alongside any external trigger;
+ * the generation service makes repeated runs harmless.
  */
 import { Cron } from 'croner';
 
-import type { Config } from './config';
 import type { GenerationService, Logger } from './generation/service';
 import { errorMessage } from './lib/errors';
+import { dailyCron } from './settings';
 
-export function startScheduler(config: Config, generation: GenerationService, log: Logger): () => void {
-  if (!config.ENABLE_INTERNAL_SCHEDULER) {
-    log.info('Internal scheduler is off (ENABLE_INTERNAL_SCHEDULER=false); use an external trigger.');
-    return () => undefined;
-  }
+export interface Scheduler {
+  reschedule(): Promise<void>;
+  stop(): void;
+  next(): Date | null;
+}
+
+export function startScheduler(generation: GenerationService, log: Logger, opts: { catchUpDelayMs?: number } = {}): Scheduler {
+  let daily: Cron | null = null;
+  let news: Cron | null = null;
+
   const runDaily = async (trigger: string) => {
     try {
       const r = await generation.run({ plan: 'daily' }, trigger);
@@ -23,30 +29,46 @@ export function startScheduler(config: Config, generation: GenerationService, lo
     }
   };
 
-  const daily = new Cron(
-    config.GENERATION_CRON,
-    { timezone: config.GENERATION_TIMEZONE, protect: true },
-    () => runDaily('scheduler'),
-  );
-  const news = new Cron('0 */6 * * *', { timezone: config.GENERATION_TIMEZONE, protect: true }, async () => {
-    try {
-      const r = await generation.refreshNews();
-      log.info(`News refresh: ${r.added} new headlines, ${r.failed.length} feeds failed`);
-    } catch (e) {
-      log.warn(`News refresh failed: ${errorMessage(e)}`);
+  const reschedule = async () => {
+    daily?.stop();
+    news?.stop();
+    daily = null;
+    const s = await generation.settings();
+    news = new Cron('0 */6 * * *', { timezone: s.timezone, protect: true }, async () => {
+      try {
+        const r = await generation.refreshNews();
+        log.info(`News refresh: ${r.added} new headlines, ${r.failed.length} feeds failed`);
+      } catch (e) {
+        log.warn(`News refresh failed: ${errorMessage(e)}`);
+      }
+    });
+    if (!s.enabled) {
+      log.info('Automatic generation is off (admin page → Settings); manual and external runs still work.');
+      return;
     }
-  });
+    daily = new Cron(dailyCron(s.dailyTime), { timezone: s.timezone, protect: true }, () => runDaily('scheduler'));
+    log.info(`Scheduler: daily plan at ${s.dailyTime} (${s.timezone}); next ${daily.nextRun()?.toISOString()}`);
+  };
 
-  // Catch up after a restart or a sleep (Render's free plan sleeps when idle): if today's
-  // plan hasn't produced its content yet, finish it. Already-done tasks are skipped.
-  const catchUp = setTimeout(() => void runDaily('startup'), 30_000);
+  void reschedule().catch((e) => log.warn(`Scheduler not started: ${errorMessage(e)}`));
 
-  log.info(
-    `Scheduler: daily plan at "${config.GENERATION_CRON}" (${config.GENERATION_TIMEZONE}); next ${daily.nextRun()?.toISOString()}`,
-  );
-  return () => {
-    clearTimeout(catchUp);
-    daily.stop();
-    news.stop();
+  // Catch up after a restart or a sleep (Render's free plan sleeps when idle): finish today's
+  // plan if it hasn't produced its content yet. Already-done tasks are skipped.
+  const catchUp = setTimeout(async () => {
+    try {
+      if ((await generation.settings()).enabled) await runDaily('startup');
+    } catch (e) {
+      log.warn(`Catch-up skipped: ${errorMessage(e)}`);
+    }
+  }, opts.catchUpDelayMs ?? 30_000);
+
+  return {
+    reschedule,
+    next: () => daily?.nextRun() ?? null,
+    stop: () => {
+      clearTimeout(catchUp);
+      daily?.stop();
+      news?.stop();
+    },
   };
 }

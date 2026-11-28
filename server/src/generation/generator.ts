@@ -8,7 +8,7 @@
  * Anything that fails a step is dropped and logged. Shortfalls are re-drafted once.
  * Cards and notes are reviewed for accuracy before they are kept.
  */
-import type { Config } from '../config';
+import type { GenerationSettings } from '../settings';
 import {
   cardIdsForTopic,
   countMocks,
@@ -29,7 +29,9 @@ import {
 import {
   ConceptCardSchema,
   StudyMaterialSchema,
-  TOPIC_LABELS,
+  topicLabel,
+  topicsOf,
+  type ExamProfile,
   type ConceptCard,
   type Question,
   type QuestionSet,
@@ -50,7 +52,7 @@ import {
   toLocalized,
   type Candidate,
 } from './assemble';
-import { allocate, TG_PAPER, topicWeights } from './blueprint';
+import { allocate, paperPattern, topicWeights } from './blueprint';
 import {
   DocReviewSchema,
   DraftCardSchema,
@@ -76,11 +78,11 @@ import {
   writerSystemPrompt,
   type ExplainItem,
   type NewsContext,
+  type PromptContext,
   type QuestionTask,
   type VerifyItem,
 } from './prompts';
 
-export const EXAM_PROFILE_ID = 'TG_LAWCET_5Y';
 
 const SCHEMAS = {
   questions: toStructuredSchema(DraftQuestionBatchSchema),
@@ -105,16 +107,14 @@ export interface TaskOutcome {
 
 export interface GeneratorDeps {
   db: Db;
-  config: Pick<
-    Config,
-    | 'ANTHROPIC_MODEL'
-    | 'verifierModel'
-    | 'GENERATE_TELUGU'
-    | 'CONTENT_AUTO_PUBLISH'
-    | 'MIN_VERIFIED_RATIO'
-    | 'NEWS_MAX_AGE_DAYS'
-  >;
-  llm: LlmProvider;
+  /** Admin-page settings for this run (content options). */
+  settings: Pick<GenerationSettings, 'content'>;
+  /** The exam profile: paper pattern, topics, facts for the prompts. */
+  profile: ExamProfile;
+  /** Writes content (may be a chain of providers with fallback). */
+  writer: LlmProvider;
+  /** Answers and reviews independently (ideally a different provider). */
+  checker: LlmProvider;
   log: GenLogger;
   runId: string | null;
   day: DayKey;
@@ -136,23 +136,41 @@ const SECTION_CODE: Record<SectionId, string> = { LAW_APTITUDE: 'LAW', GK_MA: 'G
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const bilingual = (t: { en: string; te?: string }) => (t.te ? `${t.en}\n[Telugu] ${t.te}` : t.en);
 
+export interface ModelUsage {
+  calls: number;
+  inputTokens: number;
+  outputTokens: number;
+}
+
 export class ContentGenerator {
   readonly usage = { inputTokens: 0, outputTokens: 0 };
+  /** Calls and tokens per `provider:model`, shown on the run page. */
+  readonly byModel: Record<string, ModelUsage> = {};
   private readonly status: PublishStatus;
   private pyqCounts: Map<string, number> | null = null;
+  private readonly prompt: PromptContext;
+  private readonly telugu: boolean;
 
   constructor(private readonly deps: GeneratorDeps) {
-    this.status = deps.config.CONTENT_AUTO_PUBLISH ? 'published' : 'draft';
+    const c = deps.settings.content;
+    this.status = c.autoPublish ? 'published' : 'draft';
+    this.telugu = c.telugu;
+    this.prompt = { profile: deps.profile, telugu: c.telugu, guidance: c.guidance };
   }
 
   private now() {
     return this.deps.now?.() ?? new Date();
   }
 
-  private async call<T>(req: LlmRequest, parse: (json: unknown) => T): Promise<T> {
-    const res = await this.deps.llm.complete(req);
+  private async call<T>(role: 'writer' | 'checker', req: LlmRequest, parse: (json: unknown) => T): Promise<T> {
+    const res = await this.deps[role].complete(req);
     this.usage.inputTokens += res.inputTokens;
     this.usage.outputTokens += res.outputTokens;
+    const u = (this.byModel[res.model] ??= { calls: 0, inputTokens: 0, outputTokens: 0 });
+    u.calls += 1;
+    u.inputTokens += res.inputTokens;
+    u.outputTokens += res.outputTokens;
+    for (const note of res.notes ?? []) this.deps.log.warn(`Model fallback (${req.purpose}): ${note}`);
     try {
       return parse(res.json);
     } catch (e) {
@@ -181,7 +199,7 @@ export class ContentGenerator {
 
   /** Drafts, checks and verifies questions until `count` pass (one re-draft for shortfalls). */
   private async verifiedQuestions(spec: QuestionSpec): Promise<{ kept: Candidate[]; rejected: number }> {
-    const { db, config, log } = this.deps;
+    const { db, log } = this.deps;
     const kept: Candidate[] = [];
     const seenStems = new Set<string>();
     let rejected = 0;
@@ -207,13 +225,13 @@ export class ContentGenerator {
       };
 
       const batch = await this.call(
+        'writer',
         {
           purpose: 'questions',
-          system: writerSystemPrompt(config.GENERATE_TELUGU),
+          system: writerSystemPrompt(this.prompt),
           prompt: questionPrompt(task),
           schema: SCHEMAS.questions,
-          model: config.ANTHROPIC_MODEL,
-          mockInput: { ...task, telugu: config.GENERATE_TELUGU },
+          mockInput: { ...task, telugu: this.telugu },
         },
         (json) => DraftQuestionBatchSchema.parse(json),
       );
@@ -222,7 +240,7 @@ export class ContentGenerator {
         section: spec.section,
         allowedTopics: spec.topics,
         news: newsById,
-        telugu: config.GENERATE_TELUGU,
+        telugu: this.telugu,
       });
       for (const r of invalid) log.warn(`${spec.label}: dropped "${r.text}" (${r.reason})`);
       rejected += invalid.length;
@@ -255,7 +273,7 @@ export class ContentGenerator {
 
   /** Independent check: the verifier answers each question without seeing the key. */
   private async verify(candidates: Candidate[], label: string): Promise<Candidate[]> {
-    const { config, log } = this.deps;
+    const { log } = this.deps;
     const passed: Candidate[] = [];
     for (let i = 0; i < candidates.length; i += 20) {
       const chunk = candidates.slice(i, i + 20);
@@ -269,12 +287,12 @@ export class ContentGenerator {
         newsItem: c.news,
       }));
       const verdict = await this.call(
+        'checker',
         {
           purpose: 'verify',
-          system: verifierSystemPrompt(),
+          system: verifierSystemPrompt(this.prompt),
           prompt: verifyPrompt(items),
           schema: SCHEMAS.verify,
-          model: config.verifierModel,
           mockInput: { items },
         },
         (json) => VerificationSchema.parse(json),
@@ -319,7 +337,7 @@ export class ContentGenerator {
       section: meta.section,
       exam: 'ORIGINAL',
       level: '5Y',
-      examProfileId: EXAM_PROFILE_ID,
+      examProfileId: this.deps.profile.id,
       durationMin: meta.durationMin,
       releaseAt: this.now().toISOString(),
       status: this.status,
@@ -329,11 +347,11 @@ export class ContentGenerator {
   }
 
   private async runSet(task: Extract<Task, { type: 'set' }>): Promise<TaskOutcome> {
-    const { db, config, log } = this.deps;
+    const { db, log } = this.deps;
     let news: NewsContext[] | undefined;
     if (task.section === 'CURRENT_AFFAIRS') {
       news = await recentNews(db, {
-        maxAgeDays: config.NEWS_MAX_AGE_DAYS,
+        maxAgeDays: this.deps.settings.content.newsMaxAgeDays,
         limit: Math.max(25, task.count * 2),
       });
       if (news.length < Math.ceil(task.count / 2)) {
@@ -343,7 +361,7 @@ export class ContentGenerator {
       }
     }
     const { kept, rejected } = await this.verifiedQuestions({ ...task, news, label: task.title });
-    const minimum = Math.ceil(task.count * config.MIN_VERIFIED_RATIO);
+    const minimum = Math.ceil(task.count * this.deps.settings.content.minVerifiedRatio);
     if (kept.length < minimum) {
       throw new Error(`${task.title}: only ${kept.length}/${task.count} questions passed (need ${minimum})`);
     }
@@ -362,29 +380,31 @@ export class ContentGenerator {
     };
   }
 
-  /** A full TG LAWCET model paper: 30 + 30 + 60 questions (10 passage-based), 90 minutes. */
+  /** A full model paper in the exam profile's pattern (parts, passage questions, duration). */
   private async runMock(slot: string): Promise<TaskOutcome> {
-    const { db, config, log } = this.deps;
+    const { db, log, profile } = this.deps;
+    const pattern = paperPattern(profile);
     this.pyqCounts ??= await pyqTopicCounts(db);
-    const news = await recentNews(db, { maxAgeDays: Math.max(config.NEWS_MAX_AGE_DAYS, 30), limit: 60 });
-    if (news.length < 20) {
-      throw new Error(
-        `Model paper needs at least 20 recent news items for Part B; only ${news.length} available`,
-      );
+    const caNeeded = pattern.sections.CURRENT_AFFAIRS;
+    const news = caNeeded
+      ? await recentNews(db, { maxAgeDays: Math.max(this.deps.settings.content.newsMaxAgeDays, 30), limit: 60 })
+      : [];
+    if (caNeeded && news.length < Math.min(20, caNeeded)) {
+      throw new Error(`Model paper needs at least ${Math.min(20, caNeeded)} recent news items for current affairs; only ${news.length} available`);
     }
 
-    const parts: { section: SectionId; specs: QuestionSpec[] }[] = [];
+    const BATCH = 15;
     const batchSpecs = (section: SectionId, total: number, exclude: TopicId[] = []) => {
-      const { weights } = topicWeights(section, this.pyqCounts!);
+      const { weights } = topicWeights(section, this.pyqCounts!, profile);
       for (const t of exclude) weights.delete(t);
       const allocation = allocate(total, weights);
       const pool: TopicId[] = [];
-      for (const [t, n] of [...allocation].sort((a, b) => b[1] - a[1]))
-        for (let i = 0; i < n; i++) pool.push(t);
-      const batches = Math.ceil(total / 15);
+      for (const [t, n] of [...allocation].sort((a, b) => b[1] - a[1])) for (let i = 0; i < n; i++) pool.push(t);
+      const batches = Math.ceil(total / BATCH);
       const specs: QuestionSpec[] = [];
       for (let b = 0; b < batches; b++) {
         const slice = pool.filter((_, i) => i % batches === b);
+        if (!slice.length) continue;
         const counts = new Map<TopicId, number>();
         for (const t of slice) counts.set(t, (counts.get(t) ?? 0) + 1);
         specs.push({
@@ -392,8 +412,8 @@ export class ContentGenerator {
           topics: [...counts.keys()],
           count: slice.length,
           passageQuestions: 0,
-          matchingQuestions: section === 'LAW_APTITUDE' ? 1 : 0,
-          focus: `Topic split for this batch: ${[...counts].map(([t, n]) => `${TOPIC_LABELS[t]} ×${n}`).join(', ')}`,
+          matchingQuestions: section === 'CURRENT_AFFAIRS' ? 0 : 1,
+          focus: `Topic split for this batch: ${[...counts].map(([t, n]) => `${topicLabel(t)} ×${n}`).join(', ')}`,
           news: section === 'CURRENT_AFFAIRS' ? news : undefined,
           label: `Model paper ${section} batch ${b + 1}`,
         });
@@ -401,30 +421,33 @@ export class ContentGenerator {
       return specs;
     };
 
-    parts.push({ section: 'GK_MA', specs: batchSpecs('GK_MA', TG_PAPER.sections.GK_MA) });
-    parts.push({
-      section: 'CURRENT_AFFAIRS',
-      specs: batchSpecs('CURRENT_AFFAIRS', TG_PAPER.sections.CURRENT_AFFAIRS),
-    });
-    const lawSpecs = batchSpecs('LAW_APTITUDE', TG_PAPER.sections.LAW_APTITUDE - TG_PAPER.passageQuestions, [
-      'LEGAL_REASONING',
-    ]);
-    for (let p = 0; p < TG_PAPER.passageQuestions / 5; p++) {
-      lawSpecs.push({
-        section: 'LAW_APTITUDE',
-        topics: ['LEGAL_REASONING'],
-        count: 5,
-        passageQuestions: 5,
-        matchingQuestions: 0,
-        label: `Model paper legal comprehension passage ${p + 1}`,
-      });
+    const parts: { section: SectionId; specs: QuestionSpec[] }[] = [];
+    for (const { id: section } of profile.sections) {
+      const size = pattern.sections[section];
+      const passages = pattern.passageQuestions[section];
+      if (!size) continue;
+      // Passage questions are tagged with the part's reasoning topic when it has one.
+      const passageTopic = passages ? (topicsOf(section).find((t) => t.includes('REASONING')) ?? topicsOf(section)[0]) : undefined;
+      const specs = batchSpecs(section, size - passages, passageTopic ? [passageTopic] : []);
+      for (let left = passages, p = 1; left > 0; p++) {
+        const count = Math.min(5, left);
+        left -= count;
+        specs.push({
+          section,
+          topics: [passageTopic!],
+          count,
+          passageQuestions: count,
+          matchingQuestions: 0,
+          label: `Model paper ${section} passage ${p}`,
+        });
+      }
+      parts.push({ section, specs });
     }
-    parts.push({ section: 'LAW_APTITUDE', specs: lawSpecs });
 
     const all: Candidate[] = [];
     let rejected = 0;
     for (const part of parts) {
-      const target = TG_PAPER.sections[part.section];
+      const target = pattern.sections[part.section];
       const got: Candidate[] = [];
       for (const spec of part.specs) {
         const r = await this.verifiedQuestions(spec);
@@ -443,11 +466,14 @@ export class ContentGenerator {
     const set = this.buildSet(
       id,
       {
-        title: `TG LAWCET model paper ${n} · ${displayDay(this.deps.day)}`,
+        title: `${profile.name.replace(/\s*\(.*\)\s*$/, '')} model paper ${n} · ${displayDay(this.deps.day)}`,
         kind: 'mock',
         section: null,
-        // Full 90 minutes for a full paper; proportionally less if some questions were dropped.
-        durationMin: total >= 114 ? TG_PAPER.durationMin : Math.round((TG_PAPER.durationMin * total) / 120),
+        // The full duration for a (nearly) full paper; proportionally less if questions were dropped.
+        durationMin:
+          total >= pattern.total * 0.95
+            ? pattern.durationMin
+            : Math.max(10, Math.round((pattern.durationMin * total) / pattern.total)),
       },
       all,
     );
@@ -465,7 +491,7 @@ export class ContentGenerator {
    * changed and the question is reported for a person to check.
    */
   private async runExplain(setId: string): Promise<TaskOutcome> {
-    const { db, config, log } = this.deps;
+    const { db, log } = this.deps;
     const found = await getSet(db, setId);
     if (!found) throw new Error(`Set ${setId} not found`);
     const { meta: _meta, ...set } = found;
@@ -488,12 +514,12 @@ export class ContentGenerator {
         officialAnswer: String(q.options.findIndex((o) => o.key === q.correct) + 1),
       }));
       const batch = await this.call(
+        'writer',
         {
           purpose: 'explain',
-          system: writerSystemPrompt(config.GENERATE_TELUGU),
+          system: writerSystemPrompt(this.prompt),
           prompt: explainPrompt(items),
           schema: SCHEMAS.explain,
-          model: config.ANTHROPIC_MODEL,
           mockInput: { items },
         },
         (json) => ExplanationBatchSchema.parse(json),
@@ -546,12 +572,12 @@ export class ContentGenerator {
     label: string,
   ): Promise<boolean> {
     const verdict = await this.call(
+      'checker',
       {
         purpose: 'review',
-        system: reviewerSystemPrompt(),
+        system: reviewerSystemPrompt(this.prompt),
         prompt: reviewPrompt(kind, content),
         schema: SCHEMAS.review,
-        model: this.deps.config.verifierModel,
         mockInput: {},
       },
       (json) => DocReviewSchema.parse(json),
@@ -566,20 +592,20 @@ export class ContentGenerator {
 
   private text(t: DraftText | null | undefined) {
     const l = toLocalized(t);
-    return l && !this.deps.config.GENERATE_TELUGU ? { en: l.en } : l;
+    return l && !this.telugu ? { en: l.en } : l;
   }
 
   private async runCard(slot: string, section: SectionId, topic: TopicId): Promise<TaskOutcome> {
-    const { db, config, log } = this.deps;
-    const label = `Card · ${TOPIC_LABELS[topic]}`;
+    const { db, log } = this.deps;
+    const label = `Card · ${topicLabel(topic)}`;
     const draft = await this.call(
+      'writer',
       {
         purpose: 'card',
-        system: writerSystemPrompt(config.GENERATE_TELUGU),
+        system: writerSystemPrompt(this.prompt),
         prompt: cardPrompt({ section, topic, avoidTitles: await recentTitles(db, 'cards', topic) }),
         schema: SCHEMAS.card,
-        model: config.ANTHROPIC_MODEL,
-        mockInput: { topic, telugu: config.GENERATE_TELUGU },
+        mockInput: { topic, telugu: this.telugu },
       },
       (json) => DraftCardSchema.parse(json),
     );
@@ -593,7 +619,7 @@ export class ContentGenerator {
 
     const { candidates, rejected: invalid } = assembleQuestions(
       { passages: [], questions: quickChecks.map((q) => ({ ...q, topic, passageRef: null, newsRef: null })) },
-      { section, allowedTopics: [topic], telugu: config.GENERATE_TELUGU },
+      { section, allowedTopics: [topic], telugu: this.telugu },
     );
     const existing = await existingStemHashes(
       db,
@@ -668,16 +694,16 @@ export class ContentGenerator {
   }
 
   private async runMaterial(slot: string, section: SectionId, topic: TopicId): Promise<TaskOutcome> {
-    const { db, config, log } = this.deps;
-    const label = `Study note · ${TOPIC_LABELS[topic]}`;
+    const { db, log } = this.deps;
+    const label = `Study note · ${topicLabel(topic)}`;
     const draft = await this.call(
+      'writer',
       {
         purpose: 'material',
-        system: writerSystemPrompt(config.GENERATE_TELUGU),
+        system: writerSystemPrompt(this.prompt),
         prompt: materialPrompt({ section, topic, avoidTitles: await recentTitles(db, 'materials', topic) }),
         schema: SCHEMAS.material,
-        model: config.ANTHROPIC_MODEL,
-        mockInput: { topic, telugu: config.GENERATE_TELUGU },
+        mockInput: { topic, telugu: this.telugu },
       },
       (json) => DraftMaterialSchema.parse(json),
     );

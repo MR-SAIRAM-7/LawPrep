@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { learningConfig } from '@/config/learning';
 import { useQuery } from '@/db/useQuery';
-import { SECTION_LABELS, TOPIC_LABELS, type SectionId, type TopicId } from '@/domain/content/taxonomy';
+import { SECTION_LABELS, topicLabel, type SectionId, type TopicId } from '@/domain/content/taxonomy';
 import { pacingCheckpoints } from '@/domain/exam/pacing';
 import { isCorrect, scoreAttempt } from '@/domain/exam/scoring';
 import { formatDuration } from '@/domain/exam/timer';
@@ -123,7 +123,7 @@ export function ResultScreen() {
             {weakTopics.map(([topic, tally]) => (
               <BarRow
                 key={topic}
-                label={TOPIC_LABELS[topic as TopicId]}
+                label={topicLabel(topic as TopicId)}
                 value={tally.correct / tally.total}
                 detail={`${tally.correct}/${tally.total}`}
                 color={accuracyColor(tally.correct / tally.total)}

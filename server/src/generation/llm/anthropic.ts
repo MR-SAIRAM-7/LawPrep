@@ -9,39 +9,46 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 
-import type { Config } from '../../config';
-
-import { LlmError, type LlmProvider, type LlmRequest, type LlmResponse } from './types';
+import { LlmError, parseJsonText, type LlmProvider, type LlmRequest, type LlmResponse } from './types';
 
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
+export interface AnthropicOptions {
+  apiKey: string;
+  model: string;
+  effort: 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+  /** Server-side fallback when the model declines a request. */
+  fallbacks: boolean;
+}
+
 export function anthropicProvider(
-  config: Pick<Config, 'ANTHROPIC_API_KEY' | 'ANTHROPIC_MODEL' | 'ANTHROPIC_EFFORT' | 'ANTHROPIC_FALLBACKS'>,
+  config: AnthropicOptions,
   /** Test hook: a custom transport and retry count. */
   opts: { fetch?: typeof fetch; maxRetries?: number } = {},
 ): LlmProvider {
   const client = new Anthropic({
-    apiKey: config.ANTHROPIC_API_KEY,
+    apiKey: config.apiKey,
     maxRetries: opts.maxRetries ?? 3,
     timeout: 20 * 60 * 1000,
     ...(opts.fetch ? { fetch: opts.fetch } : {}),
   });
 
   return {
-    name: 'anthropic',
+    id: 'anthropic',
+    label: `anthropic:${config.model}`,
     async complete(req: LlmRequest): Promise<LlmResponse> {
       let message: Anthropic.Beta.BetaMessage;
       try {
         const stream = client.beta.messages.stream({
-          model: req.model ?? config.ANTHROPIC_MODEL,
+          model: config.model,
           max_tokens: req.maxTokens ?? 64000,
           system: req.system,
           messages: [{ role: 'user', content: req.prompt }],
           output_config: {
-            effort: req.effort ?? config.ANTHROPIC_EFFORT,
+            effort: req.effort ?? config.effort,
             format: { type: 'json_schema', schema: req.schema },
           },
-          ...(config.ANTHROPIC_FALLBACKS ? { betas: [FALLBACK_BETA], fallbacks: 'default' as const } : {}),
+          ...(config.fallbacks ? { betas: [FALLBACK_BETA], fallbacks: 'default' as const } : {}),
         });
         message = await stream.finalMessage();
       } catch (e) {
@@ -50,7 +57,7 @@ export function anthropicProvider(
         }
         if (e instanceof Anthropic.NotFoundError) {
           throw new LlmError(
-            `Model not found: ${req.model ?? config.ANTHROPIC_MODEL}. Check ANTHROPIC_MODEL.`,
+            `Claude model not found: ${config.model}. Check the model name on the admin page.`,
             true,
           );
         }
@@ -87,15 +94,9 @@ export function anthropicProvider(
         .map((b) => b.text)
         .join('');
 
-      let json: unknown;
-      try {
-        json = JSON.parse(text);
-      } catch {
-        throw new LlmError(`The ${req.purpose} response was not valid JSON`);
-      }
       return {
-        json,
-        model: message.model,
+        json: parseJsonText(text, req.purpose),
+        model: `anthropic:${message.model}`,
         inputTokens: message.usage.input_tokens,
         outputTokens: message.usage.output_tokens,
       };

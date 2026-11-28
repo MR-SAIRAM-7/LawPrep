@@ -2,7 +2,7 @@
  * Prompts for the content generator. Each task sends its parameters as JSON so the
  * instructions stay fixed (and cacheable) while the task data varies.
  */
-import { SECTION_LABELS, TOPIC_LABELS, type SectionId, type TopicId } from '../content/shared';
+import { SECTION_LABELS, topicLabel, type ExamProfile, type SectionId, type TopicId } from '../content/shared';
 
 export interface NewsContext {
   id: string;
@@ -13,65 +13,84 @@ export interface NewsContext {
   url: string;
 }
 
-const EXAM_FACTS = `TG LAWCET (Telangana State Law Common Entrance Test) for the 5-year LL.B. course:
-- 120 multiple-choice questions in 90 minutes, one mark each, no negative marking.
-- Part A, General Knowledge and Mental Ability: 30 questions.
-- Part B, Current Affairs: 30 questions.
-- Part C, Aptitude for the Study of Law: 60 questions, 10 of them based on legal comprehension passages. Part C assumes elementary knowledge of basic legal principles and the Constitution of India.
-- Candidates have finished Intermediate (Class 12). Question types are multiple choice and matching items. Each question has four options numbered 1, 2, 3 and 4 with exactly one correct answer.
-- The paper is printed in English and Telugu together.`;
+/** Facts about the paper, written from the exam profile so a pattern change needs no code change. */
+export function examFacts(profile: ExamProfile): string {
+  const languageNames: Record<string, string> = { en: 'English', te: 'Telugu', ur: 'Urdu', hi: 'Hindi' };
+  const parts = profile.sections.map((s) => {
+    const label = SECTION_LABELS[s.id];
+    const passages = s.passageQuestions ? `, ${s.passageQuestions} of them based on comprehension passages` : '';
+    return `- ${label.part}, ${label.title}: ${s.questionCount} questions${passages}.`;
+  });
+  const optionStyle =
+    profile.optionLabels === 'numeric'
+      ? Array.from({ length: profile.optionsPerQuestion }, (_, i) => i + 1).join(', ')
+      : 'ABCDE'.slice(0, profile.optionsPerQuestion).split('').join(', ');
+  const marking =
+    profile.negativeMarkPerWrong > 0
+      ? `${profile.negativeMarkPerWrong} mark deducted per wrong answer`
+      : 'no negative marking';
+  return [
+    `${profile.name}:`,
+    `- ${profile.totalQuestions} multiple-choice questions in ${profile.durationMin} minutes, ${marking}.`,
+    ...parts,
+    `- Each question has ${profile.optionsPerQuestion} options labelled ${optionStyle}, with exactly one correct answer. Question types include multiple choice and matching items.`,
+    `- Languages: ${profile.languages.map((l) => languageNames[l] ?? l).join(', ')}.`,
+    profile.notes ? `- Notes: ${profile.notes}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
 
-const LAW_NOTES = `Law that changed recently:
-- From 1 July 2024 the Indian Penal Code, the Code of Criminal Procedure and the Indian Evidence Act were replaced by the Bharatiya Nyaya Sanhita, 2023 (BNS), the Bharatiya Nagarik Suraksha Sanhita, 2023 (BNSS) and the Bharatiya Sakshya Adhiniyam, 2023 (BSA). When an answer depends on a section number, use the new law and put the old equivalent in lawVersionNote (for example "BNS s. 103 (murder) corresponds to IPC s. 302").
-- Prefer principles, definitions, landmark cases and Articles of the Constitution over section-number trivia.`;
+/** Editorial guidance from the admin page (Settings → Writer guidance). */
+const guidanceBlock = (guidance: string) =>
+  guidance.trim() ? `\n\nGuidance from the editor (follow it):\n${guidance.trim()}` : '';
 
-export function writerSystemPrompt(telugu: boolean): string {
-  return `You write original practice content for LawPrep, an app that helps one Intermediate student in Telangana prepare for the exam below. A wrong answer key teaches her something false, so accuracy matters more than anything else.
+export interface PromptContext {
+  profile: ExamProfile;
+  telugu: boolean;
+  guidance: string;
+}
 
-${EXAM_FACTS}
+export function writerSystemPrompt(ctx: PromptContext): string {
+  return `You write original practice content for LawPrep, an app that helps one student prepare for the exam below. A wrong answer key teaches her something false, so accuracy matters more than anything else.
 
-${LAW_NOTES}
+${examFacts(ctx.profile)}
 
 Standards:
 - Write every item in your own words. Do not reproduce past papers, textbooks or coaching material.
-- Use only facts you are certain of. If you are unsure of a date, number, name or rule, choose a different fact.
-- Exactly one option is correct. The other three are plausible to a student who half-knows the topic, similar in length and form to the answer, and clearly wrong to one who knows it.
+- Use only facts you are certain of. If you are unsure of a date, number, name or rule, choose a different fact. Use the law as it stands today and say so in lawVersionNote when it changed recently.
+- Exactly one option is correct. The other options are plausible to a student who half-knows the topic, similar in length and form to the answer, and clearly wrong to one who knows it.
 - Do not use "All of the above", "None of the above", "Both 1 and 2" or options that refer to other options by number, so options can be shuffled.
-- Explanations are one to three sentences on why the answer is right. For Part C, name the Article, section, maxim or case that settles it.
-- Match the level of Intermediate students: clear language, no trick wording.
-- The target is the Telangana paper: include Telangana where the topic invites it (for example the Telangana movement and formation of the state on 2 June 2014, its geography, festivals such as Bathukamma and Bonalu, and state schemes), and keep national questions at the level TG LAWCET asks.
+- Explanations are one to three sentences on why the answer is right. For law questions, name the Article, section, maxim or case that settles it.
+- Match the level of the exam's candidates: clear language, no trick wording.
 ${
-  telugu
-    ? '- Write Telugu (te) for every text: natural, simple Telugu as used in Telangana exam papers. Keep case names, maxims and statute names in English, in brackets where it helps. If you cannot translate something accurately, set its te to null rather than guess.'
+  ctx.telugu
+    ? '- Write the second language (te) for every text: natural, simple Telugu as used in Telangana exam papers. Keep case names, maxims and statute names in English, in brackets where it helps. If you cannot translate something accurately, set its te to null rather than guess.'
     : '- Set every te field to null; write English only.'
-}`;
+}${guidanceBlock(ctx.guidance)}`;
 }
 
-export function verifierSystemPrompt(): string {
-  return `You independently check multiple-choice questions written for TG LAWCET (5-year LL.B.) practice before a student sees them. You are not told which option the writer chose.
+export function verifierSystemPrompt(ctx: PromptContext): string {
+  return `You independently check multiple-choice questions written as practice for the exam below, before a student sees them. You are not told which option the writer chose.
 
-${EXAM_FACTS}
-
-${LAW_NOTES}
+${examFacts(ctx.profile)}
 
 For each question, work out the answer yourself and report:
 - answer: the number of the single correct option, or "none" if no option is correct.
 - confidence: "high" only when you are sure the answer is right and unambiguous.
 - issues: any that apply. factually_wrong (a statement or option is false where it matters), multiple_correct, no_correct_option, ambiguous, outdated_law (relies on repealed law without saying so), not_supported_by_source (current affairs not backed by the given news item), explanation_wrong, poor_telugu (the Telugu misstates the English), too_trivial.
-Judge only what is written. Do not reward a question for being hard.`;
+Judge only what is written. Do not reward a question for being hard.${guidanceBlock(ctx.guidance)}`;
 }
 
-export function reviewerSystemPrompt(): string {
-  return `You review study notes and concept cards written for TG LAWCET (5-year LL.B.) students before publication. The reader is an Intermediate student who will trust what she reads.
+export function reviewerSystemPrompt(ctx: PromptContext): string {
+  return `You review study notes and concept cards written for students of the exam below, before publication. The reader will trust what she reads.
 
-${EXAM_FACTS}
+${examFacts(ctx.profile)}
 
-${LAW_NOTES}
-
-Approve only if every legal and factual statement is correct, the cited Articles, sections and cases are real and correctly described, nothing important is misleading, and the Telugu (where present) says the same as the English. List each problem you find in issues. Minor style points are not reasons to reject.`;
+Approve only if every legal and factual statement is correct, the cited Articles, sections and cases are real and correctly described, nothing important is misleading, and the Telugu (where present) says the same as the English. List each problem you find in issues. Minor style points are not reasons to reject.${guidanceBlock(ctx.guidance)}`;
 }
 
-const topicList = (topics: readonly TopicId[]) => topics.map((t) => ({ tag: t, name: TOPIC_LABELS[t] }));
+const topicList = (topics: readonly TopicId[]) => topics.map((t) => ({ tag: t, name: topicLabel(t) }));
 
 /** A real previous-year question, shown to the writer as a model of style and level. */
 export interface StyleExample {
@@ -148,7 +167,6 @@ export function questionPrompt(task: QuestionTask): string {
   if (task.news?.length) {
     lines.push(
       '- Base every question on one item in "newsItems" and set newsRef to its id. Use only facts stated in that item; do not add details from memory. Prefer facts a student should remember (who, what, which scheme, which country, which award) over exact dates. Mention the month and year in the question when it helps.',
-      '- When the news items allow, make about one in five questions about Telangana (state schemes, appointments, events, places).',
     );
   } else {
     lines.push('- Set newsRef to null.');
@@ -207,7 +225,7 @@ export function cardPrompt(task: CardTask): string {
     JSON.stringify(
       {
         part: `${SECTION_LABELS[task.section].part}: ${SECTION_LABELS[task.section].title}`,
-        topic: { tag: task.topic, name: TOPIC_LABELS[task.topic] },
+        topic: { tag: task.topic, name: topicLabel(task.topic) },
         existingCards: task.avoidTitles,
       },
       null,
@@ -241,7 +259,7 @@ export function materialPrompt(task: MaterialTask): string {
     JSON.stringify(
       {
         part: `${SECTION_LABELS[task.section].part}: ${SECTION_LABELS[task.section].title}`,
-        topic: { tag: task.topic, name: TOPIC_LABELS[task.topic] },
+        topic: { tag: task.topic, name: topicLabel(task.topic) },
         existingNotes: task.avoidTitles,
       },
       null,

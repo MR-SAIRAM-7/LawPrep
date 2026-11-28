@@ -6,7 +6,7 @@ import type { QuestionView } from '@/db/mappers';
 import { notifyDataChanged } from '@/db/events';
 import { useQuery } from '@/db/useQuery';
 import { localized, type ContentLanguage } from '@/domain/content/schema';
-import { TOPIC_LABELS } from '@/domain/content/taxonomy';
+import { topicLabel } from '@/domain/content/taxonomy';
 import { isCorrect } from '@/domain/exam/scoring';
 import { formatDuration } from '@/domain/exam/timer';
 import { ERROR_TAG_LABELS, ERROR_TAGS, type ErrorTag } from '@/domain/exam/types';
@@ -162,7 +162,7 @@ const ReviewItem = memo(function ReviewItem({
         <Icon name={statusIcon[status]} color={statusColor[status]} />
         <View style={styles.flex}>
           <Text variant="caption" tone="muted">
-            Q{item.index + 1} · {TOPIC_LABELS[q.topic]}
+            Q{item.index + 1} · {topicLabel(q.topic)}
             {r?.timeSpentMs ? ` · ${formatDuration(r.timeSpentMs)}` : ''}
           </Text>
           {expanded ? (

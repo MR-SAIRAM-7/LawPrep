@@ -8,7 +8,8 @@
  */
 import { loadConfig } from './config';
 import { createDatabase, runMigrations } from './db/client';
-import { createLlm, GenerationService } from './generation/service';
+import { ensureExamProfiles, refreshTaxonomy } from './content/bootstrap';
+import { GenerationService } from './generation/service';
 import { isDayKey } from './lib/time';
 import { createLogger, plainLogger } from './logger';
 import { PushService } from './push/expo';
@@ -30,13 +31,9 @@ async function main() {
       return 0;
     }
     const push = new PushService(database.db, config);
-    const generation = new GenerationService({
-      database,
-      config,
-      logger: plainLogger(logger),
-      llm: createLlm(config),
-      push,
-    });
+    await ensureExamProfiles(database.db, logger);
+    await refreshTaxonomy(database.db);
+    const generation = new GenerationService({ database, config, logger: plainLogger(logger), push });
     if (command === 'news') {
       const r = await generation.refreshNews();
       logger.info(`News: ${r.added} new of ${r.fetched} headlines; ${r.failed.length} feeds failed`);

@@ -8,6 +8,8 @@ import { attemptRepo } from '@/repositories/attemptRepo';
 import { contentRepo } from '@/repositories/contentRepo';
 import { Card, EmptyState, Pill, Row, Screen, SectionTitle, Text } from '@/ui';
 
+import { examPatternText, useExamProfile } from '../shared/display';
+
 interface PaperRow {
   set: QuestionSetView;
   firstScore: { score: number; total: number } | undefined;
@@ -20,6 +22,7 @@ interface PaperRow {
  */
 export function MocksScreen() {
   const router = useRouter();
+  const profile = useExamProfile();
   const data = useQuery(() => {
     const sets = contentRepo.listSets({ kinds: ['pyq_paper', 'mock'] });
     const attempts = attemptRepo.listSubmitted({ modes: ['MOCK'] });
@@ -79,7 +82,7 @@ export function MocksScreen() {
         <>
           <SectionTitle title={t('mocks.model')} />
           <Text variant="caption" tone="muted">
-            {t('mocks.modelHint')}
+            {t('mocks.modelHint', { pattern: examPatternText(profile) })}
           </Text>
           {data.model.map(paper)}
         </>

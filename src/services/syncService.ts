@@ -23,6 +23,7 @@ import { contentRepo, type AnnouncementRecord } from '@/repositories/contentRepo
 import { getSettings } from '@/stores/settings';
 
 import { reportService } from './reportService';
+import { refreshTaxonomy } from './taxonomyService';
 import { api } from './remote/api';
 
 export interface SyncResult {
@@ -117,6 +118,7 @@ async function run(): Promise<SyncResult> {
       contentRepo.replaceAnnouncements(tx, announcements);
     });
     getSettings().update({ lastSyncAt: now });
+    refreshTaxonomy();
     notifyDataChanged();
 
     // Problem reports written while offline go out with the next successful sync.

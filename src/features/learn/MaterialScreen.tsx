@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { useQuery } from '@/db/useQuery';
 import { localized } from '@/domain/content/schema';
-import { TOPIC_LABELS } from '@/domain/content/taxonomy';
+import { topicLabel } from '@/domain/content/taxonomy';
 import { t } from '@/i18n';
 import { contentRepo } from '@/repositories/contentRepo';
 import { sessionService } from '@/services/sessionService';
@@ -37,14 +37,14 @@ export function MaterialScreen() {
           section: material.section,
           topic: material.topic,
           count: 10,
-          title: TOPIC_LABELS[material.topic],
+          title: topicLabel(material.topic),
         });
     if (id) router.push(`/test/${id}`);
   };
 
   return (
     <Screen edges={[]}>
-      <Stack.Screen options={{ title: TOPIC_LABELS[material.topic] }} />
+      <Stack.Screen options={{ title: topicLabel(material.topic) }} />
       <View style={{ gap: 6 }}>
         <Bilingual text={material.title} mode={mode} variant="title" />
         <Row wrap>

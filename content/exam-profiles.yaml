@@ -1,4 +1,8 @@
-# The exam pattern as data. LawPrep is for TG LAWCET (5-year LL.B.) only.
+# The exam as data. LawPrep is for TG LAWCET (5-year LL.B.) only.
+# Everything here reaches the app through sync (no app update needed) and drives the backend:
+# the model-paper pattern, the topic list and labels, and the topic weights used to balance
+# generated content until previous-year papers give the real mix. The admin page can edit
+# the same profile on the server; run `npm run content:upload` to push changes made here.
 - id: TG_LAWCET_5Y
   name: TG LAWCET (5-year LLB)
   state: TG
@@ -8,10 +12,6 @@
   # Official: "Each question contains four alternative answers numbered as 1, 2, 3 and 4."
   optionLabels: numeric
   negativeMarkPerWrong: 0
-  sections:
-    - { id: GK_MA, questionCount: 30 }
-    - { id: CURRENT_AFFAIRS, questionCount: 30 }
-    - { id: LAW_APTITUDE, questionCount: 60 }
   # The paper is set in English and Telugu together (or English and Urdu).
   languages: [en, te, ur]
   officialUrl: https://lawcet.tgche.ac.in
@@ -20,4 +20,55 @@
     no negative marking; Part C has 10 questions on legal comprehension passages; question types
     are multiple choice and matching items; Intermediate level for the 5-year course. The official
     syllabus gives no topic list for Part A (General Knowledge and Mental Ability).
-  version: 2
+  # weight = expected questions per paper (an ESTIMATE until past TG papers are tagged).
+  sections:
+    - id: GK_MA
+      questionCount: 30
+      topics:
+        - { id: HISTORY, label: History, weight: 3 }
+        - { id: GEOGRAPHY, label: Geography, weight: 2 }
+        - { id: ECONOMICS, label: Economics, weight: 2 }
+        - { id: POLITY, label: Polity, weight: 2 }
+        - { id: SCIENCE_TECH, label: Science & Technology, weight: 3 }
+        - { id: ARTS_CULTURE, label: Arts & Culture, weight: 1 }
+        - { id: IMPORTANT_DAYS, label: Important Days, weight: 1 }
+        - { id: TELANGANA, label: Telangana GK, weight: 2 }
+        - { id: LOGICAL_REASONING, label: Logical Reasoning, weight: 3 }
+        - { id: NUMBER_SERIES, label: Number Series, weight: 2 }
+        - { id: DIRECTION_DISTANCE, label: Direction & Distance, weight: 1 }
+        - { id: ARRANGEMENTS, label: Arrangements, weight: 2 }
+        - { id: ANALOGIES, label: Analogies, weight: 2 }
+        - { id: SYLLOGISM, label: Syllogism, weight: 1 }
+        - { id: PUZZLES, label: Puzzles, weight: 1 }
+        - { id: BASIC_NUMERICAL, label: Basic Numerical Ability, weight: 2 }
+    - id: CURRENT_AFFAIRS
+      questionCount: 30
+      topics:
+        - { id: AWARDS, label: Awards, weight: 3 }
+        - { id: SPORTS, label: Sports, weight: 4 }
+        - { id: SCIENCE_TECH_CA, label: Science & Tech (CA), weight: 3 }
+        - { id: POLITY_CA, label: Polity (CA), weight: 3 }
+        - { id: ECONOMY_CA, label: Economy (CA), weight: 3 }
+        - { id: SCHEMES, label: Government Schemes, weight: 3 }
+        - { id: INTERNATIONAL, label: International, weight: 5 }
+        - { id: LEGAL_NEWS, label: Legal News, weight: 2 }
+        - { id: APPOINTMENTS, label: Appointments, weight: 2 }
+        - { id: DAYS_EVENTS, label: Days & Events, weight: 2 }
+    - id: LAW_APTITUDE
+      questionCount: 60
+      # Official: 10 of the 60 Part C questions are based on legal comprehension passages.
+      passageQuestions: 10
+      topics:
+        - { id: CONSTITUTION, label: Constitution of India, weight: 12 }
+        - { id: LEGAL_TERMS, label: Legal Terms, weight: 5 }
+        - { id: LEGAL_MAXIMS, label: Legal Maxims, weight: 5 }
+        - { id: CONTRACT, label: Law of Contract, weight: 5 }
+        - { id: CRIMINAL_LAW, label: Criminal Law, weight: 5 }
+        - { id: TORTS, label: Law of Torts, weight: 5 }
+        - { id: LEGAL_REASONING, label: Legal Reasoning, weight: 10 }
+        - { id: INTERNATIONAL_LAW, label: International Law, weight: 2 }
+        - { id: LABOUR_LAW, label: Labour Law, weight: 2 }
+        - { id: IPR, label: Intellectual Property, weight: 2 }
+        - { id: OTHER_LAWS, label: Other Laws, weight: 3 }
+        - { id: LEGAL_GK, label: Legal GK (cases & personalities), weight: 4 }
+  version: 3

@@ -8,7 +8,8 @@ import { count, desc, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
-import type { Config } from '../config';
+import { PROVIDERS, type Config } from '../config';
+import { getExamProfile, refreshTaxonomy } from '../content/bootstrap';
 import { ImportBodySchema, importBundle } from '../content/importBundle';
 import { importPyq, PyqImportSchema } from '../content/pyqImport';
 import {
@@ -18,6 +19,7 @@ import {
   listSets,
   pyqTopicCounts,
   saveCard,
+  saveExamProfile,
   saveMaterial,
   saveSet,
   setDocStatus,
@@ -26,11 +28,12 @@ import {
   type DocKind,
 } from '../content/repo';
 import {
+  ExamProfileSchema,
   LocalizedTextSchema,
   OptionKeySchema,
   SECTIONS,
   SectionSchema,
-  TOPIC_LABELS,
+  topicLabel,
   TopicSchema,
   type ConceptCard,
   type StudyMaterial,
@@ -43,6 +46,13 @@ import type { GenerationService } from '../generation/service';
 import { HttpError, notFound } from '../lib/errors';
 import { isDayKey } from '../lib/time';
 import type { PushService } from '../push/expo';
+import type { Scheduler } from '../scheduler';
+import {
+  availableProviders,
+  defaultSettings,
+  GenerationSettingsSchema,
+  saveSettings,
+} from '../settings';
 
 const Status = z.enum(['draft', 'published', 'retired']);
 const Origin = z.enum(['authored', 'ai']);
@@ -105,9 +115,9 @@ function tokenMatches(given: string, expected: string): boolean {
 
 export async function adminRoutes(
   app: FastifyInstance,
-  opts: { db: Db; config: Config; generation: GenerationService; push: PushService },
+  opts: { db: Db; config: Config; generation: GenerationService; push: PushService; scheduler?: Scheduler },
 ) {
-  const { db, config, generation, push } = opts;
+  const { db, config, generation, push, scheduler } = opts;
 
   app.addHook('onRequest', async (req: FastifyRequest) => {
     if (!config.ADMIN_TOKEN) {
@@ -150,24 +160,23 @@ export async function adminRoutes(
         .from(t)
         .groupBy(t.status, t.origin);
     };
+    const settings = await generation.settings();
+    const models = generation.models(settings);
+    const profile = await getExamProfile(db);
     return {
-      exam: 'TG LAWCET (5-year LL.B.)',
+      exam: profile?.name ?? 'No exam profile yet',
       generation: {
-        provider: generation.llmName,
-        model: config.llmProvider === 'anthropic' ? config.ANTHROPIC_MODEL : null,
-        verifierModel: config.llmProvider === 'anthropic' ? config.verifierModel : null,
-        autoPublish: config.CONTENT_AUTO_PUBLISH,
-        telugu: config.GENERATE_TELUGU,
-        schedule: config.ENABLE_INTERNAL_SCHEDULER
-          ? `${config.GENERATION_CRON} (${config.GENERATION_TIMEZONE})`
-          : 'external only',
-        perDay: {
-          sets: config.SETS_PER_DAY,
-          questionsPerSet: config.QUESTIONS_PER_SET,
-          cards: config.CARDS_PER_DAY,
-          materials: config.MATERIALS_PER_DAY,
-        },
-        weeklyMock: config.WEEKLY_MOCK_DAY,
+        writer: models.writer?.label ?? null,
+        checker: models.checker?.label ?? null,
+        missingKeys: models.missingKeys,
+        enabled: settings.enabled,
+        dailyTime: settings.dailyTime,
+        timezone: settings.timezone,
+        nextRun: scheduler?.next()?.toISOString() ?? null,
+        daily: settings.daily,
+        papers: settings.papers,
+        autoPublish: settings.content.autoPublish,
+        telugu: settings.content.telugu,
         running: generation.running,
       },
       sets: setCounts,
@@ -183,16 +192,16 @@ export async function adminRoutes(
 
   /** Content per topic against the TG LAWCET mix (from PYQs when available). */
   app.get('/coverage', async () => {
-    const [coverage, pyq] = await Promise.all([topicCoverage(db), pyqTopicCounts(db)]);
+    const [coverage, pyq, profile] = await Promise.all([topicCoverage(db), pyqTopicCounts(db), getExamProfile(db)]);
     return SECTIONS.map((section) => {
-      const w = topicWeights(section, pyq);
+      const w = topicWeights(section, pyq, profile ?? undefined);
       return {
         section,
         weightSource: w.source,
         pyqQuestions: w.pyqCount,
         topics: [...w.weights.entries()].map(([topic, weight]) => ({
           topic,
-          label: TOPIC_LABELS[topic],
+          label: topicLabel(topic),
           weight: Math.round(weight * 1000) / 1000,
           pyq: pyq.get(topic) ?? 0,
           questions: coverage.get(topic)?.questions ?? 0,
@@ -225,6 +234,51 @@ export async function adminRoutes(
   });
 
   app.post('/news/refresh', async () => generation.refreshNews());
+
+  // ── Settings (what to generate, when, with which models) ──
+  app.get('/settings', async () => ({
+    settings: await generation.settings(),
+    defaults: defaultSettings(config),
+    providers: PROVIDERS,
+    available: availableProviders(config),
+  }));
+
+  app.put('/settings', async (req) => {
+    const saved = await saveSettings(db, GenerationSettingsSchema.parse(req.body));
+    await scheduler?.reschedule();
+    const models = generation.models(saved);
+    return {
+      settings: saved,
+      writer: models.writer?.label ?? null,
+      checker: models.checker?.label ?? null,
+      missingKeys: models.missingKeys,
+      nextRun: scheduler?.next()?.toISOString() ?? null,
+    };
+  });
+
+  // ── Exam blueprint (pattern, topics, weights): synced to the app ──
+  app.get('/exam-profile', async () => {
+    const profile = await getExamProfile(db);
+    if (!profile) throw notFound('Exam profile');
+    return { profile };
+  });
+
+  app.put('/exam-profile', async (req) => {
+    const profile = ExamProfileSchema.parse(req.body);
+    const ids = profile.sections.flatMap((s) => s.topics.map((t) => t.id));
+    if (new Set(ids).size !== ids.length) throw new HttpError(400, 'Each topic tag can appear only once', 'bad_request');
+    if (new Set(profile.sections.map((s) => s.id)).size !== profile.sections.length) {
+      throw new HttpError(400, 'Each part can appear only once', 'bad_request');
+    }
+    for (const s of profile.sections) {
+      if (s.passageQuestions > s.questionCount) {
+        throw new HttpError(400, `${s.id}: passage questions exceed the part's questions`, 'bad_request');
+      }
+    }
+    const saved = await saveExamProfile(db, profile);
+    await refreshTaxonomy(db);
+    return { ...saved, profile: await getExamProfile(db) };
+  });
 
   app.get('/news', async () => ({
     items: await db.select().from(newsItems).orderBy(desc(newsItems.publishedAt)).limit(50),
