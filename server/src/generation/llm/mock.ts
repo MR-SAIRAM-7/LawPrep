@@ -137,7 +137,8 @@ function material(input: { topic: string; telugu: boolean }) {
 
 export function mockProvider(): LlmProvider {
   return {
-    name: 'mock',
+    id: 'mock',
+    label: 'mock:offline',
     async complete(req: LlmRequest): Promise<LlmResponse> {
       const input = (req.mockInput ?? {}) as Record<string, unknown>;
       let json: unknown;
@@ -172,7 +173,7 @@ export function mockProvider(): LlmProvider {
       }
       return {
         json,
-        model: 'mock',
+        model: 'mock:offline',
         inputTokens: req.prompt.length,
         outputTokens: JSON.stringify(json).length,
       };

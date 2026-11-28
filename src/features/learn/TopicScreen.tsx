@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 
 import { useQuery } from '@/db/useQuery';
 import { localized, primaryLanguage } from '@/domain/content/schema';
-import { isTopic, sectionOfTopic, TOPIC_LABELS, type TopicId } from '@/domain/content/taxonomy';
+import { isTopic, sectionOfTopic, topicLabel, type TopicId } from '@/domain/content/taxonomy';
 import { t } from '@/i18n';
 import { cardProgressRepo } from '@/repositories/cardProgressRepo';
 import { contentRepo } from '@/repositories/contentRepo';
@@ -39,7 +39,7 @@ export function TopicScreen() {
       topic,
       count: 10,
       source: pyqOnly ? 'PYQ' : 'NEW',
-      title: pyqOnly ? `${TOPIC_LABELS[topic]} · PYQ` : TOPIC_LABELS[topic],
+      title: pyqOnly ? `${topicLabel(topic)} · PYQ` : topicLabel(topic),
     });
     if (id) router.push(`/test/${id}`);
     else Alert.alert(t('topic.noQuestions'));
@@ -47,7 +47,7 @@ export function TopicScreen() {
 
   return (
     <Screen edges={[]}>
-      <Stack.Screen options={{ title: TOPIC_LABELS[topic] }} />
+      <Stack.Screen options={{ title: topicLabel(topic) }} />
 
       {data.stats ? (
         <Card tone="primary">

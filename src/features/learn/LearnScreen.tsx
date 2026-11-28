@@ -4,8 +4,9 @@ import { useQuery } from '@/db/useQuery';
 import {
   SECTION_LABELS,
   SECTIONS,
-  TOPIC_LABELS,
-  TOPICS_BY_SECTION,
+  topicLabel,
+  topicsOf,
+  type SectionId,
   type TopicId,
 } from '@/domain/content/taxonomy';
 import { t } from '@/i18n';
@@ -25,13 +26,15 @@ export function LearnScreen() {
       byTopic.set(topic, e);
       return e;
     };
+    const sectionOf = new Map<TopicId, SectionId>();
+    for (const c of [...cards, ...materials]) sectionOf.set(c.topic, c.section);
     for (const c of cards) {
       const e = entry(c.topic);
       e.total += 1;
       if ((progress.get(c.id)?.status ?? 'NEW') !== 'NEW') e.read += 1;
     }
     for (const m of materials) entry(m.topic).notes += 1;
-    return { byTopic, total: cards.length + materials.length };
+    return { byTopic, sectionOf, total: cards.length + materials.length };
   }, []);
 
   return (
@@ -40,7 +43,12 @@ export function LearnScreen() {
         <EmptyState icon="book-open-page-variant-outline" title={t('learn.noCards')} />
       ) : null}
       {SECTIONS.map((section) => {
-        const topics = TOPICS_BY_SECTION[section].filter((topic) => data.byTopic.has(topic));
+        // Profile topics in order, then any other topic that has cards or notes in this part.
+        const known = topicsOf(section).filter((topic) => data.byTopic.has(topic));
+        const extra = [...data.sectionOf.entries()]
+          .filter(([topic, s]) => s === section && !known.includes(topic))
+          .map(([topic]) => topic);
+        const topics = [...known, ...extra];
         if (topics.length === 0) return null;
         return (
           <Card key={section}>
@@ -51,7 +59,7 @@ export function LearnScreen() {
                 <ListRow
                   key={topic}
                   icon={p.total && p.read === p.total ? 'check-circle-outline' : 'book-open-variant'}
-                  title={TOPIC_LABELS[topic]}
+                  title={topicLabel(topic)}
                   subtitle={
                     p.notes
                       ? t('learn.cardsAndNotes', { read: p.read, total: p.total, notes: p.notes })

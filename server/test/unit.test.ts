@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { loadConfig } from '../src/config';
-import { TOPICS_BY_SECTION, type TopicId } from '../src/content/shared';
+import { loadRepoProfiles } from '../src/content/bootstrap';
+import { type TopicId } from '../src/content/shared';
 import { assembleQuestions, finalise, shuffleOptions } from '../src/generation/assemble';
-import { allocate, ESTIMATED_TOPIC_MIX, TG_PAPER, topicWeights } from '../src/generation/blueprint';
+import { allocate, paperPattern, topicWeights } from '../src/generation/blueprint';
 import type { DraftQuestion } from '../src/generation/drafts';
 import { toStructuredSchema } from '../src/generation/llm/types';
 import { DraftQuestionBatchSchema } from '../src/generation/drafts';
 import { parseFeed } from '../src/generation/news';
-import { dailyPlan, rankTopics } from '../src/generation/planner';
+import { dailyPlan, rankTopics, sectionRotation } from '../src/generation/planner';
 import { seeded } from '../src/lib/hash';
 import { rssFeed } from './helpers';
 
@@ -53,13 +54,25 @@ describe('config', () => {
       LLM_PROVIDER: 'mock',
     };
     expect(() => loadConfig(base)).toThrow(/mock/);
-    expect(loadConfig({ ...base, ALLOW_MOCK_LLM: 'true' }).llmProvider).toBe('mock');
+    expect(loadConfig({ ...base, ALLOW_MOCK_LLM: 'true' }).writers).toEqual(['mock']);
   });
-  it('uses Anthropic when a key is set and pauses generation otherwise', () => {
-    expect(loadConfig({ DATABASE_URL: 'postgres://x/y' }).llmProvider).toBe('none');
-    const c = loadConfig({ DATABASE_URL: 'postgres://x/y', ANTHROPIC_API_KEY: 'sk-test' });
-    expect(c.llmProvider).toBe('anthropic');
-    expect(c.ANTHROPIC_MODEL).toBe('claude-opus-5-5');
+  it('uses every provider with a key, and a different one to check', () => {
+    expect(loadConfig({ DATABASE_URL: 'postgres://x/y' }).writers).toEqual([]);
+    const c = loadConfig({
+      DATABASE_URL: 'postgres://x/y',
+      ANTHROPIC_API_KEY: 'sk-a',
+      GEMINI_API_KEY: 'g',
+      GROQ_API_KEY: 'q',
+    });
+    expect(c.writers).toEqual(['anthropic', 'gemini', 'groq']);
+    expect(c.checkers[0]).not.toBe(c.writers[0]);
+    const onlyGroq = loadConfig({
+      DATABASE_URL: 'postgres://x/y',
+      GROQ_API_KEY: 'q',
+      LLM_WRITERS: 'gemini,groq',
+    });
+    expect(onlyGroq.writers).toEqual(['groq']);
+    expect(onlyGroq.warnings[0]).toMatch(/gemini.*no API key/);
   });
   it('turns on TLS for external Render database URLs', () => {
     expect(
@@ -69,58 +82,96 @@ describe('config', () => {
   });
 });
 
-describe('TG LAWCET blueprint', () => {
-  it('estimates match the official part sizes', () => {
-    for (const [section, total] of Object.entries(TG_PAPER.sections)) {
-      const sum = Object.values(ESTIMATED_TOPIC_MIX[section as keyof typeof TG_PAPER.sections]).reduce(
-        (a, b) => a + (b ?? 0),
-        0,
-      );
-      expect(sum).toBe(total);
+const profile = loadRepoProfiles().find((p) => p.id === 'TG_LAWCET_5Y')!;
+
+describe('exam blueprint (from content/exam-profiles.yaml)', () => {
+  it('reads the paper pattern from the profile, not from code', () => {
+    const pattern = paperPattern(profile);
+    expect(pattern.total).toBe(profile.sections.reduce((n, s) => n + s.questionCount, 0));
+    expect(pattern.durationMin).toBe(profile.durationMin);
+    // The profile's topic weights add up to each part's size.
+    for (const s of profile.sections) {
+      expect(s.topics.reduce((n, t) => n + t.weight, 0)).toBe(s.questionCount);
     }
   });
+  it('follows a changed pattern', () => {
+    const changed = {
+      ...profile,
+      sections: profile.sections.map((s) => ({ ...s, questionCount: s.questionCount * 2 })),
+    };
+    expect(paperPattern(changed).sections.LAW_APTITUDE).toBe(2 * paperPattern(profile).sections.LAW_APTITUDE);
+  });
   it('switches to previous-year weights once enough PYQs are tagged', () => {
-    expect(topicWeights('LAW_APTITUDE', new Map()).source).toBe('estimate');
+    expect(topicWeights('LAW_APTITUDE', new Map(), profile).source).toBe('estimate');
     const pyq = new Map([
       ['CONSTITUTION', 80],
       ['TORTS', 20],
     ]);
-    const w = topicWeights('LAW_APTITUDE', pyq);
+    const w = topicWeights('LAW_APTITUDE', pyq, profile);
     expect(w.source).toBe('pyq');
     expect(w.weights.get('CONSTITUTION')!).toBeGreaterThan(w.weights.get('TORTS')!);
   });
   it('allocates exactly the requested number of questions', () => {
-    const { weights } = topicWeights('GK_MA', new Map());
+    const { weights } = topicWeights('GK_MA', new Map(), profile);
     const a = allocate(30, weights);
     expect([...a.values()].reduce((x, y) => x + y, 0)).toBe(30);
+  });
+  it('rotates parts in proportion to their size', () => {
+    const rotation = sectionRotation(profile);
+    const law = rotation.filter((s) => s === 'LAW_APTITUDE').length;
+    expect(law / rotation.length).toBeCloseTo(60 / 120, 1);
   });
 });
 
 describe('planner', () => {
-  const config = {
-    SETS_PER_DAY: 4,
-    QUESTIONS_PER_SET: 15,
-    CARDS_PER_DAY: 2,
-    MATERIALS_PER_DAY: 1,
-    WEEKLY_MOCK_DAY: 'SUN' as const,
+  const settings = {
+    daily: { cards: 5, notes: 1, practiceSets: 0, questionsPerSet: 15 },
+    papers: { days: ['SUN' as const], perDay: 1 },
   };
-  it('rotates Law, GK, Law, Current affairs and adds the Sunday model paper', () => {
-    const plan = dailyPlan({ day: '2026-11-29', config, coverage: new Map(), pyqCounts: new Map() });
-    const sections = plan.tasks
-      .filter((t) => t.type === 'set')
-      .map((t) => (t.type === 'set' ? t.section : ''));
-    expect(sections.filter((s) => s === 'LAW_APTITUDE')).toHaveLength(2);
-    expect(sections).toContain('GK_MA');
-    expect(sections).toContain('CURRENT_AFFAIRS');
-    expect(plan.tasks.some((t) => t.type === 'mock')).toBe(true);
-    expect(plan.tasks.filter((t) => t.type === 'card')).toHaveLength(2);
-    expect(new Set(plan.tasks.map((t) => t.slot)).size).toBe(plan.tasks.length);
+  it('plans 5 cards and a note every day and a paper on the chosen weekday', () => {
+    const sunday = dailyPlan({
+      day: '2026-11-29',
+      settings,
+      profile,
+      coverage: new Map(),
+      pyqCounts: new Map(),
+    });
+    expect(sunday.tasks.filter((t) => t.type === 'mock')).toHaveLength(1);
+    expect(sunday.tasks.filter((t) => t.type === 'card')).toHaveLength(5);
+    expect(sunday.tasks.filter((t) => t.type === 'material')).toHaveLength(1);
+    expect(sunday.tasks.filter((t) => t.type === 'set')).toHaveLength(0);
+    const saturday = dailyPlan({
+      day: '2026-11-28',
+      settings,
+      profile,
+      coverage: new Map(),
+      pyqCounts: new Map(),
+    });
+    expect(saturday.tasks.some((t) => t.type === 'mock')).toBe(false);
+    expect(new Set(sunday.tasks.map((t) => t.slot)).size).toBe(sunday.tasks.length);
   });
-  it('fills the topic furthest below its TG share first', () => {
+  it('follows the settings: two papers on two days, practice sets on', () => {
+    const custom = {
+      daily: { cards: 0, notes: 0, practiceSets: 4, questionsPerSet: 10 },
+      papers: { days: ['WED' as const, 'SAT' as const], perDay: 2 },
+    };
+    const plan = dailyPlan({
+      day: '2026-11-28',
+      settings: custom,
+      profile,
+      coverage: new Map(),
+      pyqCounts: new Map(),
+    });
+    expect(plan.tasks.filter((t) => t.type === 'mock')).toHaveLength(2);
+    const sets = plan.tasks.filter((t) => t.type === 'set');
+    expect(sets).toHaveLength(4);
+    expect(sets.every((t) => t.type === 'set' && t.count === 10)).toBe(true);
+  });
+  it('fills the topic furthest below its share first', () => {
     // Every topic exactly at its share of a 600-question bank, except Torts with none.
-    const { weights } = topicWeights('LAW_APTITUDE', new Map());
+    const { weights } = topicWeights('LAW_APTITUDE', new Map(), profile);
     const coverage = new Map(
-      (TOPICS_BY_SECTION.LAW_APTITUDE as readonly TopicId[]).map((t) => [
+      [...weights.keys()].map((t) => [
         t,
         {
           topic: t,
@@ -131,11 +182,25 @@ describe('planner', () => {
         },
       ]),
     );
-    expect(rankTopics('LAW_APTITUDE', 'questions', coverage, new Map(), 'seed')[0]).toBe('TORTS');
+    expect(rankTopics('LAW_APTITUDE', 'questions', coverage, new Map(), 'seed', new Set(), profile)[0]).toBe(
+      'TORTS',
+    );
   });
-  it('has no model paper on other days', () => {
-    const plan = dailyPlan({ day: '2026-11-28', config, coverage: new Map(), pyqCounts: new Map() });
-    expect(plan.tasks.some((t) => t.type === 'mock')).toBe(false);
+  it('plans new topics added to the profile', () => {
+    const extended = {
+      ...profile,
+      sections: profile.sections.map((s) =>
+        s.id === 'GK_MA'
+          ? {
+              ...s,
+              topics: [...s.topics, { id: 'TELANGANA_MOVEMENT', label: 'Telangana Movement', weight: 30 }],
+            }
+          : s,
+      ),
+    };
+    expect(rankTopics('GK_MA', 'cards', new Map(), new Map(), 'x', new Set(), extended)[0]).toBe(
+      'TELANGANA_MOVEMENT',
+    );
   });
 });
 

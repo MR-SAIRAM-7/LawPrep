@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { SECTION_LABELS, TOPIC_LABELS } from '@/domain/content/taxonomy';
+import { SECTION_LABELS, topicLabel } from '@/domain/content/taxonomy';
 import { submitSummary } from '@/domain/exam/palette';
 import { isExpired } from '@/domain/exam/timer';
 import { CONFIDENCE_LABELS, CONFIDENCE_LEVELS, MODE_BEHAVIOUR } from '@/domain/exam/types';
@@ -142,7 +142,7 @@ export function TestScreen() {
       <ScrollView contentContainerStyle={styles.body}>
         <Row wrap>
           <Pill label={SECTION_LABELS[q.section].part} />
-          <Pill label={TOPIC_LABELS[q.topic]} />
+          <Pill label={topicLabel(q.topic)} />
           {q.isSample ? <Pill label={t('common.sample')} tone="accent" /> : null}
           {q.isPyq ? <Pill label={t('common.pyq')} tone="success" /> : null}
           {q.isAi ? <Pill label={t('common.ai')} /> : null}

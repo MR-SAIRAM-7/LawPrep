@@ -222,6 +222,10 @@ export interface RunStats {
   outputTokens: number;
   published: string[];
   drafts: string[];
+  /** Full model papers written in this run. */
+  papers: number;
+  /** Calls and tokens per `provider:model`. */
+  models?: Record<string, { calls: number; inputTokens: number; outputTokens: number }>;
 }
 
 export const generationRuns = pgTable(
@@ -263,3 +267,10 @@ export const newsItems = pgTable(
   },
   (t) => [index('news_items_published_idx').on(t.publishedAt)],
 );
+
+/** Runtime settings edited on the admin page (see src/settings.ts). */
+export const appSettings = pgTable('app_settings', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedAt: updatedAt(),
+});

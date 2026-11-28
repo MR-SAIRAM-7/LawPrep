@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { notifyDataChanged } from '@/db/events';
 import { useQuery } from '@/db/useQuery';
 import { localized } from '@/domain/content/schema';
-import { TOPIC_LABELS } from '@/domain/content/taxonomy';
+import { topicLabel } from '@/domain/content/taxonomy';
 import { t } from '@/i18n';
 import { cardProgressRepo, type Familiarity } from '@/repositories/cardProgressRepo';
 import { contentRepo } from '@/repositories/contentRepo';
@@ -62,14 +62,14 @@ export function CardScreen() {
           section: card.section,
           topic: card.topic,
           count: 10,
-          title: TOPIC_LABELS[card.topic],
+          title: topicLabel(card.topic),
         });
     if (id) router.push(`/test/${id}`);
   };
 
   return (
     <Screen edges={[]}>
-      <Stack.Screen options={{ title: TOPIC_LABELS[card.topic] }} />
+      <Stack.Screen options={{ title: topicLabel(card.topic) }} />
       <View style={{ gap: 6 }}>
         <Bilingual text={card.title} mode={mode} variant="title" />
         <Row wrap>

@@ -16,7 +16,7 @@ import {
   type QuestionSet,
   type StudyMaterial,
 } from '../../src/domain/content/schema';
-import { SECTIONS_REQUIRING_EXPLANATION } from '../../src/domain/content/taxonomy';
+import { configureTaxonomy, SECTIONS_REQUIRING_EXPLANATION } from '../../src/domain/content/taxonomy';
 
 import { loadCards, loadExamProfiles, loadMaterials, loadPassages, loadQuestions, loadSets } from './load';
 
@@ -62,6 +62,8 @@ export function validateContent(): ContentBundle {
     else issues.push(...zodIssues(where, r.error));
   }
   const profileById = new Map(profiles.map((p) => [p.id, p]));
+  // Topic tags are data: validate content against the TG LAWCET profile's topic list.
+  configureTaxonomy(profileById.get('TG_LAWCET_5Y')?.sections ?? profiles[0]?.sections, { strict: true });
 
   // ── Passages ──
   const passages = new Map<string, Passage>();

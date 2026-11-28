@@ -60,27 +60,52 @@ const EnvSchema = z.object({
   /** Public base URL of this service, used in logs and push payloads. */
   PUBLIC_URL: z.string().default(''),
 
-  // ── Content generation ──
-  /** `anthropic` (default when ANTHROPIC_API_KEY is set), `mock` (development only) or `none`. */
-  LLM_PROVIDER: z.enum(['anthropic', 'mock', 'none', '']).default(''),
+  // ── Content generation: language models ──
+  /** `mock` (development only) or `none` overrides the provider lists below. */
+  LLM_PROVIDER: z.enum(['mock', 'none', '']).default(''),
+  /** Providers that write content, in order of preference (the next is used if one fails). */
+  LLM_WRITERS: list([]),
+  /** Providers that independently check content. Default: a different provider from the writer. */
+  LLM_CHECKERS: list([]),
+
   ANTHROPIC_API_KEY: z.string().default(''),
   ANTHROPIC_MODEL: z.string().default('claude-opus-5-5'),
-  /** Model for the independent answer check. Defaults to ANTHROPIC_MODEL. */
+  /** Claude model when Claude is the checker. Defaults to ANTHROPIC_MODEL. */
   ANTHROPIC_VERIFIER_MODEL: z.string().default(''),
   ANTHROPIC_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('high'),
   /** Server-side fallback when the model declines a request (Claude API only). */
   ANTHROPIC_FALLBACKS: bool(true),
+
+  /** Google Gemini (aistudio.google.com → API key). */
+  GEMINI_API_KEY: z.string().default(''),
+  GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
+
+  /** Groq (console.groq.com → API keys). */
+  GROQ_API_KEY: z.string().default(''),
+  GROQ_MODEL: z.string().default('openai/gpt-oss-120b'),
+  /** `schema` = strict JSON schema output; `object` = JSON mode (for models without schema support). */
+  GROQ_JSON_MODE: z.enum(['schema', 'object']).default('schema'),
+
+  /** OpenAI, or any OpenAI-compatible API (OpenRouter, DeepSeek, Together…) via OPENAI_BASE_URL. */
+  OPENAI_API_KEY: z.string().default(''),
+  OPENAI_MODEL: z.string().default('gpt-5-mini'),
+  OPENAI_BASE_URL: z.string().default('https://api.openai.com/v1'),
+  OPENAI_JSON_MODE: z.enum(['schema', 'object']).default('schema'),
+
   ALLOW_MOCK_LLM: bool(false),
 
   /** Publish content that passes every automatic check without waiting for a person. */
   CONTENT_AUTO_PUBLISH: bool(true),
   /** Write Telugu alongside English (the TG paper is bilingual). Roughly doubles output tokens. */
   GENERATE_TELUGU: bool(true),
-  SETS_PER_DAY: int(2, 0, 10),
+  /** Topic practice sets per day (0 = none; the weekly paper and card quick checks still add questions). */
+  SETS_PER_DAY: int(0, 0, 10),
   QUESTIONS_PER_SET: int(15, 5, 40),
-  CARDS_PER_DAY: int(2, 0, 10),
+  /** Concept cards per day, each with two quick-check questions. */
+  CARDS_PER_DAY: int(5, 0, 10),
+  /** Study notes per day. */
   MATERIALS_PER_DAY: int(1, 0, 5),
-  /** Day for the weekly full mock (SUN…SAT), or `OFF`. */
+  /** Day for the weekly full TG LAWCET model paper (SUN…SAT), or `OFF`. */
   WEEKLY_MOCK_DAY: z
     .string()
     .default('SUN')
@@ -93,10 +118,17 @@ const EnvSchema = z.object({
     .transform((v) => (v ? Number(v) : 0.6))
     .pipe(z.number().min(0.1).max(1)),
 
+  /**
+   * First-boot values for the settings below. After the first save on the admin page
+   * (Settings tab) the database copy wins; see src/settings.ts.
+   */
   /** Run the daily plan inside the web process (in addition to any external trigger). */
   ENABLE_INTERNAL_SCHEDULER: bool(true),
-  /** Cron expression in GENERATION_TIMEZONE. Default: 05:10 every day. */
-  GENERATION_CRON: z.string().default('10 5 * * *'),
+  /** First-boot daily run time (HH:MM in GENERATION_TIMEZONE); then edited on the admin page. */
+  GENERATION_TIME: z
+    .string()
+    .regex(/^\d{1,2}:\d{2}$/, 'Use HH:MM')
+    .default('05:10'),
   GENERATION_TIMEZONE: z.string().default('Asia/Kolkata'),
 
   NEWS_FEEDS: list(DEFAULT_NEWS_FEEDS),
@@ -110,11 +142,58 @@ const EnvSchema = z.object({
 
 export type Env = z.infer<typeof EnvSchema>;
 
+export const PROVIDERS = ['anthropic', 'gemini', 'groq', 'openai'] as const;
+export type ProviderId = (typeof PROVIDERS)[number] | 'mock';
+
 export interface Config extends Env {
   isProduction: boolean;
-  llmProvider: 'anthropic' | 'mock' | 'none';
+  /** Providers that write, in order (empty = generation paused). */
+  writers: ProviderId[];
+  /** Providers that check, in order. */
+  checkers: ProviderId[];
   verifierModel: string;
   databaseSsl: boolean;
+  /** Configuration problems worth logging at startup. */
+  warnings: string[];
+}
+
+/** Writers prefer the strongest configured model; checkers prefer a different provider. */
+const DEFAULT_WRITER_ORDER: ProviderId[] = ['anthropic', 'gemini', 'openai', 'groq'];
+const DEFAULT_CHECKER_ORDER: ProviderId[] = ['gemini', 'anthropic', 'openai', 'groq'];
+
+function resolveProviders(env: Env, warnings: string[]): { writers: ProviderId[]; checkers: ProviderId[] } {
+  if (env.LLM_PROVIDER === 'mock') return { writers: ['mock'], checkers: ['mock'] };
+  if (env.LLM_PROVIDER === 'none') return { writers: [], checkers: [] };
+  const keys: Record<string, string> = {
+    anthropic: env.ANTHROPIC_API_KEY,
+    gemini: env.GEMINI_API_KEY,
+    groq: env.GROQ_API_KEY,
+    openai: env.OPENAI_API_KEY,
+  };
+  const pick = (requested: string[], fallback: ProviderId[], label: string): ProviderId[] => {
+    const list = requested.length ? requested.map((p) => p.toLowerCase()) : fallback;
+    const out: ProviderId[] = [];
+    for (const p of list) {
+      if (p === 'mock') {
+        out.push('mock');
+      } else if (!(PROVIDERS as readonly string[]).includes(p)) {
+        warnings.push(`${label}: unknown provider "${p}" ignored (use ${PROVIDERS.join(', ')})`);
+      } else if (!keys[p]) {
+        if (requested.length) warnings.push(`${label}: "${p}" has no API key and is skipped`);
+      } else if (!out.includes(p as ProviderId)) {
+        out.push(p as ProviderId);
+      }
+    }
+    return out;
+  };
+  const writers = pick(env.LLM_WRITERS, DEFAULT_WRITER_ORDER, 'LLM_WRITERS');
+  let checkers = pick(env.LLM_CHECKERS, DEFAULT_CHECKER_ORDER, 'LLM_CHECKERS');
+  // An independent check is stronger from a different model: lead with one that isn't the writer.
+  if (!env.LLM_CHECKERS.length && writers.length && checkers.length > 1 && checkers[0] === writers[0]) {
+    checkers = [...checkers.slice(1), checkers[0]];
+  }
+  if (!checkers.length) checkers = writers;
+  return { writers, checkers };
 }
 
 function resolveSsl(url: string, flag: string | undefined): boolean {
@@ -142,16 +221,18 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     throw new Error('ADMIN_TOKEN must be set to a random string of at least 24 characters in production.');
   }
 
-  let llmProvider: Config['llmProvider'] = env.LLM_PROVIDER || (env.ANTHROPIC_API_KEY ? 'anthropic' : 'none');
-  if (llmProvider === 'anthropic' && !env.ANTHROPIC_API_KEY) llmProvider = 'none';
-  if (llmProvider === 'mock' && isProduction && !env.ALLOW_MOCK_LLM) {
-    throw new Error('LLM_PROVIDER=mock is for development. Set ALLOW_MOCK_LLM=true to use it in production.');
+  const warnings: string[] = [];
+  const { writers, checkers } = resolveProviders(env, warnings);
+  if ([...writers, ...checkers].includes('mock') && isProduction && !env.ALLOW_MOCK_LLM) {
+    throw new Error('The mock model is for development. Set ALLOW_MOCK_LLM=true to use it in production.');
   }
 
   return {
     ...env,
     isProduction,
-    llmProvider,
+    writers,
+    checkers,
+    warnings,
     verifierModel: env.ANTHROPIC_VERIFIER_MODEL || env.ANTHROPIC_MODEL,
     databaseSsl: resolveSsl(env.DATABASE_URL, env.DATABASE_SSL),
   };

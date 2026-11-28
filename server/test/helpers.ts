@@ -2,11 +2,10 @@ import { sql } from 'drizzle-orm';
 import pino from 'pino';
 
 import { buildApp } from '../src/app';
-import { ensureExamProfile } from '../src/content/bootstrap';
+import { ensureExamProfiles, refreshTaxonomy } from '../src/content/bootstrap';
 import { loadConfig, type Config } from '../src/config';
 import { createDatabase, runMigrations, type Database } from '../src/db/client';
 import { GenerationService } from '../src/generation/service';
-import { mockProvider } from '../src/generation/llm/mock';
 import { PushService } from '../src/push/expo';
 
 export const TEST_DATABASE_URL =
@@ -75,7 +74,8 @@ export function fakeFetch(feedItems = 30): typeof fetch & { pushes: unknown[] } 
 export async function testServer(overrides: Record<string, string> = {}) {
   const config = testConfig(overrides);
   const database = await freshDatabase();
-  await ensureExamProfile(database.db);
+  await ensureExamProfiles(database.db);
+  await refreshTaxonomy(database.db);
   const fetchImpl = fakeFetch();
   const push = new PushService(database.db, config, fetchImpl);
   const quiet = { info: () => undefined, warn: () => undefined, error: () => undefined };
@@ -83,7 +83,6 @@ export async function testServer(overrides: Record<string, string> = {}) {
     database,
     config,
     logger: quiet,
-    llm: mockProvider(),
     push,
     fetchImpl,
   });

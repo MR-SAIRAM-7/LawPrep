@@ -2,25 +2,26 @@
 
 An offline-first Android app that coaches one learner through **TG LAWCET (5-year LL.B.)**, the Telangana law entrance test conducted by TGCHE. Learn concepts, practise, take timed mocks on **previous-year papers** and **TG-pattern model papers**, review every answer, revise on a spaced schedule, and track honest progress.
 
-New practice arrives automatically: a backend on **Render** writes new TG LAWCET practice sets, concept cards and study notes every day, plus a full model paper each week. It checks every item before publishing, and the app picks them up on its next sync.
+New practice arrives automatically: a backend on **Render** writes concept cards and study notes every day and a full TG LAWCET model paper every week. It checks every item before publishing, and the app picks it up by itself (on opening, in the background, or on a push notification), with no app update. How much is written, on which days, by which models, and the exam pattern itself are all settings on the admin page, not code.
 
 - **App:** React Native + Expo SDK 58 (TypeScript). It works fully offline from a bundled starter pack and syncs new content when online. Builds run in the cloud on **EAS**, so no Android Studio is needed.
-- **Backend (`server/`):** Node 22, Fastify and Postgres. It serves content to the app, generates new content with Claude (Anthropic API), and has an admin page at `/admin`.
+- **Backend (`server/`):** Node 22, Fastify and Postgres. It serves content to the app, generates new content with any mix of **Claude, Gemini, Groq and OpenAI-compatible** models (one writes, another checks, others take over if one fails), and has an admin page at `/admin`.
+- **Android:** the app is built as an Android APK with EAS (iOS is possible later from the same code).
 
 > 🚀 **Deploying:** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers Render, API keys, EAS builds, push notifications and adding past papers, step by step.
 > 📄 Also: [docs/PLAN.md](docs/PLAN.md) (product plan) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (code) · [docs/CONTENT_GUIDE.md](docs/CONTENT_GUIDE.md) (writing and uploading content).
 
 ## Built around TG LAWCET
 
-| Exam fact (official TG LAWCET-2026 documents)                         | In the app                                                                                     |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| 120 questions, 90 minutes, no negative marking                        | Timed 120-question mocks; the submit screen reminds her that blanks score nothing              |
-| Part A GK & Mental Ability 30 · Part B Current Affairs 30 · Part C 60 | Model papers are built 30 / 30 / 60; practice sets rotate Law, GK, Law, Current affairs        |
-| 10 Part C questions on legal comprehension passages                   | Every model paper has 10 passage questions; law practice sets include a passage                |
-| Multiple choice and matching items, options numbered 1–4              | Options shown as 1–4; List I / List II tables                                                  |
-| Printed in English and Telugu together                                | English, Telugu or both-together display; content is written in both                           |
-| Topic mix (not published)                                             | Taken from the **previous-year papers you upload**; a TG blueprint estimate is used until then |
-| Telangana focus                                                       | Telangana GK topic; current affairs from Telangana and national news feeds                     |
+| Exam fact (official TG LAWCET-2026 documents)                         | In the app                                                                                      |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| 120 questions, 90 minutes, no negative marking                        | Timed mocks; the submit screen reminds her that blanks score nothing                            |
+| Part A GK & Mental Ability 30 · Part B Current Affairs 30 · Part C 60 | Model papers are built in this pattern, read from the exam blueprint (editable, synced)         |
+| 10 Part C questions on legal comprehension passages                   | Every model paper has that many passage questions                                               |
+| Multiple choice and matching items, options numbered 1–4              | Options shown as 1–4; List I / List II tables                                                   |
+| Printed in English and Telugu together                                | English, Telugu or both-together display; content is written in both                            |
+| Topic mix (not published)                                             | Taken from the **previous-year papers you upload**; the blueprint's estimate is used until then |
+| Telangana focus                                                       | Telangana GK topic; current affairs from Telangana and national news feeds                      |
 
 ## Previous-year questions (PYQs) come first
 
@@ -48,12 +49,13 @@ The repository ships no past papers. Add them from the official sources yourself
 ## How automatic content works
 
 ```
-every morning (05:10 India time) ─► daily plan ─► for each task:
-  ├─ 2 practice sets (15 questions)      draft with Claude (TG style, PYQ examples, Telugu)
-  ├─ 2 concept cards + quick checks   ─► QA rules + the app's own content schema + duplicate check
-  ├─ 1 study note                     ─► independent blind check: a second pass answers each
-  └─ Sunday: 120-question model paper     question without the key; disagreements are dropped
-                                       ─► shuffle options, publish (or hold for review), push to phones
+daily plan (default 05:10 India time; all counts and days are admin-page settings)
+  ├─ 5 concept cards + 2 quick checks each   draft with the writer model (TG style, PYQ examples, Telugu)
+  ├─ 1 study note                         ─► QA rules + the app's own content schema + duplicate check
+  ├─ optional topic practice sets         ─► independent blind check by the checker model: it answers
+  └─ Sunday: full model paper (120 Q)        each question without the key; disagreements are dropped
+                                          ─► shuffle options, publish (or hold for review), push to phones
+writer / checker: Claude, Gemini, Groq or OpenAI-compatible, in the order you choose; next one takes over on failure
 ```
 
 Current-affairs questions are written only from recent headlines (PIB, The Hindu national and Telangana, Indian Express) and cite their source, because a model's own knowledge stops at its training date. Each day's plan is idempotent, so triggering it twice never duplicates content. The admin page shows every run and its log, lets you approve, edit or retire anything, and fix an answer key; phones re-download the corrected set without losing history.
@@ -80,7 +82,7 @@ export DATABASE_URL=postgres://postgres@localhost:5432/lawprep ADMIN_TOKEN=local
 npm run build && npm start          # http://localhost:8080/admin
 ```
 
-`LLM_PROVIDER=mock` writes clearly labelled arithmetic questions offline, so the pipeline can be tried without an API key. Set `ANTHROPIC_API_KEY` for real content.
+`LLM_PROVIDER=mock` writes clearly labelled arithmetic questions offline, so the pipeline can be tried without an API key. For real content set one or more of `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`.
 
 | Command (repository root)                         | What it does                                      |
 | ------------------------------------------------- | ------------------------------------------------- |
@@ -110,6 +112,10 @@ tools/content/    validate / build / upload scripts
 render.yaml       Render Blueprint (database + API)
 docs/             deployment, plan, architecture, content guide
 ```
+
+## Admin
+
+The admin page is a website on your backend (`https://<your-service>.onrender.com/admin`), opened in any browser and installable on your phone's home screen. It is deliberately not inside the student's app, so the admin token never lives on her phone; the app's Settings has a link that opens it. Tabs: Overview, Generate, Review, PYQ papers, Coverage, Reports, Announcements, Runs, **Settings** (schedule, counts, papers, models, guidance) and **Exam blueprint** (pattern and topics).
 
 ## Important notes
 

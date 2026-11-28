@@ -1,28 +1,29 @@
 /**
- * Decides what to generate. The daily plan follows the TG LAWCET paper:
+ * Decides what to generate on a day, from the admin-page settings and the exam profile:
  *
- * - Practice sets rotate Law, GK & Mental Ability, Law, Current affairs, so over time they
- *   match the paper's 60/30/30 split.
- * - Within a part, the topic chosen is the one furthest below its share of the real paper
- *   (from previous-year papers when uploaded, the blueprint estimate until then).
- * - Concept cards and study notes alternate Part C and Part A topics, filling the thinnest
- *   ones first. Current affairs get no cards or notes: they go stale.
- * - One full TG LAWCET model paper on the configured weekday.
+ * - `daily.cards` concept cards and `daily.notes` study notes, alternating between parts so
+ *   the mix follows the paper, each on the topic furthest below its share;
+ * - `daily.practiceSets` topic practice sets (rotating through the parts by their size);
+ * - `papers.perDay` full model papers on each weekday in `papers.days`.
  *
- * Every task carries a slot key, so running the same day's plan twice never duplicates content.
+ * A part's share comes from the profile (questions per part, topic weights) or, once uploaded,
+ * from previous-year papers. Every task carries a slot key, so running the same day's plan
+ * twice never duplicates content.
  */
-import type { Config } from '../config';
 import type { TopicCoverage } from '../content/repo';
 import {
   SECTION_LABELS,
-  TOPIC_LABELS,
-  TOPICS_BY_SECTION,
+  SECTIONS,
+  topicLabel,
+  topicsOf,
+  type ExamProfile,
   type SectionId,
   type SetKind,
   type TopicId,
 } from '../content/shared';
 import { seeded } from '../lib/hash';
 import { dayNumber, displayDay, weekdayOfKey, type DayKey } from '../lib/time';
+import type { GenerationSettings } from '../settings';
 
 import { topicWeights } from './blueprint';
 
@@ -51,27 +52,48 @@ export interface Plan {
   tasks: Task[];
 }
 
-export const SET_ROTATION: readonly SectionId[] = [
-  'LAW_APTITUDE',
-  'GK_MA',
-  'LAW_APTITUDE',
-  'CURRENT_AFFAIRS',
-];
-
-/** Topics that suit cards and notes (static knowledge, not news). */
-const DOC_SECTIONS: readonly SectionId[] = ['LAW_APTITUDE', 'GK_MA'];
-
 export interface PlannerInputs {
   day: DayKey;
-  config: Pick<
-    Config,
-    'SETS_PER_DAY' | 'QUESTIONS_PER_SET' | 'CARDS_PER_DAY' | 'MATERIALS_PER_DAY' | 'WEEKLY_MOCK_DAY'
-  >;
+  settings: Pick<GenerationSettings, 'daily' | 'papers'>;
+  profile: ExamProfile;
   coverage: ReadonlyMap<string, TopicCoverage>;
   pyqCounts: ReadonlyMap<string, number>;
 }
 
 type Measure = 'questions' | 'cards' | 'materials';
+
+/** Parts whose knowledge is stable enough for cards and notes (current affairs go stale). */
+const DOC_SECTIONS: readonly SectionId[] = ['LAW_APTITUDE', 'GK_MA'];
+
+const SECTION_KIND: Record<SectionId, SetKind> = {
+  LAW_APTITUDE: 'topic_set',
+  GK_MA: 'reasoning',
+  CURRENT_AFFAIRS: 'current_affairs',
+};
+
+/**
+ * A repeating order of parts in proportion to their size in the paper, e.g. 30/30/60 →
+ * Law, GK, Law, Current affairs.
+ */
+export function sectionRotation(profile: ExamProfile, only: readonly SectionId[] = SECTIONS): SectionId[] {
+  const sizes = profile.sections.filter((s) => only.includes(s.id) && s.questionCount > 0);
+  if (!sizes.length) return [...only];
+  const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+  const unit = sizes.map((s) => s.questionCount).reduce(gcd);
+  const slots = sizes.map((s) => ({ id: s.id, left: Math.min(s.questionCount / unit, 12) }));
+  // Interleave: largest remaining first, so no part waits long for its turn.
+  const out: SectionId[] = [];
+  while (slots.some((s) => s.left > 0)) {
+    for (const s of [...slots].sort((a, b) => b.left - a.left)) {
+      if (s.left > 0) {
+        out.push(s.id);
+        s.left -= 1;
+        break;
+      }
+    }
+  }
+  return out;
+}
 
 /**
  * Topics of a part ordered by how far each is below its target share
@@ -84,11 +106,10 @@ export function rankTopics(
   pyqCounts: ReadonlyMap<string, number>,
   seed: string,
   exclude: ReadonlySet<TopicId> = new Set(),
+  profile?: ExamProfile,
 ): TopicId[] {
-  const { weights } = topicWeights(section, pyqCounts);
-  const topics = (TOPICS_BY_SECTION[section] as readonly TopicId[]).filter(
-    (t) => weights.has(t) && !exclude.has(t),
-  );
+  const { weights } = topicWeights(section, pyqCounts, profile);
+  const topics = [...weights.keys()].filter((t) => !exclude.has(t));
   const total = topics.reduce((n, t) => n + (coverage.get(t)?.[measure] ?? 0), 0);
   const rand = seeded(seed);
   return topics
@@ -101,85 +122,93 @@ export function rankTopics(
     .map((x) => x.t);
 }
 
-const SECTION_KIND: Record<SectionId, SetKind> = {
-  LAW_APTITUDE: 'topic_set',
-  GK_MA: 'reasoning',
-  CURRENT_AFFAIRS: 'current_affairs',
-};
+function setTask(
+  inputs: Omit<PlannerInputs, 'day' | 'settings'>,
+  slot: string,
+  section: SectionId,
+  count: number,
+  when: string,
+  usedPrimary: Set<TopicId>,
+  topic?: TopicId,
+): Extract<Task, { type: 'set' }> {
+  const { coverage, pyqCounts, profile } = inputs;
+  const passageShare = profile.sections.find((s) => s.id === section)?.passageQuestions ?? 0;
+  const ranked = rankTopics(section, 'questions', coverage, pyqCounts, slot, usedPrimary, profile);
+  if (section === 'CURRENT_AFFAIRS') {
+    const topics = topic ? [topic] : [...topicsOf(section)];
+    return {
+      type: 'set',
+      slot,
+      section,
+      topics,
+      count,
+      passageQuestions: 0,
+      matchingQuestions: 0,
+      kind: SECTION_KIND[section],
+      title: topic ? `Current affairs · ${topicLabel(topic)} · ${when}` : `Current affairs · ${when}`,
+    };
+  }
+  const primary = topic ?? ranked[0] ?? topicsOf(section)[0];
+  usedPrimary.add(primary);
+  // Parts with passage questions get a passage in each set, in proportion to the paper.
+  const sectionSize = profile.sections.find((s) => s.id === section)?.questionCount ?? count;
+  const passageQuestions = passageShare
+    ? Math.min(Math.max(Math.round((passageShare / sectionSize) * count), 2), 5)
+    : 0;
+  const reasoningTopic = passageQuestions
+    ? (topicsOf(section).find((t) => t.includes('REASONING')) ?? primary)
+    : undefined;
+  const topics = section === 'GK_MA' && !topic ? ranked.slice(0, 3) : [primary];
+  if (reasoningTopic && !topics.includes(reasoningTopic)) topics.push(reasoningTopic);
+  topics.forEach((t) => usedPrimary.add(t));
+  return {
+    type: 'set',
+    slot,
+    section,
+    topics,
+    count,
+    passageQuestions: topic === reasoningTopic ? Math.min(5, count) : passageQuestions,
+    matchingQuestions: count >= 12 ? 1 : 0,
+    kind: SECTION_KIND[section],
+    title: `${SECTION_LABELS[section].title} · ${topics
+      .filter((t) => t !== reasoningTopic || topics.length === 1)
+      .map(topicLabel)
+      .join(', ')} · ${when}`,
+  };
+}
 
 export function dailyPlan(inputs: PlannerInputs): Plan {
-  const { day, config, coverage, pyqCounts } = inputs;
+  const { day, settings, coverage, pyqCounts, profile } = inputs;
   const tasks: Task[] = [];
   const when = displayDay(day);
-  const usedPrimary = new Set<TopicId>(['LEGAL_REASONING']);
+  const usedPrimary = new Set<TopicId>();
 
-  for (let i = 0; i < config.SETS_PER_DAY; i++) {
-    const slotIndex = dayNumber(day) * config.SETS_PER_DAY + i;
-    const section = SET_ROTATION[slotIndex % SET_ROTATION.length];
-    const count = config.QUESTIONS_PER_SET;
-    const slot = `${day}:set:${i}`;
-    const ranked = rankTopics(section, 'questions', coverage, pyqCounts, slot, usedPrimary);
-
-    if (section === 'LAW_APTITUDE') {
-      const primary = ranked[0] ?? 'CONSTITUTION';
-      usedPrimary.add(primary);
-      tasks.push({
-        type: 'set',
-        slot,
-        section,
-        topics: [primary, 'LEGAL_REASONING'],
-        count,
-        passageQuestions: count >= 10 ? 3 : 0,
-        matchingQuestions: count >= 12 ? 1 : 0,
-        kind: SECTION_KIND[section],
-        title: `Law aptitude · ${TOPIC_LABELS[primary]} · ${when}`,
-      });
-    } else if (section === 'GK_MA') {
-      const topics = ranked.slice(0, 3);
-      topics.forEach((t) => usedPrimary.add(t));
-      tasks.push({
-        type: 'set',
-        slot,
-        section,
-        topics: topics.length ? topics : ['HISTORY'],
-        count,
-        passageQuestions: 0,
-        matchingQuestions: 0,
-        kind: SECTION_KIND[section],
-        title: `GK & Mental Ability · ${topics.map((t) => TOPIC_LABELS[t]).join(', ')} · ${when}`,
-      });
-    } else {
-      tasks.push({
-        type: 'set',
-        slot,
-        section,
-        topics: [...TOPICS_BY_SECTION.CURRENT_AFFAIRS] as TopicId[],
-        count,
-        passageQuestions: 0,
-        matchingQuestions: 0,
-        kind: SECTION_KIND[section],
-        title: `Current affairs · ${when}`,
-      });
-    }
+  const rotation = sectionRotation(profile);
+  for (let i = 0; i < settings.daily.practiceSets; i++) {
+    const section = rotation[(dayNumber(day) * settings.daily.practiceSets + i) % rotation.length];
+    tasks.push(
+      setTask(inputs, `${day}:set:${i}`, section, settings.daily.questionsPerSet, when, usedPrimary),
+    );
   }
 
-  if (config.WEEKLY_MOCK_DAY !== 'OFF' && weekdayOfKey(day) === config.WEEKLY_MOCK_DAY) {
-    tasks.push({ type: 'mock', slot: `${day}:mock` });
+  if (settings.papers.days.includes(weekdayOfKey(day))) {
+    for (let i = 0; i < settings.papers.perDay; i++) tasks.push({ type: 'mock', slot: `${day}:mock:${i}` });
   }
 
+  const docRotation = sectionRotation(profile, DOC_SECTIONS);
   const docTasks = (type: 'card' | 'material', perDay: number, measure: Measure) => {
     const used = new Set<TopicId>();
     for (let i = 0; i < perDay; i++) {
-      const section = DOC_SECTIONS[(dayNumber(day) + i) % DOC_SECTIONS.length];
+      const section = docRotation[(dayNumber(day) * perDay + i) % docRotation.length];
       const slot = `${day}:${type}:${i}`;
-      const topic = rankTopics(section, measure, coverage, pyqCounts, slot, used)[0];
+      const topic = rankTopics(section, measure, coverage, pyqCounts, slot, used, profile)[0];
       if (!topic) continue;
       used.add(topic);
       tasks.push({ type, slot, section, topic });
     }
   };
-  docTasks('card', config.CARDS_PER_DAY, 'cards');
-  docTasks('material', config.MATERIALS_PER_DAY, 'materials');
+  docTasks('card', settings.daily.cards, 'cards');
+  docTasks('material', settings.daily.notes, 'materials');
 
   return { key: `daily:${day}`, label: `Daily content for ${when}`, day, tasks };
 }
@@ -196,40 +225,24 @@ export function customPlan(
   runKey: string,
   day: DayKey,
   requested: readonly CustomTask[],
-  inputs: Omit<PlannerInputs, 'day' | 'config'> & { questionsPerSet: number },
+  inputs: Omit<PlannerInputs, 'day' | 'settings'> & { questionsPerSet: number },
 ): Plan {
   const when = displayDay(day);
+  const used = new Set<TopicId>();
   const tasks: Task[] = requested.map((r, i): Task => {
     const slot = `custom:${runKey}:${i}`;
     if (r.type === 'mock') return { type: 'mock', slot };
     if (r.type === 'explain') return { type: 'explain', slot, setId: r.setId };
-    const measure: Measure = r.type === 'set' ? 'questions' : r.type === 'card' ? 'cards' : 'materials';
-    const topic = r.topic ?? rankTopics(r.section, measure, inputs.coverage, inputs.pyqCounts, slot)[0];
-    if (r.type !== 'set') return { type: r.type, slot, section: r.section, topic };
-    const count = Math.min(Math.max(r.count ?? inputs.questionsPerSet, 5), 40);
-    const topics: TopicId[] =
-      r.section === 'CURRENT_AFFAIRS'
-        ? r.topic
-          ? [r.topic]
-          : ([...TOPICS_BY_SECTION.CURRENT_AFFAIRS] as TopicId[])
-        : r.section === 'LAW_APTITUDE' && topic !== 'LEGAL_REASONING'
-          ? [topic, 'LEGAL_REASONING']
-          : [topic];
-    const isLaw = r.section === 'LAW_APTITUDE';
-    return {
-      type: 'set',
-      slot,
-      section: r.section,
-      topics,
-      count,
-      passageQuestions: isLaw && count >= 10 ? 3 : topic === 'LEGAL_REASONING' ? Math.min(5, count) : 0,
-      matchingQuestions: isLaw && count >= 12 ? 1 : 0,
-      kind: SECTION_KIND[r.section],
-      title:
-        r.section === 'CURRENT_AFFAIRS' && !r.topic
-          ? `Current affairs · ${when}`
-          : `${SECTION_LABELS[r.section].title} · ${TOPIC_LABELS[topic]} · ${when}`,
-    };
+    if (r.type === 'set') {
+      const count = Math.min(Math.max(r.count ?? inputs.questionsPerSet, 5), 40);
+      return setTask(inputs, slot, r.section, count, when, used, r.topic);
+    }
+    const measure: Measure = r.type === 'card' ? 'cards' : 'materials';
+    const topic =
+      r.topic ??
+      rankTopics(r.section, measure, inputs.coverage, inputs.pyqCounts, slot, new Set(), inputs.profile)[0] ??
+      topicsOf(r.section)[0];
+    return { type: r.type, slot, section: r.section, topic };
   });
   return { key: `custom:${runKey}`, label: `Requested content (${tasks.length} items)`, day, tasks };
 }

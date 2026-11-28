@@ -97,8 +97,7 @@ export const en = {
     'Real papers with official keys. Take each one as a timed mock first: your first attempt is your honest score.',
   'mocks.noPyq': 'Previous-year papers appear here once they are added on the server.',
   'mocks.model': 'TG LAWCET model papers',
-  'mocks.modelHint':
-    'Full 120-question papers in the TG LAWCET pattern (30 + 30 + 60, 90 minutes). A new one every week.',
+  'mocks.modelHint': 'Full papers in the current TG LAWCET pattern ({pattern}), added regularly.',
 
   'instructions.title': 'Before you start',
   'instructions.noNegative': 'No negative marking — answer every question.',
@@ -199,7 +198,7 @@ export const en = {
 
   'settings.title': 'Settings',
   'settings.exam': 'Exam',
-  'settings.examInfo': '120 questions · 90 minutes · no negative marking · conducted by {body}',
+  'settings.examInfo': '{pattern} · conducted by {body}',
   'settings.disclaimer':
     'Practice tool only, not affiliated with TGCHE. Always confirm exam details on the official TG LAWCET website ({url}).',
   'settings.examDate': 'Exam date (YYYY-MM-DD)',
@@ -224,6 +223,7 @@ export const en = {
   'settings.lastSync': 'Last checked: {when}',
   'settings.never': 'never',
   'settings.about': 'About',
+  'settings.admin': 'Content admin (opens in the browser; needs the admin token)',
 } as const;
 
 export type StringKey = keyof typeof en;

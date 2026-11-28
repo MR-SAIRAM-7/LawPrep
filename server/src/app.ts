@@ -7,12 +7,13 @@ import Fastify from 'fastify';
 import type { Logger } from 'pino';
 import { ZodError } from 'zod';
 
-import { ADMIN_CSS, ADMIN_HTML, ADMIN_JS } from './admin/page';
+import { ADMIN_CSS, ADMIN_HTML, ADMIN_ICON, ADMIN_JS, ADMIN_MANIFEST } from './admin/page';
 import type { Config } from './config';
 import type { Database } from './db/client';
 import type { GenerationService } from './generation/service';
 import { HttpError } from './lib/errors';
 import type { PushService } from './push/expo';
+import type { Scheduler } from './scheduler';
 import { adminRoutes } from './routes/admin';
 import { publicRoutes } from './routes/public';
 
@@ -24,6 +25,7 @@ export interface AppDeps {
   generation: GenerationService;
   push: PushService;
   logger: Logger;
+  scheduler?: Scheduler;
 }
 
 export async function buildApp(deps: AppDeps) {
@@ -99,11 +101,22 @@ export async function buildApp(deps: AppDeps) {
     reply.type('application/javascript; charset=utf-8').send(ADMIN_JS),
   );
   app.get('/admin/app.css', async (_req, reply) => reply.type('text/css; charset=utf-8').send(ADMIN_CSS));
+  // Lets the admin page be installed on a phone's home screen like an app.
+  app.get('/admin/manifest.webmanifest', async (_req, reply) =>
+    reply.type('application/manifest+json; charset=utf-8').send(ADMIN_MANIFEST),
+  );
+  app.get('/admin/icon.svg', async (_req, reply) => reply.type('image/svg+xml').send(ADMIN_ICON));
 
   await app.register(publicRoutes, { db: database.db, version: SERVER_VERSION });
   await app.register(
     async (scope) =>
-      adminRoutes(scope, { db: database.db, config, generation: deps.generation, push: deps.push }),
+      adminRoutes(scope, {
+        db: database.db,
+        config,
+        generation: deps.generation,
+        push: deps.push,
+        scheduler: deps.scheduler,
+      }),
     { prefix: '/admin/api' },
   );
 

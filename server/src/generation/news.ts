@@ -3,7 +3,7 @@
  * current-affairs questions are written only from recent headlines fetched from public RSS
  * feeds (PIB, The Hindu, Indian Express by default; set NEWS_FEEDS to change them).
  */
-import { and, desc, gte, inArray, isNull, lt, or } from 'drizzle-orm';
+import { and, asc, desc, gte, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm';
 import { XMLParser } from 'fast-xml-parser';
 
 import type { Executor } from '../db/client';
@@ -173,27 +173,35 @@ export async function refreshNews(
   return result;
 }
 
-/** Recent headlines not yet used for questions, newest first. */
+/**
+ * Recent headlines for current-affairs questions: unused ones first (newest first), then, if
+ * there are not enough, the ones used longest ago, so a quiet news week never blocks a paper.
+ */
 export async function recentNews(
   db: Executor,
   opts: { maxAgeDays: number; limit: number; now?: Date },
 ): Promise<NewsContext[]> {
   const since = new Date((opts.now ?? new Date()).getTime() - opts.maxAgeDays * 86_400_000);
-  const rows = await db
+  const recent = or(
+    gte(newsItems.publishedAt, since),
+    and(isNull(newsItems.publishedAt), gte(newsItems.fetchedAt, since)),
+  );
+  const unused = await db
     .select()
     .from(newsItems)
-    .where(
-      and(
-        isNull(newsItems.usedAt),
-        or(
-          gte(newsItems.publishedAt, since),
-          and(isNull(newsItems.publishedAt), gte(newsItems.fetchedAt, since)),
-        ),
-      ),
-    )
+    .where(and(isNull(newsItems.usedAt), recent))
     .orderBy(desc(newsItems.publishedAt), desc(newsItems.fetchedAt))
     .limit(opts.limit);
-  return rows.map((r) => ({
+  const reused =
+    unused.length < opts.limit
+      ? await db
+          .select()
+          .from(newsItems)
+          .where(and(isNotNull(newsItems.usedAt), recent))
+          .orderBy(asc(newsItems.usedAt))
+          .limit(opts.limit - unused.length)
+      : [];
+  return [...unused, ...reused].map((r) => ({
     id: r.id,
     title: r.title,
     summary: r.summary,
