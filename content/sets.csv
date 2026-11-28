@@ -1,0 +1,5 @@
+id,title,kind,section,exam,year,level,shift,exam_profile_id,duration_min,release_at,status,bundle
+SAMPLE-LAW-01,Sample: Law aptitude starter,topic_set,LAW_APTITUDE,ORIGINAL,,5Y,,,,2026-11-28T00:00:00+05:30,published,yes
+SAMPLE-GKMA-01,Sample: Reasoning & GK starter,reasoning,GK_MA,ORIGINAL,,5Y,,,,2026-11-28T00:00:00+05:30,published,yes
+SAMPLE-CA-01,Sample: Current affairs format (days & events),current_affairs,CURRENT_AFFAIRS,ORIGINAL,,5Y,,,,2026-11-28T00:00:00+05:30,published,yes
+SAMPLE-MOCK-01,Sample mini mock (9 questions),mock,,ORIGINAL,,5Y,,TG_LAWCET_5Y,8,2026-11-28T00:00:00+05:30,published,yes

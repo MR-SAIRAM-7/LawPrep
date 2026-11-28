@@ -1,0 +1,39 @@
+# SAMPLE card — replace or have it reviewed before relying on it.
+id: CARD-CONTRACT-MINOR
+section: LAW_APTITUDE
+topic: CONTRACT
+subtopic: Capacity to contract
+title:
+  en: "Agreements with minors are void"
+explanation:
+  en: >-
+    A contract is an agreement enforceable by law (Section 2(h)). To make one, a person must be
+    competent: Section 11 of the Indian Contract Act, 1872 says a person must be of the age of
+    majority, of sound mind, and not disqualified by law. The age of majority is 18 under the
+    Indian Majority Act, 1875. In Mohori Bibee v. Dharmodas Ghose (1903), the Privy Council held
+    that an agreement with a minor is void from the beginning (void ab initio).
+example:
+  en: >-
+    A 16-year-old signs a loan agreement with a moneylender. The moneylender cannot enforce it
+    against the minor, and the minor cannot "ratify" it on turning 18.
+keyReferences:
+  - label: Section 2(h)
+    detail: Contract = agreement enforceable by law
+  - label: Section 11
+    detail: Who is competent to contract
+  - label: Section 68
+    detail: Supplier of necessaries to a minor can be reimbursed from the minor's property
+  - label: Mohori Bibee v. Dharmodas Ghose (1903)
+    detail: Minor's agreement is void ab initio
+remember:
+  en: "Minor's agreement = void from the start. It cannot be ratified on reaching majority."
+trap:
+  en: "It is void, not voidable. 'Voidable at the minor's option' is the usual wrong option."
+questionIds: [SAMPLE-LAW-01-Q007, SAMPLE-LAW-01-Q008]
+quickCheckIds: [SAMPLE-LAW-01-Q008]
+sources:
+  - Indian Contract Act, 1872, Sections 2(h), 11 and 68 (India Code)
+  - Indian Majority Act, 1875, Section 3 (India Code)
+  - Mohori Bibee v. Dharmodas Ghose, (1903) ILR 30 Cal 539 (PC)
+reviewStatus: sample
+version: 1

@@ -1,0 +1,1924 @@
+{
+  "seedVersion": 1,
+  "contentHash": "4d82c5104e299fd7",
+  "generatedAt": "2026-11-28T05:46:32.316Z",
+  "examProfiles": [
+    {
+      "id": "AP_LAWCET_5Y",
+      "name": "AP LAWCET (5-year LLB)",
+      "state": "AP",
+      "level": "5Y",
+      "durationMin": 90,
+      "optionsPerQuestion": 4,
+      "negativeMarkPerWrong": 0,
+      "sections": [
+        {
+          "id": "GK_MA",
+          "questionCount": 30
+        },
+        {
+          "id": "CURRENT_AFFAIRS",
+          "questionCount": 30
+        },
+        {
+          "id": "LAW_APTITUDE",
+          "questionCount": 60
+        }
+      ],
+      "languages": [
+        "en",
+        "te"
+      ],
+      "officialUrl": "https://cets.apsche.ap.gov.in/LAWCET",
+      "notes": "Based on past information bulletins. Confirm with the 2027 bulletin.",
+      "version": 1,
+      "totalQuestions": 120
+    },
+    {
+      "id": "TG_LAWCET_5Y",
+      "name": "TG LAWCET (5-year LLB)",
+      "state": "TG",
+      "level": "5Y",
+      "durationMin": 90,
+      "optionsPerQuestion": 4,
+      "negativeMarkPerWrong": 0,
+      "sections": [
+        {
+          "id": "GK_MA",
+          "questionCount": 30
+        },
+        {
+          "id": "CURRENT_AFFAIRS",
+          "questionCount": 30
+        },
+        {
+          "id": "LAW_APTITUDE",
+          "questionCount": 60
+        }
+      ],
+      "languages": [
+        "en",
+        "te",
+        "ur"
+      ],
+      "officialUrl": "https://lawcet.tgche.ac.in",
+      "notes": "Section split assumed to match AP. Confirm with the 2027 bulletin.",
+      "version": 1,
+      "totalQuestions": 120
+    }
+  ],
+  "sets": [
+    {
+      "id": "SAMPLE-LAW-01",
+      "title": "Sample: Law aptitude starter",
+      "kind": "topic_set",
+      "section": "LAW_APTITUDE",
+      "exam": "ORIGINAL",
+      "level": "5Y",
+      "releaseAt": "2026-11-28T00:00:00+05:30",
+      "status": "published",
+      "version": 1,
+      "questions": [
+        {
+          "id": "SAMPLE-LAW-01-Q001",
+          "setId": "SAMPLE-LAW-01",
+          "position": 1,
+          "section": "LAW_APTITUDE",
+          "topic": "CONSTITUTION",
+          "subtopic": "Fundamental Rights",
+          "difficulty": "easy",
+          "question": {
+            "en": "Which Article of the Constitution of India protects the right to life and personal liberty?",
+            "te": "భారత రాజ్యాంగంలోని ఏ అధికరణం జీవించే హక్కును, వ్యక్తిగత స్వేచ్ఛను రక్షిస్తుంది?"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "Article 14",
+                "te": "అధికరణం 14"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "Article 19",
+                "te": "అధికరణం 19"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "Article 21",
+                "te": "అధికరణం 21"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "Article 32",
+                "te": "అధికరణం 32"
+              }
+            }
+          ],
+          "correct": "C",
+          "explanation": {
+            "en": "Article 21: no person shall be deprived of life or personal liberty except according to procedure established by law. It applies to every person, not only citizens.",
+            "te": "అధికరణం 21 ప్రకారం, చట్టం నిర్దేశించిన విధానం ప్రకారం తప్ప ఏ వ్యక్తి జీవితాన్ని గానీ వ్యక్తిగత స్వేచ్ఛను గానీ హరించరాదు."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-LAW-01-Q002",
+          "setId": "SAMPLE-LAW-01",
+          "position": 2,
+          "section": "LAW_APTITUDE",
+          "topic": "CONSTITUTION",
+          "subtopic": "Constitutional remedies",
+          "difficulty": "easy",
+          "question": {
+            "en": "Dr B.R. Ambedkar described which Article as the \"heart and soul\" of the Constitution?"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "Article 14"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "Article 21"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "Article 32"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "Article 368"
+              }
+            }
+          ],
+          "correct": "C",
+          "explanation": {
+            "en": "Article 32 gives the right to move the Supreme Court to enforce Fundamental Rights. Dr Ambedkar called it the heart and soul of the Constitution in the Constituent Assembly."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-LAW-01-Q003",
+          "setId": "SAMPLE-LAW-01",
+          "position": 3,
+          "section": "LAW_APTITUDE",
+          "topic": "CONSTITUTION",
+          "subtopic": "Preamble",
+          "difficulty": "medium",
+          "question": {
+            "en": "The words \"Socialist\" and \"Secular\" were added to the Preamble by which constitutional amendment?"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "42nd Amendment"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "24th Amendment"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "44th Amendment"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "73rd Amendment"
+              }
+            }
+          ],
+          "correct": "A",
+          "explanation": {
+            "en": "The Constitution (Forty-second Amendment) Act, 1976 added \"Socialist\", \"Secular\" and \"Integrity\" to the Preamble."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-LAW-01-Q004",
+          "setId": "SAMPLE-LAW-01",
+          "position": 4,
+          "section": "LAW_APTITUDE",
+          "topic": "CONSTITUTION",
+          "subtopic": "Fundamental Rights",
+          "difficulty": "easy",
+          "question": {
+            "en": "Equality before the law and equal protection of the laws are guaranteed by:",
+            "te": "చట్టం ముందు సమానత్వం, చట్టాల సమాన రక్షణ ఏ అధికరణం ద్వారా హామీ ఇవ్వబడ్డాయి?"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "Article 12",
+                "te": "అధికరణం 12"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "Article 14",
+                "te": "అధికరణం 14"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "Article 17",
+                "te": "అధికరణం 17"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "Article 21",
+                "te": "అధికరణం 21"
+              }
+            }
+          ],
+          "correct": "B",
+          "explanation": {
+            "en": "Article 14 guarantees every person equality before the law and the equal protection of the laws within the territory of India.",
+            "te": "అధికరణం 14 ప్రతి వ్యక్తికి చట్టం ముందు సమానత్వాన్ని, చట్టాల సమాన రక్షణను హామీ ఇస్తుంది."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-LAW-01-Q005",
+          "setId": "SAMPLE-LAW-01",
+          "position": 5,
+          "section": "LAW_APTITUDE",
+          "topic": "LEGAL_MAXIMS",
+          "difficulty": "easy",
+          "question": {
+            "en": "\"Ignorantia juris non excusat\" means:",
+            "te": "\"Ignorantia juris non excusat\" అంటే అర్థం:"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "Ignorance of fact is an excuse",
+                "te": "వాస్తవం తెలియకపోవడం ఒక సాకు"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "No one should be a judge in their own cause",
+                "te": "ఎవరూ తన సొంత కేసులో న్యాయమూర్తి కాకూడదు"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "Ignorance of the law is no excuse",
+                "te": "చట్టం తెలియకపోవడం సాకు కాదు"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "Let the buyer beware",
+                "te": "కొనేవారు జాగ్రత్తగా ఉండాలి"
+              }
+            }
+          ],
+          "correct": "C",
+          "explanation": {
+            "en": "Everyone is presumed to know the law, so not knowing it is not a defence. A genuine mistake of fact, in contrast, can sometimes be an excuse.",
+            "te": "చట్టం తెలియదని చెప్పడం రక్షణ కాదు; ప్రతి ఒక్కరికీ చట్టం తెలుసని భావిస్తారు."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-LAW-01-Q006",
+          "setId": "SAMPLE-LAW-01",
+          "position": 6,
+          "section": "LAW_APTITUDE",
+          "topic": "LEGAL_MAXIMS",
+          "difficulty": "easy",
+          "question": {
+            "en": "The natural-justice principle \"audi alteram partem\" means:"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "Hear the other side"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "The act does not make one guilty unless the mind is guilty"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "A matter once decided is final"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "Where there is a right, there is a remedy"
+              }
+            }
+          ],
+          "correct": "A",
+          "explanation": {
+            "en": "Audi alteram partem: no one should be condemned unheard. Together with nemo judex in causa sua (no one should be a judge in their own cause), it is a core rule of natural justice."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-LAW-01-Q007",
+          "setId": "SAMPLE-LAW-01",
+          "position": 7,
+          "section": "LAW_APTITUDE",
+          "topic": "CONTRACT",
+          "difficulty": "easy",
+          "question": {
+            "en": "Under Section 2(h) of the Indian Contract Act, 1872, a contract is:"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "Any promise made in writing"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "Any offer that has been communicated"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "An agreement made only between companies"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "An agreement enforceable by law"
+              }
+            }
+          ],
+          "correct": "D",
+          "explanation": {
+            "en": "Section 2(h) defines a contract as \"an agreement enforceable by law\". Every contract is an agreement, but not every agreement is a contract."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-LAW-01-Q008",
+          "setId": "SAMPLE-LAW-01",
+          "position": 8,
+          "section": "LAW_APTITUDE",
+          "topic": "CONTRACT",
+          "difficulty": "medium",
+          "question": {
+            "en": "According to Mohori Bibee v. Dharmodas Ghose (1903), an agreement with a minor is:"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "Valid"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "Void ab initio"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "Voidable at the option of the minor"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "Valid if the guardian agrees later"
+              }
+            }
+          ],
+          "correct": "B",
+          "explanation": {
+            "en": "The Privy Council held that a minor is not competent to contract (Section 11, Indian Contract Act, 1872), so an agreement with a minor is void from the beginning."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-LAW-01-Q009",
+          "setId": "SAMPLE-LAW-01",
+          "position": 9,
+          "section": "LAW_APTITUDE",
+          "topic": "TORTS",
+          "difficulty": "medium",
+          "question": {
+            "en": "The \"neighbour principle\" in the law of negligence comes from which case?"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "Rylands v. Fletcher"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "M.C. Mehta v. Union of India"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "Donoghue v. Stevenson"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "Ashby v. White"
+              }
+            }
+          ],
+          "correct": "C",
+          "explanation": {
+            "en": "In Donoghue v. Stevenson (1932), Lord Atkin said we must take reasonable care to avoid acts or omissions we can reasonably foresee would be likely to injure our \"neighbour\"."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-LAW-01-Q010",
+          "setId": "SAMPLE-LAW-01",
+          "position": 10,
+          "section": "LAW_APTITUDE",
+          "topic": "CRIMINAL_LAW",
+          "difficulty": "easy",
+          "question": {
+            "en": "Which law replaced the Indian Penal Code, 1860 with effect from 1 July 2024?"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "Bharatiya Nagarik Suraksha Sanhita, 2023"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "Bharatiya Nyaya Sanhita, 2023"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "Bharatiya Sakshya Adhiniyam, 2023"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "Code of Criminal Procedure, 1973"
+              }
+            }
+          ],
+          "correct": "B",
+          "explanation": {
+            "en": "The Bharatiya Nyaya Sanhita, 2023 replaced the IPC. The Bharatiya Nagarik Suraksha Sanhita replaced the CrPC, and the Bharatiya Sakshya Adhiniyam replaced the Indian Evidence Act."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "lawVersionNote": "Criminal law codes changed on 1 July 2024. Older papers may cite IPC/CrPC section numbers.",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-LAW-01-Q011",
+          "setId": "SAMPLE-LAW-01",
+          "position": 11,
+          "section": "LAW_APTITUDE",
+          "topic": "LEGAL_REASONING",
+          "difficulty": "medium",
+          "question": {
+            "en": "Principle: A person is liable for negligence if they owe a duty of care, breach it, and the breach causes damage. Facts: A shopkeeper leaves a wet floor without any warning sign. A customer slips and breaks her wrist. Is the shopkeeper liable?"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "No, because the customer should have looked"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "No, because the shopkeeper did not intend harm"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "Yes, because duty, breach and resulting damage are all present"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "Yes, but only if the shopkeeper saw the fall"
+              }
+            }
+          ],
+          "correct": "C",
+          "explanation": {
+            "en": "Apply only the given principle: the shopkeeper owes customers a duty of care, leaving a wet floor unmarked breaches it, and the injury results from the breach. Intention is not required for negligence."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "id": "SAMPLE-GKMA-01",
+      "title": "Sample: Reasoning & GK starter",
+      "kind": "reasoning",
+      "section": "GK_MA",
+      "exam": "ORIGINAL",
+      "level": "5Y",
+      "releaseAt": "2026-11-28T00:00:00+05:30",
+      "status": "published",
+      "version": 1,
+      "questions": [
+        {
+          "id": "SAMPLE-GKMA-01-Q001",
+          "setId": "SAMPLE-GKMA-01",
+          "position": 1,
+          "section": "GK_MA",
+          "topic": "NUMBER_SERIES",
+          "difficulty": "easy",
+          "question": {
+            "en": "Find the next number: 2, 6, 12, 20, 30, ?",
+            "te": "తర్వాతి సంఖ్యను కనుగొనండి: 2, 6, 12, 20, 30, ?"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "40",
+                "te": "40"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "42",
+                "te": "42"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "44",
+                "te": "44"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "36",
+                "te": "36"
+              }
+            }
+          ],
+          "correct": "B",
+          "explanation": {
+            "en": "The differences are 4, 6, 8, 10, so the next difference is 12: 30 + 12 = 42.",
+            "te": "తేడాలు 4, 6, 8, 10 — తర్వాతి తేడా 12, కాబట్టి 30 + 12 = 42."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-GKMA-01-Q002",
+          "setId": "SAMPLE-GKMA-01",
+          "position": 2,
+          "section": "GK_MA",
+          "topic": "NUMBER_SERIES",
+          "difficulty": "easy",
+          "question": {
+            "en": "Find the missing number: 3, 9, 27, ?, 243"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "54"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "72"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "108"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "81"
+              }
+            }
+          ],
+          "correct": "D",
+          "explanation": {
+            "en": "Each term is multiplied by 3: 27 × 3 = 81, and 81 × 3 = 243."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-GKMA-01-Q003",
+          "setId": "SAMPLE-GKMA-01",
+          "position": 3,
+          "section": "GK_MA",
+          "topic": "DIRECTION_DISTANCE",
+          "difficulty": "easy",
+          "question": {
+            "en": "Ravi walks 5 km north, turns right and walks 3 km, then turns right again and walks 5 km. Where is he now from his starting point?"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "3 km east"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "3 km west"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "8 km north"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "13 km east"
+              }
+            }
+          ],
+          "correct": "A",
+          "explanation": {
+            "en": "North 5 km, right turn means east 3 km, right again means south 5 km. The north and south walks cancel, leaving him 3 km east of the start."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-GKMA-01-Q004",
+          "setId": "SAMPLE-GKMA-01",
+          "position": 4,
+          "section": "GK_MA",
+          "topic": "ANALOGIES",
+          "difficulty": "easy",
+          "question": {
+            "en": "Book : Author :: Painting : ?"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "Canvas"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "Gallery"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "Artist"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "Brush"
+              }
+            }
+          ],
+          "correct": "C",
+          "explanation": {
+            "en": "An author creates a book; an artist creates a painting."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-GKMA-01-Q005",
+          "setId": "SAMPLE-GKMA-01",
+          "position": 5,
+          "section": "GK_MA",
+          "topic": "SYLLOGISM",
+          "difficulty": "easy",
+          "question": {
+            "en": "Statements: All judges are lawyers. All lawyers are graduates. Conclusions: I. All judges are graduates. II. All graduates are judges."
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "Only I follows"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "Only II follows"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "Both I and II follow"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "Neither follows"
+              }
+            }
+          ],
+          "correct": "A",
+          "explanation": {
+            "en": "Judges ⊂ lawyers ⊂ graduates, so every judge is a graduate. The reverse is not implied: some graduates may not be judges."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-GKMA-01-Q006",
+          "setId": "SAMPLE-GKMA-01",
+          "position": 6,
+          "section": "GK_MA",
+          "topic": "POLITY",
+          "difficulty": "easy",
+          "question": {
+            "en": "Who is the constitutional head of a State in India?",
+            "te": "భారతదేశంలో ఒక రాష్ట్రానికి రాజ్యాంగ అధిపతి ఎవరు?"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "Chief Minister",
+                "te": "ముఖ్యమంత్రి"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "Governor",
+                "te": "గవర్నర్"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "Chief Justice of the High Court",
+                "te": "హైకోర్టు ప్రధాన న్యాయమూర్తి"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "Speaker of the Legislative Assembly",
+                "te": "శాసనసభ స్పీకర్"
+              }
+            }
+          ],
+          "correct": "B",
+          "explanation": {
+            "en": "The Governor is the constitutional head of the State; executive power is exercised on the advice of the Council of Ministers headed by the Chief Minister.",
+            "te": "రాష్ట్రానికి రాజ్యాంగ అధిపతి గవర్నర్; ముఖ్యమంత్రి నేతృత్వంలోని మంత్రిమండలి సలహాపై కార్యనిర్వాహక అధికారం అమలవుతుంది."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-GKMA-01-Q007",
+          "setId": "SAMPLE-GKMA-01",
+          "position": 7,
+          "section": "GK_MA",
+          "topic": "ECONOMICS",
+          "difficulty": "easy",
+          "question": {
+            "en": "Which institution is India's central bank?"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "State Bank of India"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "NABARD"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "SEBI"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "Reserve Bank of India"
+              }
+            }
+          ],
+          "correct": "D",
+          "explanation": {
+            "en": "The Reserve Bank of India is the central bank. It issues currency and conducts monetary policy."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-GKMA-01-Q008",
+          "setId": "SAMPLE-GKMA-01",
+          "position": 8,
+          "section": "GK_MA",
+          "topic": "GEOGRAPHY",
+          "difficulty": "easy",
+          "question": {
+            "en": "The river Godavari flows into the:"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "Bay of Bengal"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "Arabian Sea"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "Gulf of Kutch"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "Gulf of Khambhat"
+              }
+            }
+          ],
+          "correct": "A",
+          "explanation": {
+            "en": "The Godavari rises in Maharashtra and flows east to the Bay of Bengal through Andhra Pradesh."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-GKMA-01-Q009",
+          "setId": "SAMPLE-GKMA-01",
+          "position": 9,
+          "section": "GK_MA",
+          "topic": "LOGICAL_REASONING",
+          "difficulty": "easy",
+          "question": {
+            "en": "In a certain code, LAW is written as MBX. How is CET written in that code?"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "BDS"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "DFU"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "DFV"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "CFU"
+              }
+            }
+          ],
+          "correct": "B",
+          "explanation": {
+            "en": "Each letter moves one place forward: L→M, A→B, W→X. So C→D, E→F, T→U gives DFU."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "id": "SAMPLE-CA-01",
+      "title": "Sample: Current affairs format (days & events)",
+      "kind": "current_affairs",
+      "section": "CURRENT_AFFAIRS",
+      "exam": "ORIGINAL",
+      "level": "5Y",
+      "releaseAt": "2026-11-28T00:00:00+05:30",
+      "status": "published",
+      "version": 1,
+      "questions": [
+        {
+          "id": "SAMPLE-CA-01-Q001",
+          "setId": "SAMPLE-CA-01",
+          "position": 1,
+          "section": "CURRENT_AFFAIRS",
+          "topic": "DAYS_EVENTS",
+          "difficulty": "easy",
+          "question": {
+            "en": "Constitution Day (Samvidhan Divas) is observed in India on:",
+            "te": "భారతదేశంలో రాజ్యాంగ దినోత్సవం (సంవిధాన్ దివస్) ఏ రోజున జరుపుకుంటారు?"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "26 January",
+                "te": "జనవరి 26"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "15 August",
+                "te": "ఆగస్టు 15"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "26 November",
+                "te": "నవంబర్ 26"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "2 October",
+                "te": "అక్టోబర్ 2"
+              }
+            }
+          ],
+          "correct": "C",
+          "explanation": {
+            "en": "The Constituent Assembly adopted the Constitution on 26 November 1949. India has observed the day as Constitution Day since 2015.",
+            "te": "రాజ్యాంగ పరిషత్ 1949 నవంబర్ 26న రాజ్యాంగాన్ని ఆమోదించింది; 2015 నుండి ఈ రోజును రాజ్యాంగ దినోత్సవంగా జరుపుకుంటున్నారు."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-CA-01-Q002",
+          "setId": "SAMPLE-CA-01",
+          "position": 2,
+          "section": "CURRENT_AFFAIRS",
+          "topic": "DAYS_EVENTS",
+          "difficulty": "easy",
+          "question": {
+            "en": "Human Rights Day is observed every year on:"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "8 March"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "10 December"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "5 June"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "1 May"
+              }
+            }
+          ],
+          "correct": "B",
+          "explanation": {
+            "en": "It marks the adoption of the Universal Declaration of Human Rights by the UN General Assembly on 10 December 1948."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-CA-01-Q003",
+          "setId": "SAMPLE-CA-01",
+          "position": 3,
+          "section": "CURRENT_AFFAIRS",
+          "topic": "DAYS_EVENTS",
+          "difficulty": "easy",
+          "question": {
+            "en": "World Environment Day is observed on:"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "22 April"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "16 September"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "5 June"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "11 July"
+              }
+            }
+          ],
+          "correct": "C",
+          "explanation": {
+            "en": "World Environment Day, led by the UN Environment Programme, is observed on 5 June."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-CA-01-Q004",
+          "setId": "SAMPLE-CA-01",
+          "position": 4,
+          "section": "CURRENT_AFFAIRS",
+          "topic": "DAYS_EVENTS",
+          "difficulty": "easy",
+          "question": {
+            "en": "International Women's Day is observed on:"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "8 March"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "24 January"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "11 October"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "19 November"
+              }
+            }
+          ],
+          "correct": "A",
+          "explanation": {
+            "en": "International Women's Day is observed on 8 March."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "id": "SAMPLE-MOCK-01",
+      "title": "Sample mini mock (9 questions)",
+      "kind": "mock",
+      "section": null,
+      "exam": "ORIGINAL",
+      "level": "5Y",
+      "examProfileId": "TG_LAWCET_5Y",
+      "durationMin": 8,
+      "releaseAt": "2026-11-28T00:00:00+05:30",
+      "status": "published",
+      "version": 1,
+      "questions": [
+        {
+          "id": "SAMPLE-MOCK-01-Q001",
+          "setId": "SAMPLE-MOCK-01",
+          "position": 1,
+          "section": "GK_MA",
+          "topic": "HISTORY",
+          "difficulty": "easy",
+          "question": {
+            "en": "The Constituent Assembly adopted the Constitution of India on:"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "15 August 1947"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "26 January 1950"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "26 November 1949"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "26 January 1930"
+              }
+            }
+          ],
+          "correct": "C",
+          "explanation": {
+            "en": "The Constitution was adopted on 26 November 1949 and came fully into force on 26 January 1950."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-MOCK-01-Q002",
+          "setId": "SAMPLE-MOCK-01",
+          "position": 2,
+          "section": "GK_MA",
+          "topic": "NUMBER_SERIES",
+          "difficulty": "easy",
+          "question": {
+            "en": "Find the next number: 1, 4, 9, 16, 25, ?"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "30"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "35"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "36"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "49"
+              }
+            }
+          ],
+          "correct": "C",
+          "explanation": {
+            "en": "These are squares: 1², 2², 3², 4², 5², so next is 6² = 36."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-MOCK-01-Q003",
+          "setId": "SAMPLE-MOCK-01",
+          "position": 3,
+          "section": "GK_MA",
+          "topic": "ANALOGIES",
+          "difficulty": "easy",
+          "question": {
+            "en": "Doctor : Hospital :: Teacher : ?"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "School"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "Book"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "Student"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "Chalk"
+              }
+            }
+          ],
+          "correct": "A",
+          "explanation": {
+            "en": "A doctor works in a hospital; a teacher works in a school."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-MOCK-01-Q004",
+          "setId": "SAMPLE-MOCK-01",
+          "position": 4,
+          "section": "CURRENT_AFFAIRS",
+          "topic": "DAYS_EVENTS",
+          "difficulty": "easy",
+          "question": {
+            "en": "National Voters' Day is observed on:"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "26 January"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "25 January"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "14 November"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "5 September"
+              }
+            }
+          ],
+          "correct": "B",
+          "explanation": {
+            "en": "National Voters' Day (since 2011) marks the founding of the Election Commission of India on 25 January 1950."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-MOCK-01-Q005",
+          "setId": "SAMPLE-MOCK-01",
+          "position": 5,
+          "section": "CURRENT_AFFAIRS",
+          "topic": "DAYS_EVENTS",
+          "difficulty": "easy",
+          "question": {
+            "en": "Teachers' Day in India (5 September) marks the birth anniversary of:"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "Dr A.P.J. Abdul Kalam"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "Jawaharlal Nehru"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "Dr Sarvepalli Radhakrishnan"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "Dr Rajendra Prasad"
+              }
+            }
+          ],
+          "correct": "C",
+          "explanation": {
+            "en": "Teachers' Day honours Dr Sarvepalli Radhakrishnan, born on 5 September 1888."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-MOCK-01-Q006",
+          "setId": "SAMPLE-MOCK-01",
+          "position": 6,
+          "section": "CURRENT_AFFAIRS",
+          "topic": "DAYS_EVENTS",
+          "difficulty": "easy",
+          "question": {
+            "en": "Children's Day in India (14 November) marks the birth anniversary of:"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "Mahatma Gandhi"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "Jawaharlal Nehru"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "Sardar Vallabhbhai Patel"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "Subhas Chandra Bose"
+              }
+            }
+          ],
+          "correct": "B",
+          "explanation": {
+            "en": "Children's Day is celebrated on Jawaharlal Nehru's birthday, 14 November."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-MOCK-01-Q007",
+          "setId": "SAMPLE-MOCK-01",
+          "position": 7,
+          "section": "LAW_APTITUDE",
+          "topic": "CONSTITUTION",
+          "difficulty": "medium",
+          "question": {
+            "en": "How many Fundamental Duties are listed in Article 51A of the Constitution?"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "10"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "12"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "9"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "11"
+              }
+            }
+          ],
+          "correct": "D",
+          "explanation": {
+            "en": "Article 51A originally listed 10 duties (42nd Amendment, 1976). The 86th Amendment, 2002 added the 11th: parents or guardians must provide opportunities for education to children aged 6 to 14."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-MOCK-01-Q008",
+          "setId": "SAMPLE-MOCK-01",
+          "position": 8,
+          "section": "LAW_APTITUDE",
+          "topic": "LEGAL_TERMS",
+          "difficulty": "easy",
+          "question": {
+            "en": "An \"affidavit\" is:"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "A written statement confirmed on oath or affirmation"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "An order of arrest"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "A type of appeal"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "A receipt for court fees"
+              }
+            }
+          ],
+          "correct": "A",
+          "explanation": {
+            "en": "An affidavit is a written statement of facts that the maker swears or affirms to be true, and it can be used as evidence."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-MOCK-01-Q009",
+          "setId": "SAMPLE-MOCK-01",
+          "position": 9,
+          "section": "LAW_APTITUDE",
+          "topic": "LEGAL_MAXIMS",
+          "difficulty": "easy",
+          "question": {
+            "en": "\"Actus non facit reum nisi mens sit rea\" means:"
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "The act alone makes a person guilty"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "Let the decision stand"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "An act does not make a person guilty unless the mind is also guilty"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "No one can transfer a better title than they have"
+              }
+            }
+          ],
+          "correct": "C",
+          "explanation": {
+            "en": "Criminal liability generally needs both a guilty act (actus reus) and a guilty mind (mens rea)."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "CARD-CONST-ART21",
+      "section": "LAW_APTITUDE",
+      "topic": "CONSTITUTION",
+      "subtopic": "Fundamental Rights",
+      "title": {
+        "en": "Article 21: Protection of life and personal liberty",
+        "te": "అధికరణం 21: జీవించే హక్కు, వ్యక్తిగత స్వేచ్ఛ రక్షణ"
+      },
+      "explanation": {
+        "en": "Article 21 says that no person shall be deprived of life or personal liberty except according to procedure established by law. It protects every person in India, not only citizens. Courts read \"life\" broadly: it means living with dignity, not just staying alive. Since Maneka Gandhi v. Union of India (1978), the procedure that takes away liberty must itself be fair, just and reasonable."
+      },
+      "example": {
+        "en": "In Justice K.S. Puttaswamy v. Union of India (2017), the Supreme Court held that the right to privacy is part of the right to life and personal liberty under Article 21."
+      },
+      "keyReferences": [
+        {
+          "label": "Article 21",
+          "detail": "Life and personal liberty, for every person"
+        },
+        {
+          "label": "Article 21A",
+          "detail": "Free and compulsory education for children aged 6–14 (86th Amendment, 2002)"
+        },
+        {
+          "label": "Maneka Gandhi v. Union of India (1978)",
+          "detail": "Procedure must be fair, just and reasonable"
+        },
+        {
+          "label": "K.S. Puttaswamy v. Union of India (2017)",
+          "detail": "Privacy is a fundamental right"
+        }
+      ],
+      "remember": {
+        "en": "Article 21 = life + personal liberty, for every person; the procedure must be fair, just and reasonable.",
+        "te": "అధికరణం 21 = జీవితం + వ్యక్తిగత స్వేచ్ఛ, ప్రతి వ్యక్తికీ వర్తిస్తుంది; విధానం న్యాయంగా, సహేతుకంగా ఉండాలి."
+      },
+      "trap": {
+        "en": "Article 21 is not limited to citizens. Don't confuse it with Article 19, whose freedoms belong only to citizens."
+      },
+      "questionIds": [
+        "SAMPLE-LAW-01-Q001",
+        "SAMPLE-LAW-01-Q004"
+      ],
+      "quickCheckIds": [
+        "SAMPLE-LAW-01-Q001"
+      ],
+      "syllabus": [],
+      "sources": [
+        "Constitution of India, Article 21 and Article 21A (India Code)",
+        "Maneka Gandhi v. Union of India, (1978) 1 SCC 248",
+        "Justice K.S. Puttaswamy (Retd.) v. Union of India, (2017) 10 SCC 1"
+      ],
+      "reviewStatus": "sample",
+      "version": 1
+    },
+    {
+      "id": "CARD-CONST-ART32",
+      "section": "LAW_APTITUDE",
+      "topic": "CONSTITUTION",
+      "subtopic": "Constitutional remedies",
+      "title": {
+        "en": "Article 32: Right to constitutional remedies"
+      },
+      "explanation": {
+        "en": "Article 32 lets a person go directly to the Supreme Court when a Fundamental Right is violated. The Supreme Court can issue writs to enforce those rights. High Courts have a similar power under Article 226, which is wider because it can also be used to enforce other legal rights."
+      },
+      "example": {
+        "en": "If someone is detained illegally, a petition for habeas corpus (\"produce the body\") can ask the court to order the authorities to bring the person before it and justify the detention."
+      },
+      "keyReferences": [
+        {
+          "label": "Habeas corpus",
+          "detail": "Produce the detained person; tests the legality of detention"
+        },
+        {
+          "label": "Mandamus",
+          "detail": "Orders a public authority to perform its legal duty"
+        },
+        {
+          "label": "Prohibition and certiorari",
+          "detail": "Control lower courts and tribunals acting beyond their powers"
+        },
+        {
+          "label": "Quo warranto",
+          "detail": "\"By what authority?\" — challenges a person holding a public office"
+        },
+        {
+          "label": "Article 226",
+          "detail": "Writ power of High Courts (Fundamental Rights and other legal rights)"
+        }
+      ],
+      "remember": {
+        "en": "Article 32 → Supreme Court, Fundamental Rights only. Article 226 → High Courts, Fundamental Rights and other legal rights."
+      },
+      "trap": {
+        "en": "Article 226 is wider in scope than Article 32, not narrower."
+      },
+      "questionIds": [
+        "SAMPLE-LAW-01-Q002"
+      ],
+      "quickCheckIds": [
+        "SAMPLE-LAW-01-Q002"
+      ],
+      "syllabus": [],
+      "sources": [
+        "Constitution of India, Articles 32 and 226 (India Code)",
+        "Constituent Assembly Debates, 9 December 1948 (Dr B.R. Ambedkar on Article 32, then draft Article 25)"
+      ],
+      "reviewStatus": "sample",
+      "version": 1
+    },
+    {
+      "id": "CARD-CONTRACT-MINOR",
+      "section": "LAW_APTITUDE",
+      "topic": "CONTRACT",
+      "subtopic": "Capacity to contract",
+      "title": {
+        "en": "Agreements with minors are void"
+      },
+      "explanation": {
+        "en": "A contract is an agreement enforceable by law (Section 2(h)). To make one, a person must be competent: Section 11 of the Indian Contract Act, 1872 says a person must be of the age of majority, of sound mind, and not disqualified by law. The age of majority is 18 under the Indian Majority Act, 1875. In Mohori Bibee v. Dharmodas Ghose (1903), the Privy Council held that an agreement with a minor is void from the beginning (void ab initio)."
+      },
+      "example": {
+        "en": "A 16-year-old signs a loan agreement with a moneylender. The moneylender cannot enforce it against the minor, and the minor cannot \"ratify\" it on turning 18."
+      },
+      "keyReferences": [
+        {
+          "label": "Section 2(h)",
+          "detail": "Contract = agreement enforceable by law"
+        },
+        {
+          "label": "Section 11",
+          "detail": "Who is competent to contract"
+        },
+        {
+          "label": "Section 68",
+          "detail": "Supplier of necessaries to a minor can be reimbursed from the minor's property"
+        },
+        {
+          "label": "Mohori Bibee v. Dharmodas Ghose (1903)",
+          "detail": "Minor's agreement is void ab initio"
+        }
+      ],
+      "remember": {
+        "en": "Minor's agreement = void from the start. It cannot be ratified on reaching majority."
+      },
+      "trap": {
+        "en": "It is void, not voidable. 'Voidable at the minor's option' is the usual wrong option."
+      },
+      "questionIds": [
+        "SAMPLE-LAW-01-Q007",
+        "SAMPLE-LAW-01-Q008"
+      ],
+      "quickCheckIds": [
+        "SAMPLE-LAW-01-Q008"
+      ],
+      "syllabus": [],
+      "sources": [
+        "Indian Contract Act, 1872, Sections 2(h), 11 and 68 (India Code)",
+        "Indian Majority Act, 1875, Section 3 (India Code)",
+        "Mohori Bibee v. Dharmodas Ghose, (1903) ILR 30 Cal 539 (PC)"
+      ],
+      "reviewStatus": "sample",
+      "version": 1
+    },
+    {
+      "id": "CARD-MAXIM-AUDI",
+      "section": "LAW_APTITUDE",
+      "topic": "LEGAL_MAXIMS",
+      "subtopic": "Natural justice",
+      "title": {
+        "en": "Audi alteram partem — hear the other side"
+      },
+      "explanation": {
+        "en": "No one should be condemned unheard. Before a decision is taken against a person, they must be told what the case against them is and be given a fair chance to answer it. This is one of the two main rules of natural justice; the other is nemo judex in causa sua — no one should be a judge in their own cause."
+      },
+      "example": {
+        "en": "Before expelling a student for misconduct, a college should give a notice stating the allegation and let the student explain."
+      },
+      "keyReferences": [
+        {
+          "label": "Audi alteram partem",
+          "detail": "Right to a fair hearing"
+        },
+        {
+          "label": "Nemo judex in causa sua",
+          "detail": "Rule against bias"
+        }
+      ],
+      "remember": {
+        "en": "Audi = hear. Both sides must be heard before a decision."
+      },
+      "trap": {
+        "en": "Nemo judex in causa sua is about bias, not about hearing. Read the Latin carefully."
+      },
+      "questionIds": [
+        "SAMPLE-LAW-01-Q006"
+      ],
+      "quickCheckIds": [
+        "SAMPLE-LAW-01-Q006"
+      ],
+      "syllabus": [],
+      "sources": [
+        "A standard textbook on administrative law or legal maxims (record the edition when reviewing)"
+      ],
+      "reviewStatus": "sample",
+      "version": 1
+    },
+    {
+      "id": "CARD-MAXIM-IGNORANTIA",
+      "section": "LAW_APTITUDE",
+      "topic": "LEGAL_MAXIMS",
+      "title": {
+        "en": "Ignorantia juris non excusat — ignorance of the law is no excuse"
+      },
+      "explanation": {
+        "en": "Everyone is presumed to know the law. A person cannot escape liability by saying they did not know an act was illegal. The opposite maxim, ignorantia facti excusat, says a genuine mistake of fact made in good faith can be an excuse."
+      },
+      "example": {
+        "en": "A driver who did not know about a new traffic rule still has to pay the fine. But a person who takes someone else's identical umbrella, honestly believing it is their own, made a mistake of fact, not of law."
+      },
+      "keyReferences": [
+        {
+          "label": "Ignorantia facti excusat",
+          "detail": "A mistake of fact (in good faith) may excuse"
+        },
+        {
+          "label": "Mistake of fact in criminal law",
+          "detail": "General exceptions in the Bharatiya Nyaya Sanhita, 2023 (formerly IPC Sections 76 and 79)"
+        }
+      ],
+      "remember": {
+        "en": "Mistake of law — no excuse. Honest mistake of fact — may be an excuse."
+      },
+      "trap": {
+        "en": "Don't mix up the two: questions often swap 'law' and 'fact' in the options."
+      },
+      "questionIds": [
+        "SAMPLE-LAW-01-Q005"
+      ],
+      "quickCheckIds": [
+        "SAMPLE-LAW-01-Q005"
+      ],
+      "syllabus": [],
+      "sources": [
+        "Bharatiya Nyaya Sanhita, 2023, Chapter III (General Exceptions) (India Code)",
+        "A standard textbook on legal maxims (record the edition when reviewing)"
+      ],
+      "lawVersionDate": "2024-07-01",
+      "reviewStatus": "sample",
+      "version": 1
+    },
+    {
+      "id": "CARD-TORT-NEGLIGENCE",
+      "section": "LAW_APTITUDE",
+      "topic": "TORTS",
+      "subtopic": "Negligence",
+      "title": {
+        "en": "Negligence: duty, breach, damage"
+      },
+      "explanation": {
+        "en": "Negligence is a failure to take the care a reasonable person would take. To succeed, the injured person must show three things: the defendant owed them a duty of care, the defendant breached that duty, and the breach caused damage. Intention to harm is not required. Donoghue v. Stevenson (1932) set out the \"neighbour principle\": take reasonable care to avoid acts or omissions that you can reasonably foresee would be likely to injure people closely affected by what you do."
+      },
+      "example": {
+        "en": "A shop that leaves a wet floor unmarked can be liable to a customer who slips, because the shop owes customers a duty of care and the injury was a foreseeable result of the breach."
+      },
+      "keyReferences": [
+        {
+          "label": "Donoghue v. Stevenson (1932)",
+          "detail": "Neighbour principle; snail in the ginger-beer bottle"
+        },
+        {
+          "label": "Rylands v. Fletcher (1868)",
+          "detail": "Strict liability for escape of dangerous things"
+        },
+        {
+          "label": "M.C. Mehta v. Union of India (1987)",
+          "detail": "Absolute liability for hazardous industries in India"
+        }
+      ],
+      "remember": {
+        "en": "Negligence = Duty + Breach + Damage. No intention needed."
+      },
+      "trap": {
+        "en": "In principle–facts questions, apply only the principle given, even if it differs from what you know."
+      },
+      "questionIds": [
+        "SAMPLE-LAW-01-Q009",
+        "SAMPLE-LAW-01-Q011"
+      ],
+      "quickCheckIds": [
+        "SAMPLE-LAW-01-Q009"
+      ],
+      "syllabus": [],
+      "sources": [
+        "Donoghue v. Stevenson, [1932] AC 562 (HL)",
+        "Rylands v. Fletcher, (1868) LR 3 HL 330",
+        "M.C. Mehta v. Union of India, (1987) 1 SCC 395"
+      ],
+      "reviewStatus": "sample",
+      "version": 1
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+# SAMPLE card — replace or have it reviewed before relying on it.
+id: CARD-MAXIM-AUDI
+section: LAW_APTITUDE
+topic: LEGAL_MAXIMS
+subtopic: Natural justice
+title:
+  en: "Audi alteram partem — hear the other side"
+explanation:
+  en: >-
+    No one should be condemned unheard. Before a decision is taken against a person, they must be
+    told what the case against them is and be given a fair chance to answer it. This is one of the
+    two main rules of natural justice; the other is nemo judex in causa sua — no one should be a
+    judge in their own cause.
+example:
+  en: >-
+    Before expelling a student for misconduct, a college should give a notice stating the
+    allegation and let the student explain.
+keyReferences:
+  - label: Audi alteram partem
+    detail: Right to a fair hearing
+  - label: Nemo judex in causa sua
+    detail: Rule against bias
+remember:
+  en: "Audi = hear. Both sides must be heard before a decision."
+trap:
+  en: "Nemo judex in causa sua is about bias, not about hearing. Read the Latin carefully."
+questionIds: [SAMPLE-LAW-01-Q006]
+quickCheckIds: [SAMPLE-LAW-01-Q006]
+sources:
+  - A standard textbook on administrative law or legal maxims (record the edition when reviewing)
+reviewStatus: sample
+version: 1

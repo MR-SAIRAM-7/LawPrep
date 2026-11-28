@@ -1,0 +1,10 @@
+node_modules
+.expo
+dist
+android
+ios
+src/db/migrations
+content/build
+assets/seed
+package-lock.json
+content

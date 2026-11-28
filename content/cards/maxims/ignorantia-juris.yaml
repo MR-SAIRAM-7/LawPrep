@@ -1,0 +1,33 @@
+# SAMPLE card — replace or have it reviewed before relying on it.
+id: CARD-MAXIM-IGNORANTIA
+section: LAW_APTITUDE
+topic: LEGAL_MAXIMS
+title:
+  en: "Ignorantia juris non excusat — ignorance of the law is no excuse"
+explanation:
+  en: >-
+    Everyone is presumed to know the law. A person cannot escape liability by saying they did not
+    know an act was illegal. The opposite maxim, ignorantia facti excusat, says a genuine mistake
+    of fact made in good faith can be an excuse.
+example:
+  en: >-
+    A driver who did not know about a new traffic rule still has to pay the fine. But a person who
+    takes someone else's identical umbrella, honestly believing it is their own, made a mistake of
+    fact, not of law.
+keyReferences:
+  - label: Ignorantia facti excusat
+    detail: A mistake of fact (in good faith) may excuse
+  - label: Mistake of fact in criminal law
+    detail: General exceptions in the Bharatiya Nyaya Sanhita, 2023 (formerly IPC Sections 76 and 79)
+remember:
+  en: "Mistake of law — no excuse. Honest mistake of fact — may be an excuse."
+trap:
+  en: "Don't mix up the two: questions often swap 'law' and 'fact' in the options."
+questionIds: [SAMPLE-LAW-01-Q005]
+quickCheckIds: [SAMPLE-LAW-01-Q005]
+sources:
+  - Bharatiya Nyaya Sanhita, 2023, Chapter III (General Exceptions) (India Code)
+  - A standard textbook on legal maxims (record the edition when reviewing)
+lawVersionDate: "2024-07-01"
+reviewStatus: sample
+version: 1

@@ -1,0 +1,297 @@
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppState, BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { localized } from '@/domain/content/schema';
+import { SECTION_LABELS, TOPIC_LABELS } from '@/domain/content/taxonomy';
+import { submitSummary } from '@/domain/exam/palette';
+import { isExpired } from '@/domain/exam/timer';
+import { CONFIDENCE_LABELS, CONFIDENCE_LEVELS, MODE_BEHAVIOUR } from '@/domain/exam/types';
+import { t } from '@/i18n';
+import { contentRepo } from '@/repositories/contentRepo';
+import { useSettings } from '@/stores/settings';
+import { Button, Card, ChipGroup, Icon, Pill, Row, Text, spacing, useTheme } from '@/ui';
+
+import { ConfirmDialog, OptionButton, PaletteSheet, TimerText, type OptionState } from './components';
+import { useTestSession } from './useTestSession';
+
+export function TestScreen() {
+  const { attemptId } = useLocalSearchParams<{ attemptId: string }>();
+  const router = useRouter();
+  const { colors } = useTheme();
+  const lang = useSettings((s) => s.contentLanguage);
+  const setLang = useSettings((s) => s.update);
+  const askConfidence = useSettings((s) => s.askConfidence);
+
+  const s = useTestSession();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [exitOpen, setExitOpen] = useState(false);
+
+  useEffect(() => {
+    if (!attemptId || !s.load(attemptId)) router.back();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attemptId]);
+
+  const attempt = s.attempt;
+  const goToResult = useCallback(() => router.replace(`/result/${attemptId}`), [router, attemptId]);
+
+  const finish = useCallback(() => {
+    useTestSession.getState().submit();
+    goToResult();
+  }, [goToResult]);
+
+  // A timed attempt reopened after its deadline is submitted straight away.
+  useEffect(() => {
+    if (!attempt) return;
+    if (attempt.status === 'SUBMITTED') {
+      goToResult();
+      return;
+    }
+    const { deadlineAt, durationMs } = attempt;
+    if (deadlineAt && durationMs && isExpired({ deadlineAt, durationMs, now: Date.now() })) finish();
+  }, [attempt, finish, goToResult]);
+
+  // Save time spent when the app goes to the background.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') useTestSession.getState().flushTime();
+      else useTestSession.setState({ enteredAt: Date.now() });
+    });
+    return () => sub.remove();
+  }, []);
+
+  // Android back button opens the exit dialog instead of leaving silently.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setExitOpen(true);
+      return true;
+    });
+    return () => sub.remove();
+  }, []);
+
+  const q = s.questions[s.index];
+  const cards = useMemo(() => (q ? contentRepo.cardsForQuestion(q.id) : []), [q]);
+  if (!attempt || !q) return null;
+
+  const behaviour = MODE_BEHAVIOUR[attempt.mode];
+  const response = s.responses[q.id];
+  const pending = s.pending[q.id];
+  const checked = behaviour.instantFeedback && response?.selectedKey != null;
+  const isLast = s.index === s.questions.length - 1;
+  const summary = submitSummary(attempt.questionIds, new Map(Object.entries(s.responses)));
+  const hasTelugu = Boolean(q.question.te);
+
+  const optionState = (key: string): OptionState => {
+    if (checked) {
+      if (key === q.correctKey) return 'correct';
+      if (key === response?.selectedKey) return 'wrong';
+      return 'dimmed';
+    }
+    const chosen = behaviour.instantFeedback ? pending?.key : response?.selectedKey;
+    return chosen === key ? 'selected' : 'idle';
+  };
+
+  return (
+    <SafeAreaView edges={['top', 'bottom']} style={[styles.root, { backgroundColor: colors.bg }]}>
+      <Stack.Screen options={{ headerShown: false }} />
+
+      {/* Top bar */}
+      <View style={[styles.topBar, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+        <Pressable onPress={() => setExitOpen(true)} hitSlop={12} accessibilityLabel={t('test.exit')}>
+          <Icon name="close" />
+        </Pressable>
+        <View style={styles.flex}>
+          <Text variant="label" numberOfLines={1}>
+            {attempt.title}
+          </Text>
+          <Text variant="caption" tone="muted">
+            {t('test.question', { n: s.index + 1, total: s.questions.length })}
+          </Text>
+        </View>
+        {attempt.deadlineAt && attempt.durationMs ? (
+          <TimerText deadlineAt={attempt.deadlineAt} durationMs={attempt.durationMs} onExpire={finish} />
+        ) : null}
+        {hasTelugu ? (
+          <Pressable
+            onPress={() => setLang({ contentLanguage: lang === 'en' ? 'te' : 'en' })}
+            hitSlop={8}
+            accessibilityLabel="Switch language"
+            style={[styles.langToggle, { borderColor: colors.border }]}>
+            <Text variant="label" lang={lang === 'en' ? 'te' : 'en'}>
+              {lang === 'en' ? 'తె' : 'EN'}
+            </Text>
+          </Pressable>
+        ) : null}
+        <Pressable onPress={() => setPaletteOpen(true)} hitSlop={8} accessibilityLabel={t('test.palette')}>
+          <Icon name="view-grid-outline" />
+        </Pressable>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.body}>
+        <Row wrap>
+          <Pill label={SECTION_LABELS[q.section].part} />
+          <Pill label={TOPIC_LABELS[q.topic]} />
+          {q.isSample ? <Pill label={t('common.sample')} tone="accent" /> : null}
+          {response?.flagged ? <Pill label={t('palette.MARKED')} tone="accent" /> : null}
+        </Row>
+
+        <Text variant="heading" lang={lang} style={styles.question}>
+          {localized(q.question, lang)}
+        </Text>
+
+        <View style={styles.options} accessibilityRole="radiogroup">
+          {q.options.map((o) => (
+            <OptionButton
+              key={o.key}
+              option={o}
+              lang={lang}
+              state={optionState(o.key)}
+              disabled={checked}
+              onPress={() => s.select(o.key)}
+            />
+          ))}
+        </View>
+
+        {/* Practice: confidence + check */}
+        {behaviour.instantFeedback && !checked && pending ? (
+          <Card>
+            {behaviour.askConfidence && askConfidence ? (
+              <>
+                <Text variant="label" tone="muted">
+                  {t('test.confidence')}
+                </Text>
+                <ChipGroup
+                  options={CONFIDENCE_LEVELS.map((c) => ({ value: c, label: CONFIDENCE_LABELS[c] }))}
+                  value={pending.confidence}
+                  onChange={s.setConfidence}
+                />
+              </>
+            ) : null}
+            <Button label={t('test.check')} icon="check" onPress={s.check} />
+          </Card>
+        ) : null}
+
+        {/* Practice: feedback */}
+        {checked ? (
+          <Card tone={response?.selectedKey === q.correctKey ? 'success' : 'danger'}>
+            <Text variant="bodyStrong">
+              {response?.selectedKey === q.correctKey
+                ? t('test.correct')
+                : t('test.incorrect', { key: q.correctKey })}
+            </Text>
+            {q.explanation ? <Text lang={lang}>{localized(q.explanation, lang)}</Text> : null}
+            {q.lawVersionNote ? (
+              <Text variant="caption" tone="muted">
+                {q.lawVersionNote}
+              </Text>
+            ) : null}
+            {cards.map((c) => (
+              <Button
+                key={c.id}
+                variant="ghost"
+                compact
+                icon="book-open-variant"
+                label={`${t('test.learnConcept')}: ${c.title.en}`}
+                onPress={() => router.push(`/card/${c.id}`)}
+              />
+            ))}
+          </Card>
+        ) : null}
+      </ScrollView>
+
+      {/* Bottom bar */}
+      <View style={[styles.bottomBar, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+        <Button
+          label={t('common.previous')}
+          variant="ghost"
+          compact
+          icon="chevron-left"
+          disabled={s.index === 0}
+          onPress={() => s.goTo(s.index - 1)}
+        />
+        {!behaviour.instantFeedback ? (
+          <>
+            <Button
+              label={response?.flagged ? t('test.unmark') : t('test.mark')}
+              variant="secondary"
+              compact
+              icon={response?.flagged ? 'bookmark' : 'bookmark-outline'}
+              onPress={s.toggleFlag}
+            />
+            {response?.selectedKey ? (
+              <Button label={t('test.clear')} variant="ghost" compact onPress={s.clear} />
+            ) : null}
+          </>
+        ) : null}
+        <View style={styles.flex} />
+        {isLast ? (
+          <Button label={t('common.submit')} compact icon="send" onPress={() => setConfirmOpen(true)} />
+        ) : (
+          <Button label={t('common.next')} compact icon="chevron-right" onPress={() => s.goTo(s.index + 1)} />
+        )}
+      </View>
+
+      <PaletteSheet
+        visible={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        questionIds={attempt.questionIds}
+        responses={s.responses}
+        current={s.index}
+        onJump={s.goTo}
+      />
+      <ConfirmDialog
+        visible={confirmOpen}
+        title={t('test.submitTitle')}
+        body={[
+          t('test.submitSummary', { ...summary }),
+          ...(summary.unanswered > 0 ? [t('test.submitBlanks')] : []),
+        ]}
+        confirmLabel={t('common.submit')}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={() => {
+          setConfirmOpen(false);
+          finish();
+        }}
+      />
+      <ConfirmDialog
+        visible={exitOpen}
+        title={t('test.exit')}
+        body={[t('test.exitBody')]}
+        confirmLabel={t('test.exit')}
+        onCancel={() => setExitOpen(false)}
+        onConfirm={() => {
+          setExitOpen(false);
+          useTestSession.getState().flushTime();
+          router.back();
+        }}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  flex: { flex: 1 },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  langToggle: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
+  body: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl },
+  question: { fontWeight: '500' },
+  options: { gap: spacing.sm },
+  bottomBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+});

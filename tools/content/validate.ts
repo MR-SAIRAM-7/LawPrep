@@ -1,0 +1,197 @@
+/**
+ * Validation = the shared Zod schema + content QA rules that a schema cannot express.
+ * Errors block build and upload; warnings are printed (and block with --strict).
+ */
+import {
+  ConceptCardSchema,
+  ExamProfileSchema,
+  QuestionSchema,
+  QuestionSetSchema,
+  type ConceptCard,
+  type ExamProfile,
+  type Question,
+  type QuestionSet,
+} from '../../src/domain/content/schema';
+import { SECTIONS_REQUIRING_EXPLANATION } from '../../src/domain/content/taxonomy';
+
+import { loadCards, loadExamProfiles, loadQuestions, loadSets } from './load';
+
+export interface Issue {
+  level: 'error' | 'warning';
+  where: string;
+  message: string;
+}
+
+export interface ContentBundle {
+  profiles: ExamProfile[];
+  sets: QuestionSet[];
+  cards: ConceptCard[];
+  bundleSetIds: Set<string>;
+  issues: Issue[];
+}
+
+const normalise = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+function zodIssues(where: string, error: { issues: { path: PropertyKey[]; message: string }[] }): Issue[] {
+  return error.issues.map((i) => ({
+    level: 'error' as const,
+    where,
+    message: `${i.path.length ? `${i.path.map(String).join('.')}: ` : ''}${i.message}`,
+  }));
+}
+
+export function validateContent(): ContentBundle {
+  const issues: Issue[] = [];
+  const error = (where: string, message: string) => issues.push({ level: 'error', where, message });
+  const warn = (where: string, message: string) => issues.push({ level: 'warning', where, message });
+
+  // ── Exam profiles ──
+  const profiles: ExamProfile[] = [];
+  for (const { value, where } of loadExamProfiles()) {
+    const r = ExamProfileSchema.safeParse(value);
+    if (r.success) profiles.push(r.data);
+    else issues.push(...zodIssues(where, r.error));
+  }
+  const profileById = new Map(profiles.map((p) => [p.id, p]));
+
+  // ── Questions ──
+  const questionsBySet = new Map<string, { q: Question; where: string }[]>();
+  const seenIds = new Map<string, string>();
+  const seenText = new Map<string, string>();
+  const rawQuestions = loadQuestions();
+
+  for (const { value: raw, where } of rawQuestions) {
+    if (seenIds.has(raw.id)) error(where, `Duplicate question id ${raw.id} (also at ${seenIds.get(raw.id)})`);
+    seenIds.set(raw.id, where);
+
+    const r = QuestionSchema.safeParse(raw);
+    if (!r.success) {
+      issues.push(...zodIssues(`${where} (${raw.id || 'no id'})`, r.error));
+      continue;
+    }
+    const q = r.data;
+    const tag = `${where} (${q.id})`;
+
+    const key = normalise(q.question.en);
+    if (seenText.has(key)) warn(tag, `Same question text as ${seenText.get(key)}`);
+    seenText.set(key, tag);
+
+    if (SECTIONS_REQUIRING_EXPLANATION.includes(q.section) && !q.explanation) {
+      error(tag, 'Law questions need an explanation citing the Article, section or case');
+    }
+    if (q.options.some((o) => o.text.en.trim() === '')) error(tag, 'Empty option text');
+    const optionTexts = q.options.map((o) => normalise(o.text.en));
+    if (new Set(optionTexts).size !== optionTexts.length) error(tag, 'Two options have the same text');
+    if (!q.question.te) warn(tag, 'Telugu question text missing');
+    if (q.reviewStatus === 'reviewed' && !raw.reviewer)
+      error(tag, 'Marked reviewed but no reviewer recorded');
+    if (raw.reviewer && raw.author && raw.reviewer === raw.author) {
+      error(tag, 'Reviewer must be someone other than the author');
+    }
+
+    const list = questionsBySet.get(q.setId) ?? [];
+    list.push({ q, where: tag });
+    questionsBySet.set(q.setId, list);
+  }
+
+  // ── Sets ──
+  const sets: QuestionSet[] = [];
+  const bundleSetIds = new Set<string>();
+  const setIds = new Set<string>();
+
+  for (const { value: raw, where } of loadSets()) {
+    if (setIds.has(raw.id)) error(where, `Duplicate set id ${raw.id}`);
+    setIds.add(raw.id);
+    const members = (questionsBySet.get(raw.id) ?? []).sort((a, b) => a.q.position - b.q.position);
+    if (members.length === 0) warn(where, `Set ${raw.id} has no questions`);
+
+    const positions = members.map((m) => m.q.position);
+    if (new Set(positions).size !== positions.length) error(where, `Set ${raw.id} has duplicate positions`);
+
+    const { bundle, ...setFields } = raw;
+    const r = QuestionSetSchema.safeParse({ ...setFields, questions: members.map((m) => m.q) });
+    if (!r.success) {
+      issues.push(...zodIssues(`${where} (${raw.id})`, r.error));
+      continue;
+    }
+    const set = r.data;
+
+    const profile = set.examProfileId ? profileById.get(set.examProfileId) : undefined;
+    if (set.examProfileId && !profile) error(where, `Unknown exam profile ${set.examProfileId}`);
+    if (profile) {
+      for (const m of members) {
+        if (m.q.options.length !== profile.optionsPerQuestion) {
+          warn(
+            m.where,
+            `Has ${m.q.options.length} options; ${profile.id} expects ${profile.optionsPerQuestion}`,
+          );
+        }
+      }
+    }
+    if (set.section) {
+      for (const m of members)
+        if (m.q.section !== set.section) error(m.where, `Section differs from set ${set.id}`);
+    }
+
+    // Answer-position balance for original (non-PYQ) sets.
+    if (set.kind !== 'pyq_paper' && members.length >= 12) {
+      const counts = new Map<string, number>();
+      for (const m of members) counts.set(m.q.correct, (counts.get(m.q.correct) ?? 0) + 1);
+      for (const [k, n] of counts) {
+        if (n / members.length > 0.4)
+          warn(where, `Answer ${k} is correct in ${n}/${members.length} questions`);
+      }
+    }
+
+    sets.push(set);
+    if (bundle) bundleSetIds.add(set.id);
+  }
+
+  for (const [setId, members] of questionsBySet) {
+    if (!setIds.has(setId)) for (const m of members) error(m.where, `Set ${setId} is not listed in sets.csv`);
+  }
+
+  // ── Cards ──
+  const cards: ConceptCard[] = [];
+  const cardIds = new Set<string>();
+  for (const { value, where } of loadCards()) {
+    const r = ConceptCardSchema.safeParse(value);
+    if (!r.success) {
+      issues.push(...zodIssues(where, r.error));
+      continue;
+    }
+    const card = r.data;
+    if (cardIds.has(card.id)) error(where, `Duplicate card id ${card.id}`);
+    cardIds.add(card.id);
+    for (const id of [...card.questionIds, ...card.quickCheckIds]) {
+      if (!seenIds.has(id)) error(where, `Links to unknown question ${id}`);
+    }
+    if (!card.title.te) warn(where, 'Telugu title missing');
+    if (card.reviewStatus === 'reviewed' && !(value as { reviewer?: string }).reviewer) {
+      error(where, 'Marked reviewed but no reviewer recorded');
+    }
+    cards.push(card);
+  }
+
+  return { profiles, sets, cards, bundleSetIds, issues };
+}
+
+/** Prints issues. Repeated warnings are summarised unless `verbose` is set. */
+export function printIssues(issues: readonly Issue[], verbose = false) {
+  const errors = issues.filter((i) => i.level === 'error');
+  const warnings = issues.filter((i) => i.level === 'warning');
+  for (const i of errors) console.error(`  ✗ ${i.where}: ${i.message}`);
+
+  const byMessage = new Map<string, Issue[]>();
+  for (const w of warnings) byMessage.set(w.message, [...(byMessage.get(w.message) ?? []), w]);
+  for (const [message, list] of byMessage) {
+    if (verbose || list.length <= 3) for (const w of list) console.warn(`  ! ${w.where}: ${message}`);
+    else
+      console.warn(`  ! ${message}: ${list.length} items (first: ${list[0].where}; use --verbose for all)`);
+  }
+  return { errors: errors.length, warnings: warnings.length };
+}

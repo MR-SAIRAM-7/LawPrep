@@ -1,0 +1,199 @@
+/**
+ * The single source of truth for content shape.
+ *
+ * Used by: the bundled seed importer, the Supabase sync parser, and the content
+ * tooling in `tools/` (validate, build, upload). If content passes these schemas,
+ * the app can display it.
+ */
+import { z } from 'zod';
+
+import { isTopicInSection, SECTIONS, type SectionId, type TopicId, ALL_TOPICS } from './taxonomy';
+
+export const LANGUAGES = ['en', 'te'] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+export const LocalizedTextSchema = z.object({
+  en: z.string().trim().min(1, 'English text is required'),
+  te: z.string().trim().min(1).optional(),
+});
+export type LocalizedText = z.infer<typeof LocalizedTextSchema>;
+
+export const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E'] as const;
+export const OptionKeySchema = z.enum(OPTION_KEYS);
+export type OptionKey = z.infer<typeof OptionKeySchema>;
+
+export const OptionSchema = z.object({
+  key: OptionKeySchema,
+  text: LocalizedTextSchema,
+});
+export type Option = z.infer<typeof OptionSchema>;
+
+export const SectionSchema = z.enum(SECTIONS);
+export const TopicSchema = z.enum(ALL_TOPICS as unknown as [TopicId, ...TopicId[]]);
+
+/** `sample` = demo content shipped with the skeleton. It can be bundled but never uploaded. */
+export const ReviewStatusSchema = z.enum(['draft', 'reviewed', 'sample']);
+export type ReviewStatus = z.infer<typeof ReviewStatusSchema>;
+
+export const DifficultySchema = z.enum(['easy', 'medium', 'hard']);
+export type Difficulty = z.infer<typeof DifficultySchema>;
+
+const isoDate = z
+  .string()
+  .refine((s) => !Number.isNaN(Date.parse(s)), { message: 'Expected an ISO date/time' });
+
+export const QuestionSchema = z
+  .object({
+    id: z.string().regex(/^[A-Z0-9][A-Z0-9-]*$/, 'IDs use A-Z, 0-9 and dashes'),
+    setId: z.string().min(1),
+    position: z.number().int().positive(),
+    section: SectionSchema,
+    topic: TopicSchema,
+    subtopic: z.string().optional(),
+    difficulty: DifficultySchema.optional(),
+    question: LocalizedTextSchema,
+    options: z.array(OptionSchema).min(2),
+    correct: OptionKeySchema,
+    explanation: LocalizedTextSchema.optional(),
+    source: z.string().optional(),
+    lawVersionNote: z.string().optional(),
+    reviewStatus: ReviewStatusSchema,
+    version: z.number().int().positive().default(1),
+  })
+  .superRefine((q, ctx) => {
+    const keys = q.options.map((o) => o.key);
+    if (new Set(keys).size !== keys.length) {
+      ctx.addIssue({ code: 'custom', path: ['options'], message: 'Option keys must be unique' });
+    }
+    if (!keys.includes(q.correct)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['correct'],
+        message: `Correct key ${q.correct} is not one of the options`,
+      });
+    }
+    if (!isTopicInSection(q.section, q.topic)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['topic'],
+        message: `Topic ${q.topic} does not belong to section ${q.section}`,
+      });
+    }
+  });
+export type Question = z.infer<typeof QuestionSchema>;
+
+export const SET_KINDS = [
+  'pyq_paper',
+  'mock',
+  'topic_set',
+  'current_affairs',
+  'reasoning',
+  'card_check',
+] as const;
+export const SetKindSchema = z.enum(SET_KINDS);
+export type SetKind = z.infer<typeof SetKindSchema>;
+
+export const SetStatusSchema = z.enum(['draft', 'published', 'retired']);
+export type SetStatus = z.infer<typeof SetStatusSchema>;
+
+export const QuestionSetSchema = z.object({
+  id: z.string().regex(/^[A-Z0-9][A-Z0-9-]*$/),
+  title: z.string().min(1),
+  kind: SetKindSchema,
+  section: SectionSchema.nullable().default(null),
+  exam: z.string().optional(),
+  year: z.number().int().optional(),
+  level: z.enum(['5Y', '3Y']).optional(),
+  shift: z.number().int().optional(),
+  examProfileId: z.string().optional(),
+  /** Overrides the exam profile duration (for mocks) or section pace (for tests). */
+  durationMin: z.number().positive().optional(),
+  releaseAt: isoDate,
+  status: SetStatusSchema,
+  version: z.number().int().positive().default(1),
+  questions: z.array(QuestionSchema),
+});
+export type QuestionSet = z.infer<typeof QuestionSetSchema>;
+
+export const SyllabusMappingSchema = z.object({
+  board: z.enum(['BIEAP', 'TGBIE']),
+  year: z.enum(['INTER_1', 'INTER_2']),
+  subject: z.enum(['CIVICS', 'ECONOMICS', 'COMMERCE', 'OTHER']),
+  textbookEdition: z.string().min(1),
+  chapter: z.string().min(1),
+});
+export type SyllabusMapping = z.infer<typeof SyllabusMappingSchema>;
+
+export const ReferenceSchema = z.object({
+  label: z.string().min(1),
+  detail: z.string().optional(),
+});
+
+export const ConceptCardSchema = z.object({
+  id: z.string().regex(/^[A-Z0-9][A-Z0-9-]*$/),
+  section: SectionSchema,
+  topic: TopicSchema,
+  subtopic: z.string().optional(),
+  title: LocalizedTextSchema,
+  explanation: LocalizedTextSchema,
+  example: LocalizedTextSchema.optional(),
+  /** Important Articles, sections, maxims, cases or definitions. */
+  keyReferences: z.array(ReferenceSchema).default([]),
+  remember: LocalizedTextSchema,
+  trap: LocalizedTextSchema.optional(),
+  /** Questions that practise this concept. */
+  questionIds: z.array(z.string()).default([]),
+  /** One or two quick-check questions shown on the card. */
+  quickCheckIds: z.array(z.string()).max(3).default([]),
+  syllabus: z.array(SyllabusMappingSchema).default([]),
+  sources: z.array(z.string()).min(1, 'Cite at least one source'),
+  lawVersionDate: z.string().optional(),
+  reviewStatus: ReviewStatusSchema,
+  version: z.number().int().positive().default(1),
+});
+export type ConceptCard = z.infer<typeof ConceptCardSchema>;
+
+export const ExamProfileSchema = z
+  .object({
+    id: z.string().min(1),
+    name: z.string().min(1),
+    state: z.enum(['AP', 'TG']),
+    level: z.enum(['5Y', '3Y']),
+    durationMin: z.number().positive(),
+    optionsPerQuestion: z.number().int().min(2).max(5),
+    negativeMarkPerWrong: z.number().min(0),
+    sections: z.array(z.object({ id: SectionSchema, questionCount: z.number().int().positive() })),
+    languages: z.array(z.string()).min(1),
+    officialUrl: z.string().optional(),
+    notes: z.string().optional(),
+    version: z.number().int().positive().default(1),
+  })
+  .transform((p) => ({
+    ...p,
+    totalQuestions: p.sections.reduce((sum, s) => sum + s.questionCount, 0),
+  }));
+export type ExamProfile = z.infer<typeof ExamProfileSchema>;
+
+export const SeedBundleSchema = z.object({
+  seedVersion: z.number().int().positive(),
+  /** Hash of the bundled content; the build bumps `seedVersion` only when it changes. */
+  contentHash: z.string().optional(),
+  generatedAt: isoDate,
+  examProfiles: z.array(ExamProfileSchema),
+  sets: z.array(QuestionSetSchema),
+  cards: z.array(ConceptCardSchema),
+});
+export type SeedBundle = z.infer<typeof SeedBundleSchema>;
+
+/** Picks the text in the requested language, falling back to English. */
+export function localized(text: LocalizedText | null | undefined, lang: Language): string {
+  if (!text) return '';
+  return (lang === 'te' && text.te) || text.en;
+}
+
+export function hasLanguage(text: LocalizedText | null | undefined, lang: Language): boolean {
+  if (!text) return false;
+  return lang === 'en' ? Boolean(text.en) : Boolean(text.te);
+}
+
+export type { SectionId, TopicId };

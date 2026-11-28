@@ -1,0 +1,41 @@
+# SAMPLE card — replace or have it reviewed before relying on it.
+id: CARD-CONST-ART21
+section: LAW_APTITUDE
+topic: CONSTITUTION
+subtopic: Fundamental Rights
+title:
+  en: "Article 21: Protection of life and personal liberty"
+  te: "అధికరణం 21: జీవించే హక్కు, వ్యక్తిగత స్వేచ్ఛ రక్షణ"
+explanation:
+  en: >-
+    Article 21 says that no person shall be deprived of life or personal liberty except according
+    to procedure established by law. It protects every person in India, not only citizens. Courts
+    read "life" broadly: it means living with dignity, not just staying alive. Since Maneka Gandhi
+    v. Union of India (1978), the procedure that takes away liberty must itself be fair, just and
+    reasonable.
+example:
+  en: >-
+    In Justice K.S. Puttaswamy v. Union of India (2017), the Supreme Court held that the right to
+    privacy is part of the right to life and personal liberty under Article 21.
+keyReferences:
+  - label: Article 21
+    detail: Life and personal liberty, for every person
+  - label: Article 21A
+    detail: Free and compulsory education for children aged 6–14 (86th Amendment, 2002)
+  - label: Maneka Gandhi v. Union of India (1978)
+    detail: Procedure must be fair, just and reasonable
+  - label: K.S. Puttaswamy v. Union of India (2017)
+    detail: Privacy is a fundamental right
+remember:
+  en: "Article 21 = life + personal liberty, for every person; the procedure must be fair, just and reasonable."
+  te: "అధికరణం 21 = జీవితం + వ్యక్తిగత స్వేచ్ఛ, ప్రతి వ్యక్తికీ వర్తిస్తుంది; విధానం న్యాయంగా, సహేతుకంగా ఉండాలి."
+trap:
+  en: "Article 21 is not limited to citizens. Don't confuse it with Article 19, whose freedoms belong only to citizens."
+questionIds: [SAMPLE-LAW-01-Q001, SAMPLE-LAW-01-Q004]
+quickCheckIds: [SAMPLE-LAW-01-Q001]
+sources:
+  - Constitution of India, Article 21 and Article 21A (India Code)
+  - Maneka Gandhi v. Union of India, (1978) 1 SCC 248
+  - Justice K.S. Puttaswamy (Retd.) v. Union of India, (2017) 10 SCC 1
+reviewStatus: sample
+version: 1

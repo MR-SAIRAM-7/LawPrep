@@ -1,0 +1,38 @@
+# SAMPLE card — replace or have it reviewed before relying on it.
+id: CARD-CONST-ART32
+section: LAW_APTITUDE
+topic: CONSTITUTION
+subtopic: Constitutional remedies
+title:
+  en: "Article 32: Right to constitutional remedies"
+explanation:
+  en: >-
+    Article 32 lets a person go directly to the Supreme Court when a Fundamental Right is violated.
+    The Supreme Court can issue writs to enforce those rights. High Courts have a similar power under
+    Article 226, which is wider because it can also be used to enforce other legal rights.
+example:
+  en: >-
+    If someone is detained illegally, a petition for habeas corpus ("produce the body") can ask the
+    court to order the authorities to bring the person before it and justify the detention.
+keyReferences:
+  - label: Habeas corpus
+    detail: Produce the detained person; tests the legality of detention
+  - label: Mandamus
+    detail: Orders a public authority to perform its legal duty
+  - label: Prohibition and certiorari
+    detail: Control lower courts and tribunals acting beyond their powers
+  - label: Quo warranto
+    detail: '"By what authority?" — challenges a person holding a public office'
+  - label: Article 226
+    detail: Writ power of High Courts (Fundamental Rights and other legal rights)
+remember:
+  en: "Article 32 → Supreme Court, Fundamental Rights only. Article 226 → High Courts, Fundamental Rights and other legal rights."
+trap:
+  en: "Article 226 is wider in scope than Article 32, not narrower."
+questionIds: [SAMPLE-LAW-01-Q002]
+quickCheckIds: [SAMPLE-LAW-01-Q002]
+sources:
+  - Constitution of India, Articles 32 and 226 (India Code)
+  - Constituent Assembly Debates, 9 December 1948 (Dr B.R. Ambedkar on Article 32, then draft Article 25)
+reviewStatus: sample
+version: 1

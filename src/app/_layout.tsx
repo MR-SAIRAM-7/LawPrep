@@ -1,0 +1,109 @@
+import {
+  NotoSansTelugu_400Regular,
+  NotoSansTelugu_600SemiBold,
+  useFonts,
+} from '@expo-google-fonts/noto-sans-telugu';
+import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useMemo, useState } from 'react';
+import { AppState, ScrollView, StyleSheet } from 'react-native';
+
+import { db } from '@/db/client';
+import migrations from '@/db/migrations/migrations';
+import { notificationService } from '@/services/notificationService';
+import { importBundledSeed } from '@/services/seedService';
+import { syncService } from '@/services/syncService';
+import { spacing, Text, useTheme } from '@/ui';
+
+SplashScreen.preventAutoHideAsync();
+
+function backgroundSync() {
+  syncService
+    .sync()
+    .then((r) => notificationService.notifyNewSets(r.newSets))
+    .catch(() => undefined);
+}
+
+export default function RootLayout() {
+  const theme = useTheme();
+  const migration = useMigrations(db, migrations);
+  const [fontsLoaded, fontError] = useFonts({ NotoSansTelugu_400Regular, NotoSansTelugu_600SemiBold });
+  const [seeded, setSeeded] = useState(false);
+  const [bootError, setBootError] = useState<string | null>(null);
+
+  // 1. Migrations → 2. bundled seed → 3. background sync.
+  useEffect(() => {
+    if (!migration.success) return;
+    let cancelled = false;
+    Promise.resolve()
+      .then(() => importBundledSeed())
+      .then(() => {
+        if (cancelled) return;
+        setSeeded(true);
+        backgroundSync();
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setBootError(e instanceof Error ? e.message : String(e));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [migration.success]);
+
+  // Sync again when the app returns to the foreground (rate-limited inside the service).
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && seeded) backgroundSync();
+    });
+    return () => sub.remove();
+  }, [seeded]);
+
+  const ready = seeded && (fontsLoaded || Boolean(fontError));
+  const failure = migration.error?.message ?? bootError;
+
+  useEffect(() => {
+    if (ready || failure) SplashScreen.hideAsync();
+  }, [ready, failure]);
+
+  const navTheme = useMemo(() => {
+    const base = theme.dark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: theme.colors.primary,
+        background: theme.colors.bg,
+        card: theme.colors.surface,
+        text: theme.colors.text,
+        border: theme.colors.border,
+      },
+    };
+  }, [theme]);
+
+  if (failure) {
+    return (
+      <ScrollView contentContainerStyle={styles.error}>
+        <Text variant="title">Something went wrong while starting</Text>
+        <Text tone="muted">{failure}</Text>
+        <Text tone="muted">Your saved progress has not been deleted. Please report this error.</Text>
+      </ScrollView>
+    );
+  }
+  if (!ready) return null;
+
+  return (
+    <ThemeProvider value={navTheme}>
+      <StatusBar style={theme.dark ? 'light' : 'dark'} />
+      <Stack screenOptions={{ contentStyle: { backgroundColor: theme.colors.bg } }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="test/[attemptId]" options={{ headerShown: false, gestureEnabled: false }} />
+      </Stack>
+    </ThemeProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  error: { padding: spacing.xl, paddingTop: 80, gap: spacing.md },
+});

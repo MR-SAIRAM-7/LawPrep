@@ -1,0 +1,157 @@
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useMemo } from 'react';
+import { View } from 'react-native';
+
+import { learningConfig } from '@/config/learning';
+import { useQuery } from '@/db/useQuery';
+import { SECTION_LABELS, TOPIC_LABELS, type SectionId, type TopicId } from '@/domain/content/taxonomy';
+import { pacingCheckpoints } from '@/domain/exam/pacing';
+import { isCorrect, scoreAttempt } from '@/domain/exam/scoring';
+import { formatDuration } from '@/domain/exam/timer';
+import { t } from '@/i18n';
+import { attemptRepo } from '@/repositories/attemptRepo';
+import { contentRepo } from '@/repositories/contentRepo';
+import { sessionService } from '@/services/sessionService';
+import { accuracyColor, BarRow, Button, Card, pct, Pill, Row, Screen, SectionTitle, Stat, Text } from '@/ui';
+
+export function ResultScreen() {
+  const { attemptId } = useLocalSearchParams<{ attemptId: string }>();
+  const router = useRouter();
+
+  const data = useQuery(() => {
+    const attempt = attemptRepo.get(attemptId);
+    if (!attempt) return null;
+    const questions = contentRepo.questionsByIds(attempt.questionIds);
+    const responses = attemptRepo.responses(attemptId);
+    return { attempt, questions, responses };
+  }, [attemptId]);
+
+  const view = useMemo(() => {
+    if (!data) return null;
+    const { attempt, questions, responses } = data;
+    const report = scoreAttempt(questions, responses);
+    const pacing =
+      attempt.durationMs && attempt.mode !== 'PRACTICE'
+        ? pacingCheckpoints({
+            startedAt: attempt.startedAt,
+            durationMs: attempt.durationMs,
+            totalQuestions: questions.length,
+            firstAnsweredAt: responses.map((r) => r.answeredAt).filter((x): x is number => x != null),
+            checkpointsMin: learningConfig.mockPacingCheckpointsMin,
+          })
+        : [];
+    const keyById = new Map(questions.map((q) => [q.id, q.correctKey]));
+    const wrongIds = responses
+      .filter((r) => r.visited && !isCorrect(r.selectedKey, keyById.get(r.questionId) ?? ''))
+      .map((r) => r.questionId);
+    const weakTopics = Object.entries(report.byTopic)
+      .filter(([, tally]) => tally.total >= 2)
+      .sort((a, b) => a[1].correct / a[1].total - b[1].correct / b[1].total)
+      .slice(0, 5);
+    return { report, pacing, wrongIds, weakTopics };
+  }, [data]);
+
+  if (!data || !view) return null;
+  const { attempt } = data;
+  const { report, pacing, wrongIds, weakTopics } = view;
+  const o = report.overall;
+  const timeMs = attempt.finishedAt ? attempt.finishedAt - attempt.startedAt : 0;
+
+  return (
+    <Screen edges={[]}>
+      <Stack.Screen options={{ title: t('result.title') }} />
+
+      <Card tone="primary">
+        <Text variant="label" tone="muted">
+          {attempt.title}
+        </Text>
+        <Text variant="display">
+          {o.correct} / {o.total}
+        </Text>
+        <Text tone="muted">{pct(o.total ? o.correct / o.total : 0)}</Text>
+        {attempt.setId ? (
+          <Pill
+            label={attempt.isFirstAttempt ? t('result.firstAttempt') : t('result.repeat')}
+            tone={attempt.isFirstAttempt ? 'success' : 'accent'}
+          />
+        ) : null}
+      </Card>
+
+      <Card>
+        <Row>
+          <Stat label={t('result.correct')} value={String(o.correct)} />
+          <Stat label={t('result.wrong')} value={String(o.wrong)} />
+          <Stat label={t('result.unanswered')} value={String(o.unanswered)} />
+          <Stat label={t('result.time')} value={formatDuration(timeMs)} />
+        </Row>
+      </Card>
+
+      {Object.keys(report.bySection).length > 1 ? (
+        <>
+          <SectionTitle title={t('result.sections')} />
+          <Card>
+            {Object.entries(report.bySection).map(([section, tally]) => (
+              <BarRow
+                key={section}
+                label={`${SECTION_LABELS[section as SectionId].part} · ${SECTION_LABELS[section as SectionId].title}`}
+                value={tally.total ? tally.correct / tally.total : 0}
+                detail={`${tally.correct}/${tally.total}`}
+                color={accuracyColor(tally.accuracy)}
+              />
+            ))}
+          </Card>
+        </>
+      ) : null}
+
+      {pacing.length ? (
+        <>
+          <SectionTitle title={t('result.pacing')} />
+          <Card>
+            {pacing.map((p) => (
+              <Text key={p.minute} tone={p.delta < 0 ? 'danger' : 'default'}>
+                {t('result.pacingLine', { m: p.minute, answered: p.answered, target: p.target })}
+              </Text>
+            ))}
+          </Card>
+        </>
+      ) : null}
+
+      {weakTopics.length ? (
+        <>
+          <SectionTitle title={t('result.topics')} />
+          <Card>
+            {weakTopics.map(([topic, tally]) => (
+              <BarRow
+                key={topic}
+                label={TOPIC_LABELS[topic as TopicId]}
+                value={tally.correct / tally.total}
+                detail={`${tally.correct}/${tally.total}`}
+                color={accuracyColor(tally.correct / tally.total)}
+              />
+            ))}
+          </Card>
+        </>
+      ) : null}
+
+      <View style={{ gap: 8 }}>
+        <Button
+          label={t('result.review')}
+          icon="clipboard-text-search-outline"
+          onPress={() => router.push(`/review/${attemptId}`)}
+        />
+        {wrongIds.length ? (
+          <Button
+            label={`${t('result.retryWrong')} (${wrongIds.length})`}
+            variant="secondary"
+            icon="refresh"
+            onPress={() => {
+              const id = sessionService.startQuestions(wrongIds, t('result.retryWrong'));
+              if (id) router.replace(`/test/${id}`);
+            }}
+          />
+        ) : null}
+        <Button label={t('result.home')} variant="ghost" onPress={() => router.dismissTo('/')} />
+      </View>
+    </Screen>
+  );
+}

@@ -1,0 +1,37 @@
+# SAMPLE card — replace or have it reviewed before relying on it.
+id: CARD-TORT-NEGLIGENCE
+section: LAW_APTITUDE
+topic: TORTS
+subtopic: Negligence
+title:
+  en: "Negligence: duty, breach, damage"
+explanation:
+  en: >-
+    Negligence is a failure to take the care a reasonable person would take. To succeed, the injured
+    person must show three things: the defendant owed them a duty of care, the defendant breached that
+    duty, and the breach caused damage. Intention to harm is not required. Donoghue v. Stevenson (1932)
+    set out the "neighbour principle": take reasonable care to avoid acts or omissions that you can
+    reasonably foresee would be likely to injure people closely affected by what you do.
+example:
+  en: >-
+    A shop that leaves a wet floor unmarked can be liable to a customer who slips, because the shop
+    owes customers a duty of care and the injury was a foreseeable result of the breach.
+keyReferences:
+  - label: Donoghue v. Stevenson (1932)
+    detail: Neighbour principle; snail in the ginger-beer bottle
+  - label: Rylands v. Fletcher (1868)
+    detail: Strict liability for escape of dangerous things
+  - label: M.C. Mehta v. Union of India (1987)
+    detail: Absolute liability for hazardous industries in India
+remember:
+  en: "Negligence = Duty + Breach + Damage. No intention needed."
+trap:
+  en: "In principle–facts questions, apply only the principle given, even if it differs from what you know."
+questionIds: [SAMPLE-LAW-01-Q009, SAMPLE-LAW-01-Q011]
+quickCheckIds: [SAMPLE-LAW-01-Q009]
+sources:
+  - Donoghue v. Stevenson, [1932] AC 562 (HL)
+  - Rylands v. Fletcher, (1868) LR 3 HL 330
+  - M.C. Mehta v. Union of India, (1987) 1 SCC 395
+reviewStatus: sample
+version: 1

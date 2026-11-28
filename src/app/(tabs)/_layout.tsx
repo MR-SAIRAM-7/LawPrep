@@ -1,0 +1,36 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { NativeTabs } from 'expo-router/native-tabs';
+import type { ComponentProps } from 'react';
+
+import { t, type StringKey } from '@/i18n';
+import { useTheme } from '@/ui';
+
+type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+const TABS: { name: string; label: StringKey; icon: IconName }[] = [
+  { name: 'index', label: 'tab.home', icon: 'home-variant-outline' },
+  { name: 'learn', label: 'tab.learn', icon: 'book-open-page-variant-outline' },
+  { name: 'practice', label: 'tab.practice', icon: 'pencil-outline' },
+  { name: 'mocks', label: 'tab.mocks', icon: 'timer-outline' },
+  { name: 'progress', label: 'tab.progress', icon: 'chart-line' },
+];
+
+export default function TabsLayout() {
+  const { colors } = useTheme();
+  return (
+    <NativeTabs
+      backgroundColor={colors.surface}
+      indicatorColor={colors.primarySoft}
+      iconColor={{ default: colors.textMuted, selected: colors.primary }}
+      labelStyle={{ default: { color: colors.textMuted }, selected: { color: colors.primary } }}>
+      {TABS.map((tab) => (
+        <NativeTabs.Trigger key={tab.name} name={tab.name}>
+          <NativeTabs.Trigger.Label>{t(tab.label)}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            src={<NativeTabs.Trigger.VectorIcon family={MaterialCommunityIcons} name={tab.icon} />}
+          />
+        </NativeTabs.Trigger>
+      ))}
+    </NativeTabs>
+  );
+}
