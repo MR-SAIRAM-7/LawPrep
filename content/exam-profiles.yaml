@@ -1,4 +1,4 @@
-# Exam patterns as data.
+# The exam pattern as data. LawPrep is for TG LAWCET (5-year LL.B.) only.
 - id: TG_LAWCET_5Y
   name: TG LAWCET (5-year LLB)
   state: TG
@@ -20,21 +20,4 @@
     no negative marking; Part C has 10 questions on legal comprehension passages; question types
     are multiple choice and matching items; Intermediate level for the 5-year course. The official
     syllabus gives no topic list for Part A (General Knowledge and Mental Ability).
-  version: 2
-
-- id: AP_LAWCET_5Y
-  name: AP LAWCET (5-year LLB)
-  state: AP
-  level: 5Y
-  durationMin: 90
-  optionsPerQuestion: 4
-  optionLabels: numeric
-  negativeMarkPerWrong: 0
-  sections:
-    - { id: GK_MA, questionCount: 30 }
-    - { id: CURRENT_AFFAIRS, questionCount: 30 }
-    - { id: LAW_APTITUDE, questionCount: 60 }
-  languages: [en, te]
-  officialUrl: https://cets.apsche.ap.gov.in/LAWCET
-  notes: Not verified against the AP bulletin. Confirm the pattern and option numbering before relying on it.
   version: 2

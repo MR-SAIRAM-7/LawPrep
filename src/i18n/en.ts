@@ -17,7 +17,7 @@ export const en = {
   'tab.mocks': 'Mocks',
   'tab.progress': 'Progress',
 
-  'home.daysLeft': '{n} days to LAWCET',
+  'home.daysLeft': '{n} days to TG LAWCET',
   'home.examPassed': 'Exam date passed — update it in Settings',
   'home.sampleBanner':
     'The app is showing sample content. Replace it with reviewed questions before relying on it.',
@@ -168,7 +168,9 @@ export const en = {
 
   'settings.title': 'Settings',
   'settings.exam': 'Exam',
-  'settings.examProfile': 'Exam profile',
+  'settings.examInfo': '120 questions · 90 minutes · no negative marking · conducted by {body}',
+  'settings.disclaimer':
+    'Practice tool only, not affiliated with TGCHE. Always confirm exam details on the official TG LAWCET website ({url}).',
   'settings.examDate': 'Exam date (YYYY-MM-DD)',
   'settings.target': 'Target score',
   'settings.content': 'Content language',

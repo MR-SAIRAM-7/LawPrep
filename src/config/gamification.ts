@@ -31,7 +31,7 @@ export const levels: readonly LevelDef[] = [
   { id: 'JUNIOR_LEGAL_SCHOLAR', title: 'Junior Legal Scholar', minXp: 1500 },
   { id: 'LEGAL_SCHOLAR', title: 'Legal Scholar', minXp: 3500 },
   { id: 'SENIOR_LEGAL_SCHOLAR', title: 'Senior Legal Scholar', minXp: 7000 },
-  { id: 'LAWCET_CHAMPION', title: 'LAWCET Champion', minXp: 12000 },
+  { id: 'LAWCET_CHAMPION', title: 'TG LAWCET Champion', minXp: 12000 },
 ];
 
 export const comebackRule: ComebackRule = {

@@ -1,6 +1,7 @@
 /**
  * Writes validated content to:
- * - content/build/sets/<id>.json, content/build/cards.json, content/build/manifest.json
+ * - content/build/sets/<id>.json, content/build/cards.json, content/build/materials.json,
+ *   content/build/manifest.json
  * - assets/seed/seed.json (the starter pack bundled in the app: sets with bundle=yes)
  *
  * The seed version is bumped only when the bundled content actually changes, so
@@ -10,7 +11,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { ConceptCard, QuestionSet, SeedBundle } from '../../src/domain/content/schema';
+import type { ConceptCard, QuestionSet, SeedBundle, StudyMaterial } from '../../src/domain/content/schema';
 
 import { paths, rel } from './paths';
 import type { ContentBundle } from './validate';
@@ -37,6 +38,8 @@ export const setHash = ({ version: _v, ...set }: QuestionSet) =>
 
 export const cardHash = ({ version: _v, ...card }: ConceptCard) => hashOf(card);
 
+export const materialHash = ({ version: _v, ...material }: StudyMaterial) => hashOf(material);
+
 function writeJson(file: string, data: unknown) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
@@ -46,6 +49,7 @@ export function buildContent(bundle: ContentBundle, opts: { includeSamples: bool
   const isPublishable = (s: QuestionSet) => s.status !== 'draft';
   const sets = bundle.sets.filter(isPublishable);
   const cards = bundle.cards.filter((c) => opts.includeSamples || c.reviewStatus !== 'sample');
+  const materials = bundle.materials.filter((m) => opts.includeSamples || m.reviewStatus !== 'sample');
 
   fs.rmSync(paths.buildDir, { recursive: true, force: true });
   const manifest = {
@@ -57,9 +61,11 @@ export function buildContent(bundle: ContentBundle, opts: { includeSamples: bool
       releaseAt: s.releaseAt,
     })),
     cards: cards.map((c) => ({ id: c.id, hash: cardHash(c) })),
+    materials: materials.map((m) => ({ id: m.id, hash: materialHash(m) })),
   };
   for (const set of sets) writeJson(path.join(paths.buildDir, 'sets', `${set.id}.json`), set);
   writeJson(path.join(paths.buildDir, 'cards.json'), cards);
+  writeJson(path.join(paths.buildDir, 'materials.json'), materials);
   writeJson(path.join(paths.buildDir, 'exam-profiles.json'), bundle.profiles);
   writeJson(path.join(paths.buildDir, 'manifest.json'), manifest);
 
@@ -67,7 +73,7 @@ export function buildContent(bundle: ContentBundle, opts: { includeSamples: bool
   const seedSets = sets
     .filter((s) => bundle.bundleSetIds.has(s.id))
     .filter((s) => opts.includeSamples || s.questions.every((q) => q.reviewStatus !== 'sample'));
-  const contentHash = hashOf({ profiles: bundle.profiles, sets: seedSets, cards });
+  const contentHash = hashOf({ profiles: bundle.profiles, sets: seedSets, cards, materials });
   let seedVersion = 1;
   let generatedAt = new Date().toISOString();
   if (fs.existsSync(paths.seed)) {
@@ -85,12 +91,13 @@ export function buildContent(bundle: ContentBundle, opts: { includeSamples: bool
     examProfiles: bundle.profiles,
     sets: seedSets,
     cards,
+    materials,
   };
   writeJson(paths.seed, seed);
 
   console.log(
-    `Built ${sets.length} sets, ${cards.length} cards → ${rel(paths.buildDir)}\n` +
+    `Built ${sets.length} sets, ${cards.length} cards, ${materials.length} materials → ${rel(paths.buildDir)}\n` +
       `Seed v${seedVersion}: ${seedSets.length} sets, ${seedSets.reduce((n, s) => n + s.questions.length, 0)} questions → ${rel(paths.seed)}`,
   );
-  return { seedVersion, sets, cards };
+  return { seedVersion, sets, cards, materials };
 }

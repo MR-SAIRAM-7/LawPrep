@@ -5,7 +5,7 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*', '.expo/*', 'src/db/migrations/*', 'content/build/*', 'assets/seed/*'],
+    ignores: ['dist/*', '.expo/*', 'server/*', 'src/db/migrations/*', 'content/build/*', 'assets/seed/*'],
   },
   {
     // Keep the domain layer pure: no React Native, Expo or database imports.

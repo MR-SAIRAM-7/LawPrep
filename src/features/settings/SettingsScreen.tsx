@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { StyleSheet, Switch, TextInput, View } from 'react-native';
 
 import { isSyncConfigured } from '@/config/env';
-import { useQuery } from '@/db/useQuery';
+import { EXAM } from '@/config/exam';
 import { t } from '@/i18n';
 import { addDays, isDayKey, toDayKey } from '@/lib/day';
 import { contentRepo } from '@/repositories/contentRepo';
@@ -43,7 +43,6 @@ export function SettingsScreen() {
   const [examDate, setExamDate] = useState(s.examDate);
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
-  const profiles = useQuery(() => contentRepo.listExamProfiles(), []);
   const today = toDayKey();
   const boardActive = isBoardModeActive(s.boardModeRanges, today);
   const boardEnd = s.boardModeRanges.find((r) => r.start <= today && r.end >= today)?.end;
@@ -75,14 +74,10 @@ export function SettingsScreen() {
 
       <SectionTitle title={t('settings.exam')} />
       <Card>
-        <Text variant="label" tone="muted">
-          {t('settings.examProfile')}
+        <Text variant="bodyStrong">{EXAM.name}</Text>
+        <Text variant="caption" tone="muted">
+          {t('settings.examInfo', { body: EXAM.conductedBy })}
         </Text>
-        <ChipGroup
-          options={profiles.map((p) => ({ value: p.id, label: p.name }))}
-          value={s.examProfileId}
-          onChange={(examProfileId) => s.update({ examProfileId })}
-        />
         <Text variant="label" tone="muted">
           {t('settings.examDate')}
         </Text>
@@ -197,7 +192,7 @@ export function SettingsScreen() {
           LawPrep {Constants.expoConfig?.version ?? ''} · seed v{contentRepo.getMeta('seed_version') ?? '0'}
         </Text>
         <Text variant="caption" tone="muted">
-          Practice tool only. Always confirm exam details on the official LAWCET website.
+          {t('settings.disclaimer', { url: EXAM.officialUrl })}
         </Text>
       </Card>
     </Screen>

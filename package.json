@@ -73,12 +73,16 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/.expo/",
-      "/content/build/"
+      "/content/build/",
+      "/server/"
     ],
     "collectCoverageFrom": [
       "src/domain/**/*.ts",
       "src/lib/**/*.ts",
       "!**/__fixtures__/**"
+    ],
+    "modulePathIgnorePatterns": [
+      "<rootDir>/server/"
     ]
   },
   "engines": {

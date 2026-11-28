@@ -45,9 +45,9 @@ describe('content schema', () => {
 
   it('derives total questions for an exam profile', () => {
     const p = ExamProfileSchema.parse({
-      id: 'AP_LAWCET_5Y',
-      name: 'AP LAWCET (5-year LLB)',
-      state: 'AP',
+      id: 'TG_LAWCET_5Y',
+      name: 'TG LAWCET (5-year LLB)',
+      state: 'TG',
       level: '5Y',
       durationMin: 90,
       optionsPerQuestion: 4,
@@ -89,7 +89,9 @@ describe('content schema', () => {
     });
     expect(q.passage?.id).toBe('P-1');
     expect(q.match?.left).toHaveLength(2);
-    expect(QuestionSchema.safeParse({ ...base, match: { left: [{ en: 'x' }], right: [] } }).success).toBe(false);
+    expect(QuestionSchema.safeParse({ ...base, match: { left: [{ en: 'x' }], right: [] } }).success).toBe(
+      false,
+    );
   });
 
   it('defaults exam profiles to numbered options', () => {

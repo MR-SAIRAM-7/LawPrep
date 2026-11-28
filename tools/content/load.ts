@@ -5,6 +5,7 @@
  * - content/questions/*.csv     (Google Sheet exports, one row per question)
  * - content/passages.yaml       (legal comprehension passages, referenced by passage_id)
  * - content/cards/**\/*.yaml     (one concept card per file)
+ * - content/materials/**\/*.yaml (one study material per file)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +13,7 @@ import path from 'node:path';
 import { parse as parseCsv } from 'csv-parse/sync';
 import YAML from 'yaml';
 
-import { keyFromAnswer } from '../../src/domain/content/schema';
+import { questionFromCsvRow } from '../../src/domain/content/csvRow';
 
 import { paths, rel } from './paths';
 
@@ -63,20 +64,6 @@ export interface RawQuestion {
 const s = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 const opt = (v: unknown) => s(v) || undefined;
 const num = (v: unknown) => (s(v) === '' ? undefined : Number(s(v)));
-type Localized = { en: string; te?: string };
-const text = (en: unknown, te: unknown): Localized | undefined => {
-  if (!s(en)) return undefined;
-  const t = opt(te);
-  return t ? { en: s(en), te: t } : { en: s(en) };
-};
-
-/** "a | b | c" (+ optional Telugu "x | y | z") → localized list items. */
-function list(en: unknown, te: unknown): Localized[] {
-  const enItems = s(en).split('|').map((x) => x.trim()).filter(Boolean);
-  const teItems = s(te).split('|').map((x) => x.trim());
-  return enItems.map((item, i) => (teItems[i] ? { en: item, te: teItems[i] } : { en: item }));
-}
-
 function readCsv(file: string): Record<string, string>[] {
   return parseCsv(fs.readFileSync(file, 'utf8'), {
     columns: true,
@@ -125,41 +112,7 @@ export function loadSets(): Located<RawSet>[] {
 
 export function loadQuestions(): Located<RawQuestion>[] {
   return walk(paths.questionsDir, '.csv').flatMap((file) =>
-    readCsv(file).map((r, i) => {
-      // Option columns can be named opt_1_en … opt_4_en (as in the exam) or opt_a_en … opt_d_en.
-      const options = ['a', 'b', 'c', 'd', 'e']
-        .map((k, i) => ({
-          key: k.toUpperCase(),
-          text: text(r[`opt_${i + 1}_en`] ?? r[`opt_${k}_en`], r[`opt_${i + 1}_te`] ?? r[`opt_${k}_te`]),
-        }))
-        .filter((o): o is { key: string; text: { en: string; te?: string } } => Boolean(o.text));
-      const left = list(r.list1_en, r.list1_te);
-      const right = list(r.list2_en, r.list2_te);
-      return {
-        where: `${rel(file)}:${i + 2}`,
-        value: {
-          id: s(r.id),
-          setId: s(r.set_id),
-          position: Number(s(r.position)),
-          section: s(r.section),
-          topic: s(r.topic),
-          subtopic: opt(r.subtopic),
-          difficulty: opt(r.difficulty),
-          question: text(r.q_en, r.q_te) ?? { en: '' },
-          passageId: opt(r.passage_id),
-          match: left.length || right.length ? { left, right } : undefined,
-          options,
-          // Official keys use 1–4; letters are accepted too.
-          correct: keyFromAnswer(s(r.correct)),
-          explanation: text(r.expl_en, r.expl_te),
-          source: opt(r.source),
-          lawVersionNote: opt(r.law_version_note),
-          reviewStatus: s(r.review_status) || 'draft',
-          author: opt(r.author),
-          reviewer: opt(r.reviewer),
-        },
-      };
-    }),
+    readCsv(file).map((r, i) => ({ where: `${rel(file)}:${i + 2}`, value: questionFromCsvRow(r) })),
   );
 }
 
@@ -171,6 +124,13 @@ export function loadPassages(): Located<unknown>[] {
 
 export function loadCards(): Located<Record<string, unknown>>[] {
   return walk(paths.cardsDir, '.yaml').map((file) => ({
+    where: rel(file),
+    value: YAML.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>,
+  }));
+}
+
+export function loadMaterials(): Located<Record<string, unknown>>[] {
+  return walk(paths.materialsDir, '.yaml').map((file) => ({
     where: rel(file),
     value: YAML.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>,
   }));

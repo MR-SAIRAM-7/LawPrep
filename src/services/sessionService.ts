@@ -1,6 +1,7 @@
 /** Starting attempts: full papers, section tests, practice, revision and the daily challenge. */
 import { eq } from 'drizzle-orm';
 
+import { EXAM } from '@/config/exam';
 import { dailyChallengeConfig, learningConfig } from '@/config/learning';
 import { db } from '@/db/client';
 import { notifyDataChanged } from '@/db/events';
@@ -15,7 +16,6 @@ import { attemptRepo } from '@/repositories/attemptRepo';
 import { contentRepo } from '@/repositories/contentRepo';
 import { metaRepo } from '@/repositories/metaRepo';
 import { revisionRepo } from '@/repositories/revisionRepo';
-import { getSettings } from '@/stores/settings';
 
 import { analyticsService } from './analyticsService';
 
@@ -38,7 +38,7 @@ function createAttempt(opts: CreateOptions): string {
     mode: opts.mode,
     title: opts.title,
     questionIds: opts.questionIds,
-    examProfileId: getSettings().examProfileId,
+    examProfileId: EXAM.profileId,
     startedAt: now,
     deadlineAt: opts.durationMs ? now + opts.durationMs : null,
     durationMs: opts.durationMs ?? null,
@@ -69,7 +69,7 @@ export const sessionService = {
     const questionIds = contentRepo.questionsForSet(setId).map((q) => q.id);
     let durationMs: number | null = null;
     if (mode === 'MOCK') {
-      const profile = contentRepo.examProfile(set.examProfileId ?? getSettings().examProfileId);
+      const profile = contentRepo.examProfile(set.examProfileId ?? EXAM.profileId);
       durationMs = (set.durationMin ?? profile?.durationMin ?? 90) * MINUTE_MS;
     } else if (mode === 'SECTION') {
       durationMs = set.durationMin

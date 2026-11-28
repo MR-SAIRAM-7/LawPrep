@@ -4,8 +4,8 @@
  *   npm run content:validate              check every CSV / YAML source
  *   npm run content:build                 validate, then write content/build and assets/seed/seed.json
  *   npm run content:build -- --no-samples build without demo content
- *   npm run content:upload -- --dry-run   show what would be uploaded to Supabase
- *   npm run content:upload                upload reviewed content (needs env vars)
+ *   npm run content:upload -- --dry-run   show what the backend would change
+ *   npm run content:upload                upload reviewed content to the backend (needs LAWPREP_API_URL + LAWPREP_ADMIN_TOKEN)
  *
  * Add --strict to treat warnings as errors, --verbose to list every warning.
  */
@@ -20,7 +20,8 @@ async function main() {
   const bundle = validateContent();
   const questionCount = bundle.sets.reduce((n, s) => n + s.questions.length, 0);
   console.log(
-    `Checked ${bundle.profiles.length} exam profiles, ${bundle.sets.length} sets, ${questionCount} questions, ${bundle.cards.length} cards`,
+    `Checked ${bundle.profiles.length} exam profiles, ${bundle.sets.length} sets, ${questionCount} questions, ` +
+      `${bundle.cards.length} cards, ${bundle.materials.length} study materials`,
   );
   const { errors, warnings } = printIssues(bundle.issues, flags.includes('--verbose'));
   console.log(`${errors} errors, ${warnings} warnings`);

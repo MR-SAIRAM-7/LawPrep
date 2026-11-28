@@ -21,7 +21,7 @@ export function setUiLanguage(lang: keyof typeof dictionaries) {
   uiLanguage = lang;
 }
 
-/** `t('home.daysLeft', { n: 30 })` → "30 days to LAWCET". */
+/** `t('home.daysLeft', { n: 30 })` → "30 days to TG LAWCET". */
 export function t(key: StringKey, vars?: Record<string, string | number>): string {
   let s: string = dictionaries[uiLanguage][key] ?? en[key];
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
