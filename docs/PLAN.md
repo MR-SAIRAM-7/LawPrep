@@ -1,4 +1,4 @@
-# LawPrep — Product and Engineering Plan (v2)
+# LawPrep — Product and Engineering Plan (v3)
 
 > **What:** an offline-first Android app that coaches one learner through the **5-year LLB TG LAWCET** (Telangana): learn concepts, practise, take realistic mocks, review mistakes, remember through spaced revision, and see honest progress.
 >
@@ -6,7 +6,15 @@
 >
 > **When:** plan v2 written **28 Nov 2026**. The exam is expected around **May 2027** (about 24 weeks away). Feature freeze **21 Feb 2027**.
 >
-> **How:** React Native + Expo (TypeScript), built in the cloud with **EAS Build**, content served from **Supabase**, authored in Google Sheets / YAML and validated by scripts in this repo.
+> **How:** React Native + Expo (TypeScript), built in the cloud with **EAS Build**. Content is served by the **LawPrep backend on Render** (Node + Postgres), which also writes new TG LAWCET practice automatically every day; authored content and previous-year papers are validated by the same shared schema.
+
+> **v3 update (28 Nov 2026).** Three decisions changed the plan:
+>
+> 1. **TG LAWCET only.** The AP profile and the exam picker are gone; every pattern, label and default is TG LAWCET's.
+> 2. **Content arrives automatically.** A backend on Render replaces Supabase. Each morning it writes practice sets, concept cards and study notes, plus a full 120-question model paper on Sundays. It uses Claude, runs QA rules and a blind second-pass answer check, grounds current affairs in news feeds, and publishes with an "AI-written · auto-checked" label. Push notifications announce new content. A person can still review, approve, fix or retire anything on the admin page, or turn auto-publishing off.
+> 3. **Previous-year questions come first.** Uploaded PYQ papers lead the Mocks tab, power PYQ-only practice, set the topic mix the generator follows, and give it real examples of the TG style.
+>
+> Deployment steps: [DEPLOYMENT.md](DEPLOYMENT.md). Sections below that still mention phases describe how the app was built up; the v3 decisions take precedence where they differ.
 
 This document merges the original plan and the _Learning and Gamification Addendum_, moves the stack from native Kotlin to React Native + Expo, and adds a set of improvements (summarised in [section 3](#3-what-changed-from-v1)). Engineering conventions live in [ARCHITECTURE.md](ARCHITECTURE.md); content authoring lives in [CONTENT_GUIDE.md](CONTENT_GUIDE.md).
 
@@ -57,7 +65,7 @@ This document merges the original plan and the _Learning and Gamification Addend
 
 ### Non-goals (version 1)
 
-- No AI-generated questions or explanations at runtime. A person writes or reviews everything.
+- ~~No AI-generated questions~~ (changed in v3): generated content is allowed, but only on the server, behind automatic checks, labelled in the app, and open to human review and correction. Nothing is generated on the phone.
 - No social features, public leaderboards, chat, ads or payments.
 - No iOS release (React Native keeps that door open for later).
 - No public launch.
@@ -111,7 +119,7 @@ This document merges the original plan and the _Learning and Gamification Addend
 - **Exam-day readiness**: instructions, navigation practice, pacing, and an exam-day checklist.
 - **Board-exam mode** so the app does not compete with Inter board exams.
 - **Privacy and safety** for a minor, and keeping keys and copyrighted material out of a public repository.
-- **Operational resilience**: Supabase free-plan pausing, backups, crash visibility.
+- **Operational resilience**: Render plan limits (free instances sleep), database backups, crash visibility.
 
 ---
 
@@ -141,7 +149,7 @@ The target exam is **TG LAWCET (5-year LL.B.)**. The facts below marked _officia
 
 **How the app mirrors this:** options shown as 1–4; a passage card above passage questions; a List I / List II table for matching questions; an "English + Telugu" display mode like the printed paper; no negative marking in scoring; a 90-minute, 120-question mock.
 
-**AP LAWCET** is kept as a second exam profile but has **not** been checked against the AP bulletin.
+LawPrep supports **TG LAWCET only** (v3).
 
 ---
 
@@ -149,14 +157,14 @@ The target exam is **TG LAWCET (5-year LL.B.)**. The facts below marked _officia
 
 Content work runs **in parallel from day one**. Adjust dates once her Inter board exam dates are known (usually Feb–Mar).
 
-| Phase                                    | Dates                | Goal                                                                                                                     |
-| ---------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| **0. Setup**                             | 24 Nov – 30 Nov 2026 | Confirm the state, collect PYQs and keys, set up the repo (done), Supabase project, content sheet                        |
-| **1. MVP — learning value first**        | 1 Dec – 27 Dec       | Offline practice and mocks, results, review, basic analytics, concept cards, starter content                             |
-| **2. Live content + light gamification** | 28 Dec – 24 Jan      | Supabase sync, scheduled sets, notifications, bookmarks, notes, error tags, revision queue, streaks, XP, daily challenge |
-| **3. Insight + deeper learning**         | 25 Jan – 21 Feb      | Mastery map, case files, weekly Final Hearing, planner, backup, polish                                                   |
-| **Feature freeze**                       | **21 Feb 2027**      | After this: bug fixes and content only                                                                                   |
-| **4. Run**                               | 22 Feb – exam        | Content drops, mock-heavy final stretch, exam-day info. Light use during boards                                          |
+| Phase                                    | Dates                | Goal                                                                                                                    |
+| ---------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **0. Setup**                             | 24 Nov – 30 Nov 2026 | Confirm the state, collect PYQs and keys, set up the repo (done), backend on Render, content sheet                      |
+| **1. MVP — learning value first**        | 1 Dec – 27 Dec       | Offline practice and mocks, results, review, basic analytics, concept cards, starter content                            |
+| **2. Live content + light gamification** | 28 Dec – 24 Jan      | Backend sync, scheduled sets, notifications, bookmarks, notes, error tags, revision queue, streaks, XP, daily challenge |
+| **3. Insight + deeper learning**         | 25 Jan – 21 Feb      | Mastery map, case files, weekly Final Hearing, planner, backup, polish                                                  |
+| **Feature freeze**                       | **21 Feb 2027**      | After this: bug fixes and content only                                                                                  |
+| **4. Run**                               | 22 Feb – exam        | Content drops, mock-heavy final stretch, exam-day info. Light use during boards                                         |
 
 ### Content milestones (parallel track)
 
@@ -182,7 +190,7 @@ Content work runs **in parallel from day one**. Adjust dates once her Inter boar
 
 - A set scheduled for a future date appears after that time with no app update.
 - She gets a "new set available" notification.
-- A corrected answer in Supabase updates her review screen without losing history.
+- A corrected answer on the backend updates her review screen without losing history.
 - The same action can never award XP twice (restart, offline, retry).
 - Board-exam mode pauses streak accounting and lowers targets without deleting progress.
 - Gamification can be switched off without hiding any learning content.
@@ -213,7 +221,7 @@ Content work runs **in parallel from day one**. Adjust dates once her Inter boar
 
 ### Phase 2 — should have
 
-- Supabase **sync** with scheduled `release_at`; local "new set" notification
+- Backend **sync** with scheduled `release_at`; "new content" push and local notifications
 - **Bookmarks**, personal **notes**, **error tags** (didn't know, careless, time, guessed)
 - **Revision queue** (Leitner boxes 1 / 3 / 7 / 14 days)
 - **Current affairs** sets filterable by month; **announcements** banner
@@ -229,7 +237,7 @@ Content work runs **in parallel from day one**. Adjust dates once her Inter boar
 - **Weekly Final Hearing** (one full mock) and **beat-your-past-self** weekly comparisons
 - **Study planner**: countdown, daily targets, weekly plan from weak topics
 - **Quick memory games**: maxim matching, case–principle matching, Article flashcards
-- Login-based progress sync (Supabase Auth); dark mode and font-size controls
+- Login-based progress sync; dark mode and font-size controls
 
 ### Later / optional
 
@@ -259,7 +267,7 @@ Bottom tabs: **Home · Learn · Practice · Mocks · Progress**. Settings, Revis
 | **Review**       | Filterable list; per question: her answer vs correct, explanation, source, Learn link, bookmark, error tag, note, "Answer corrected" label                                         |
 | **Progress**     | First-attempt trend, section view, topic list sorted by weakness with "Learn" and "Practise" buttons, time view, error-tag mix, consistency                                        |
 | **Revision**     | Today's due items                                                                                                                                                                  |
-| **Settings**     | Exam profile (AP / TG), exam date, content language, gamification on/off, board-exam mode, reminders, backup, about                                                                |
+| **Settings**     | TG LAWCET exam info, exam date, content language, gamification on/off, board-exam mode, reminders, backup, about                                                                   |
 
 ### Key flows
 
@@ -317,7 +325,7 @@ Attempt ID, question ID, position, selected option, key at answer time, confiden
 
 - **Filters:** wrong, skipped, correct, bookmarked, flagged, section, topic, year, exam
 - **Sort:** test order, time spent, most recent
-- **Per question:** her answer and the correct one side by side, explanation, source (for example "AP LAWCET 2025, shift 1, Q45"), **Learn this concept**, bookmark, error tag picker, note
+- **Per question:** her answer and the correct one side by side, explanation, source (for example "TG LAWCET 2025, shift 1, Q45"), **Learn this concept**, bookmark, error tag picker, note
 - **Actions:** "Retry my wrong questions", "Add to revision"
 - **Corrections:** "Answer corrected" label when the current key differs from the key she saw
 
@@ -352,11 +360,11 @@ Write from primary sources (the Constitution, bare Acts) and standard textbooks,
 - Weak topic → recommended card(s) → targeted practice.
 - Cards and questions link many-to-many.
 - Reading a card **never** marks a topic mastered; mastery needs retrieval on questions.
-- Published cards are cached in SQLite and work offline; corrections sync from Supabase.
+- Published cards are cached in SQLite and work offline; corrections sync from the backend.
 
 ### Intermediate knowledge mapping
 
-Map cards to her actual **board, class, subject, textbook edition and chapter** (start with Civics and Economics). Keep AP (BIEAP) and Telangana (TGBIE) mappings separate unless the textbooks match. A short diagnostic classifies each mapped concept as **already studied**, **needs revision** or **new** — familiarity is checked, not assumed.
+Map cards to her actual **board, class, subject, textbook edition and chapter** (start with Civics and Economics) in the Telangana (TGBIE) textbooks. A short diagnostic classifies each mapped concept as **already studied**, **needs revision** or **new** — familiarity is checked, not assumed.
 
 ---
 
@@ -425,7 +433,7 @@ Gamification reinforces the learning loop and can be switched off in Settings wi
 
 - Daily cap on _practice_ XP (default 500). Completion milestones sit outside the cap.
 - No XP for time spent, opening screens or repeating completed items.
-- **Idempotent ledger:** every award has a unique event key (for example `first:Q123`, `mock:AP-2025-5Y-S1`), so restarts, offline replays and duplicate callbacks cannot double-award.
+- **Idempotent ledger:** every award has a unique event key (for example `first:Q123`, `mock:TG-2025-5Y-S1`), so restarts, offline replays and duplicate callbacks cannot double-award.
 - The ledger records the **rules version**. Totals can be **recomputed** from responses and attempts when rules change; the running total is a cache, never the source of truth.
 
 ### Levels (clearly fictional in-app ranks)
@@ -480,13 +488,13 @@ Google Sheet (questions)      content/cards/*.yaml (concept cards)
                                        │
                                 npm run content:build  ──►  assets/seed/seed.json  (starter pack in the app)
                                        │                    content/build/*.json
-                                npm run content:upload ──►  Supabase (version bump on change; reviewed only)
+                                npm run content:upload ──►  LawPrep backend (version bump on change; reviewed only)
 ```
 
 ### Drip release
 
 - Bundle a **starter pack** (2–3 PYQ papers + first cards) so the app works on day one.
-- Release everything else through Supabase with `release_at`, including PYQ-derived topic sets.
+- Release everything else through the backend with `release_at`, including PYQ papers (admin page) and automatically generated sets.
 - Mid-December to mid-May at one release every 2–3 days ≈ **60–70 drops**.
 
 | Day                | Set type                                 | Size |
@@ -529,22 +537,22 @@ Multiple shifts with different keys · garbled Telugu from PDFs (proofread or re
 
 ### Stack
 
-| Layer           | Choice                                             | Notes                                                                             |
-| --------------- | -------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Framework       | **Expo SDK 58**, React Native, TypeScript (strict) | New Architecture, Hermes                                                          |
-| Navigation      | **expo-router** (file-based, typed routes)         | Thin route files in `app/`                                                        |
-| Local DB        | **expo-sqlite** + **Drizzle ORM**                  | Typed queries, generated SQL migrations                                           |
-| Validation      | **Zod**                                            | Content schemas shared with tooling                                               |
-| State           | **Zustand**                                        | Test session and settings (persisted to `expo-sqlite/kv-store`)                   |
-| Charts          | **react-native-svg** with small custom components  | Light on low-end phones                                                           |
-| Fonts           | Bundled **Noto Sans Telugu**                       | Consistent Telugu rendering across devices                                        |
-| Notifications   | **expo-notifications** (local)                     | No push server needed for one user                                                |
-| Remote          | **Supabase** REST (PostgREST) via `fetch`          | Read-only content with the anon key; `supabase-js` added only for Auth in Phase 3 |
-| Builds          | **EAS Build**                                      | `preview` APK for direct install, `production` AAB                                |
-| OTA updates     | **EAS Update**                                     | After `eas init` (see section 18)                                                 |
-| Tests           | **Jest** (`jest-expo`)                             | Domain logic first                                                                |
-| Lint / format   | ESLint (`eslint-config-expo`) + Prettier           | CI on every push                                                                  |
-| Crash reporting | Optional: Sentry free tier                         | Add when the first real build ships                                               |
+| Layer           | Choice                                              | Notes                                                               |
+| --------------- | --------------------------------------------------- | ------------------------------------------------------------------- |
+| Framework       | **Expo SDK 58**, React Native, TypeScript (strict)  | New Architecture, Hermes                                            |
+| Navigation      | **expo-router** (file-based, typed routes)          | Thin route files in `app/`                                          |
+| Local DB        | **expo-sqlite** + **Drizzle ORM**                   | Typed queries, generated SQL migrations                             |
+| Validation      | **Zod**                                             | Content schemas shared with tooling                                 |
+| State           | **Zustand**                                         | Test session and settings (persisted to `expo-sqlite/kv-store`)     |
+| Charts          | **react-native-svg** with small custom components   | Light on low-end phones                                             |
+| Fonts           | Bundled **Noto Sans Telugu**                        | Consistent Telugu rendering across devices                          |
+| Notifications   | **expo-notifications** (local)                      | No push server needed for one user                                  |
+| Remote          | **LawPrep backend** (`server/`, Render) via `fetch` | Read-only content API; admin API behind a token; content generation |
+| Builds          | **EAS Build**                                       | `preview` APK for direct install, `production` AAB                  |
+| OTA updates     | **EAS Update**                                      | After `eas init` (see section 18)                                   |
+| Tests           | **Jest** (`jest-expo`)                              | Domain logic first                                                  |
+| Lint / format   | ESLint (`eslint-config-expo`) + Prettier            | CI on every push                                                    |
+| Crash reporting | Optional: Sentry free tier                          | Add when the first real build ships                                 |
 
 The app stays **Expo Go compatible** during development: scan a QR code and test on her phone without building an APK.
 
@@ -580,7 +588,7 @@ src/
 assets/seed/             bundled starter pack (generated)
 content/                 authoring sources (CSV, YAML cards) and build output
 tools/                   content scripts (validate, build, upload)
-supabase/migrations/     SQL schema and RLS policies
+server/                  backend: API, admin page, generator, Postgres migrations
 docs/                    this plan, architecture, content guide
 ```
 
@@ -597,7 +605,7 @@ docs/                    this plan, architecture, content guide
 
 ### Principles
 
-- **Permanent question IDs**: `{EXAM}-{YEAR}-{LEVEL}-S{SHIFT}-Q{NNN}` (for example `AP-2025-5Y-S1-Q045`); originals like `CA-2026-12-03-Q05`.
+- **Permanent question IDs**: `{EXAM}-{YEAR}-{LEVEL}-S{SHIFT}-Q{NNN}` (for example `TG-2025-5Y-S1-Q045`); originals like `CA-2026-12-03-Q05`.
 - **Content and history live in separate tables.** Sync replaces content rows and never touches attempts or responses.
 - **Never delete** published questions or cards — retire them so old attempts still resolve.
 - Store the **selected option**; compute correctness from the current key.
@@ -607,7 +615,7 @@ docs/                    this plan, architecture, content guide
 
 | Table                 | Purpose                                                                                                 |
 | --------------------- | ------------------------------------------------------------------------------------------------------- |
-| `exam_profiles`       | Section split, duration, languages per exam (AP / TG)                                                   |
+| `exam_profiles`       | Section split, duration, languages (TG LAWCET)                                                          |
 | `question_sets`       | Set metadata: kind, exam, year, shift, version, status, release time                                    |
 | `questions`           | Bilingual question, options, current key, explanation, source, law-version note, version                |
 | `concept_cards`       | Bilingual card content, references, law version date, review status                                     |
@@ -624,16 +632,16 @@ docs/                    this plan, architecture, content guide
 
 Settings (language, exam profile, exam date, gamification toggle, board-exam ranges, reminder time, sync markers) live in a key-value store.
 
-### Remote (Supabase) tables
+### Remote (backend Postgres) tables
 
-`exam_profiles`, `question_sets` (with `version` and `content_hash`), `questions`, `concept_cards` (the card's question links travel inside its JSON), `announcements`, `content_reports` (insert-only, Phase 2), and in Phase 3 `user_attempts` / `user_responses` with per-user RLS. The schema is in [`supabase/migrations/`](../supabase/migrations).
+`exam_profiles`, `question_sets` (with `version`, `content_hash`, `origin` and generation slot), `questions`, `concept_cards`, `study_materials`, `announcements`, `content_reports`, `devices` (push tokens), `generation_runs` and `news_items`. The schema is in [`server/src/db/schema.ts`](../server/src/db/schema.ts); migrations in `server/drizzle/` run on startup.
 
 ---
 
 ## 17. Sync design
 
 1. **Triggers:** app start, return to foreground (at most every few hours), pull-to-refresh.
-2. **Fetch the visible set list** `(id, version, status)` — small enough to fetch whole. RLS hides drafts and future sets.
+2. **Fetch the visible set list** `(id, version, status)` — small enough to fetch whole (`GET /v1/manifest`). The server hides drafts and future sets.
 3. **Diff** against SQLite: download sets that are new or have a higher `version`.
 4. **Download** each set's questions (paged, 500 rows per request) and **upsert in one transaction**.
 5. Same diff for concept cards and exam profiles; fetch live announcements.
@@ -646,7 +654,7 @@ Settings (language, exam profile, exam date, gamification toggle, board-exam ran
 
 **Retiring:** `status = 'retired'` hides a set from lists but keeps rows for history.
 
-**Supabase free plan:** projects pause after about a week of inactivity (real app requests count as activity — test this before exam season); about 500 MB database and 5 GB egress; **no automatic backups**, so Git and the Google Sheet are the master copies. Pro (about $25/month) never pauses — only if pausing becomes a problem.
+**Render plans:** a free web service sleeps when idle (the GitHub Actions workflow wakes it each morning); paid plans stay awake. Use a paid database plan for real use. Git and the Google Sheet remain the master copies of authored content.
 
 ---
 
@@ -661,7 +669,7 @@ eas init                 # creates the EAS project and writes its projectId into
 eas update:configure     # optional, enables over-the-air updates
 ```
 
-Set the Supabase URL and anon key as **EAS environment variables** (not in Git): `eas env:create --name EXPO_PUBLIC_SUPABASE_URL ...`.
+Set the backend URL as an **EAS environment variable**: `eas env:create --name EXPO_PUBLIC_API_URL ...` (see DEPLOYMENT.md).
 
 ### Profiles (`eas.json`)
 
@@ -678,7 +686,7 @@ EAS gives a download link and QR code for the APK. The free plan has a limited n
 
 ### Updates
 
-- **Content** arrives through Supabase — no rebuild.
+- **Content** arrives through the backend — no rebuild.
 - **JavaScript fixes** ship with `eas update --channel preview` once EAS Update is configured.
 - **Native changes** (new native module, SDK upgrade) need a new build.
 - `versionCode` is managed remotely by EAS; keep a short `CHANGELOG.md`.
@@ -688,12 +696,12 @@ EAS gives a download link and QR code for the APK. The free plan has a limited n
 ## 19. Security and privacy
 
 - **This repository is public.** Never commit keys, the learner's personal data, or copyrighted source PDFs. Consider keeping unpublished PYQ content in a private repo or private sheet and committing only what you are allowed to share.
-- Ship only the Supabase **anon key** in the app. The **service-role key** is used only by `tools/` from an environment variable; it never goes into Git or the APK.
-- **Row Level Security** on every table: content is read-only for released, published rows; `content_reports` is insert-only with length limits; user tables (Phase 3) restrict to `user_id = auth.uid()`.
+- Ship only the public backend URL in the app. The **admin token** and the **Anthropic API key** live only on Render (and GitHub secrets); they never go into Git or the APK.
+- **Public API is read-only** for released, published content; problem reports and push tokens are the only writes, validated, size-limited and rate-limited; the admin API needs the admin token.
 - Collect the minimum personal data: none in Phases 1–2; an email only if login backup is added.
 - She is likely under 18. Before sharing the app with anyone else: add a privacy policy, and review Play Store data-safety and children's policies.
 - No ads, no third-party trackers. Crash reporting, if added, without personal data.
-- Use a password manager and two-factor authentication for GitHub, Expo and Supabase.
+- Use a password manager and two-factor authentication for GitHub, Expo, Render and Anthropic.
 
 ---
 
@@ -737,21 +745,21 @@ Unique IDs · exactly one correct option that exists · non-empty options and En
 
 ## 22. Risks and mitigations
 
-| Risk                         | Impact                      | Mitigation                                                              |
-| ---------------------------- | --------------------------- | ----------------------------------------------------------------------- |
-| Not enough good questions    | App is hollow               | Start content now; drip PYQs; batch weekly; find a reviewer             |
-| Wrong keys or explanations   | She learns something false  | Official keys only; second review; versioned corrections; report button |
-| Scope creep                  | MVP never ships             | Phase gates; freeze on 21 Feb                                           |
-| Building instead of studying | Lost study time             | MVP in 4 weeks; she practises while features arrive                     |
-| PYQ memorisation             | False confidence            | First-exposure analytics; fresh sets; mixed drills                      |
-| Board exams                  | Low usage, little dev time  | Board-exam mode; no risky changes after freeze                          |
-| Supabase pausing             | New sets stop               | Daily use; watch pause emails; upgrade if needed                        |
-| EAS free-tier limits         | Can't build when needed     | Expo Go for testing; build only releases; OTA updates for JS fixes      |
-| Telugu issues                | Unreadable questions        | Bundled font; proofreading; test on multiple phones                     |
-| Pattern or date changes      | Mismatch                    | Exam profiles in data; check official notification                      |
-| Public repo leaks            | Key abuse, copyright issues | Env vars; `.gitignore`; private content repo if needed                  |
-| Notification fatigue         | She mutes the app           | Few, useful notifications; settings                                     |
-| Burnout                      | Hurts prep                  | Realistic targets; board mode; gamification optional                    |
+| Risk                         | Impact                      | Mitigation                                                               |
+| ---------------------------- | --------------------------- | ------------------------------------------------------------------------ |
+| Not enough good questions    | App is hollow               | Start content now; drip PYQs; batch weekly; find a reviewer              |
+| Wrong keys or explanations   | She learns something false  | Official keys only; second review; versioned corrections; report button  |
+| Scope creep                  | MVP never ships             | Phase gates; freeze on 21 Feb                                            |
+| Building instead of studying | Lost study time             | MVP in 4 weeks; she practises while features arrive                      |
+| PYQ memorisation             | False confidence            | First-exposure analytics; fresh sets; mixed drills                       |
+| Board exams                  | Low usage, little dev time  | Board-exam mode; no risky changes after freeze                           |
+| Backend asleep or down       | New sets stop               | Paid plan or the GitHub Actions trigger; the app works offline meanwhile |
+| EAS free-tier limits         | Can't build when needed     | Expo Go for testing; build only releases; OTA updates for JS fixes       |
+| Telugu issues                | Unreadable questions        | Bundled font; proofreading; test on multiple phones                      |
+| Pattern or date changes      | Mismatch                    | Exam profiles in data; check official notification                       |
+| Public repo leaks            | Key abuse, copyright issues | Env vars; `.gitignore`; private content repo if needed                   |
+| Notification fatigue         | She mutes the app           | Few, useful notifications; settings                                      |
+| Burnout                      | Hurts prep                  | Realistic targets; board mode; gamification optional                     |
 
 ---
 
@@ -780,7 +788,7 @@ Unique IDs · exactly one correct option that exists · non-empty options and En
 - [ ] Create the Google Sheet with the columns in [CONTENT_GUIDE.md](CONTENT_GUIDE.md)
 - [ ] Enter and verify **50 questions** and **10 concept cards**; run `npm run content:build`
 - [ ] Run the app on her phone with Expo Go and watch her try them
-- [ ] Create the Supabase project; apply `supabase/migrations/*.sql`; test RLS with the anon key
+- [ ] Deploy the backend on Render (DEPLOYMENT.md); add the Anthropic key; run the first daily plan
 - [ ] `eas init`, set EAS environment variables, build the first `preview` APK
 - [ ] Replace the sample content with reviewed content before she relies on it
 
@@ -805,8 +813,7 @@ All values live in `src/config/` and are meant to be tuned during the pilot.
 
 ## Appendix B: sources
 
-- AP LAWCET (APSCHE): `cets.apsche.ap.gov.in/LAWCET`
 - TG LAWCET (TGCHE): `lawcet.tgche.ac.in`
 - Constitution of India and bare Acts: India Code (`indiacode.nic.in`) and the Legislative Department (`legislative.gov.in`)
 - Expo and EAS documentation: `docs.expo.dev`
-- Supabase documentation: `supabase.com/docs`
+- Render documentation: `render.com/docs` · Anthropic API: `docs.claude.com`

@@ -10,7 +10,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  app:
+    name: App and content
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -32,3 +33,42 @@ jobs:
         run: |
           npm run content:build
           git diff --exit-code -- assets/seed/seed.json || (echo "Run 'npm run content:build' and commit assets/seed/seed.json" && exit 1)
+
+  server:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: lawprep_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: server
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/lawprep_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Tests (real Postgres, offline mock model)
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Migrations are up to date with the schema
+        run: |
+          npx drizzle-kit generate --name ci-check
+          if [ -n "$(git status --porcelain -- drizzle)" ]; then
+            echo "Run 'npm run db:generate' in server/ and commit the migration"; exit 1
+          fi

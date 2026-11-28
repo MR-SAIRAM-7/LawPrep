@@ -23,8 +23,10 @@ export function startScheduler(config: Config, generation: GenerationService, lo
     }
   };
 
-  const daily = new Cron(config.GENERATION_CRON, { timezone: config.GENERATION_TIMEZONE, protect: true }, () =>
-    runDaily('scheduler'),
+  const daily = new Cron(
+    config.GENERATION_CRON,
+    { timezone: config.GENERATION_TIMEZONE, protect: true },
+    () => runDaily('scheduler'),
   );
   const news = new Cron('0 */6 * * *', { timezone: config.GENERATION_TIMEZONE, protect: true }, async () => {
     try {
@@ -39,7 +41,9 @@ export function startScheduler(config: Config, generation: GenerationService, lo
   // plan hasn't produced its content yet, finish it. Already-done tasks are skipped.
   const catchUp = setTimeout(() => void runDaily('startup'), 30_000);
 
-  log.info(`Scheduler: daily plan at "${config.GENERATION_CRON}" (${config.GENERATION_TIMEZONE}); next ${daily.nextRun()?.toISOString()}`);
+  log.info(
+    `Scheduler: daily plan at "${config.GENERATION_CRON}" (${config.GENERATION_TIMEZONE}); next ${daily.nextRun()?.toISOString()}`,
+  );
   return () => {
     clearTimeout(catchUp);
     daily.stop();

@@ -30,7 +30,6 @@ import {
   ConceptCardSchema,
   StudyMaterialSchema,
   TOPIC_LABELS,
-
   type ConceptCard,
   type Question,
   type QuestionSet,
@@ -43,7 +42,14 @@ import type { PublishStatus } from '../db/schema';
 import { seeded } from '../lib/hash';
 import { compactDay, displayDay, type DayKey } from '../lib/time';
 
-import { assembleQuestions, dropTelugu, finalise, shuffleOptions, toLocalized, type Candidate } from './assemble';
+import {
+  assembleQuestions,
+  dropTelugu,
+  finalise,
+  shuffleOptions,
+  toLocalized,
+  type Candidate,
+} from './assemble';
 import { allocate, TG_PAPER, topicWeights } from './blueprint';
 import {
   DocReviewSchema,
@@ -150,7 +156,9 @@ export class ContentGenerator {
     try {
       return parse(res.json);
     } catch (e) {
-      throw new LlmError(`The ${req.purpose} response did not match the expected shape: ${String(e).slice(0, 200)}`);
+      throw new LlmError(
+        `The ${req.purpose} response did not match the expected shape: ${String(e).slice(0, 200)}`,
+      );
     }
   }
 
@@ -234,7 +242,9 @@ export class ContentGenerator {
       const passed = await this.verify(fresh, spec.label);
       rejected += fresh.length - passed.length;
       kept.push(...passed);
-      log.info(`${spec.label}: ${passed.length}/${batch.questions.length} drafted questions passed (attempt ${attempt + 1})`);
+      log.info(
+        `${spec.label}: ${passed.length}/${batch.questions.length} drafted questions passed (attempt ${attempt + 1})`,
+      );
     }
 
     // Keep up to the passage target first (whole passages stay together), then fill.
@@ -276,7 +286,8 @@ export class ContentGenerator {
         if (!r) return log.warn(`${label}: no verdict for "${text}"`);
         const key = String(c.question.options.findIndex((o) => o.key === c.question.correct) + 1);
         const hard = r.issues.filter((x) => !SOFT_ISSUES.includes(x));
-        if (r.answer !== key) return log.warn(`${label}: checker answered ${r.answer}, key is ${key} — dropped "${text}"`);
+        if (r.answer !== key)
+          return log.warn(`${label}: checker answered ${r.answer}, key is ${key} — dropped "${text}"`);
         if (r.confidence === 'low') return log.warn(`${label}: checker unsure — dropped "${text}"`);
         if (hard.length) return log.warn(`${label}: ${hard.join(', ')} — dropped "${text}"`);
         if (r.issues.includes('poor_telugu')) c.question = dropTelugu(c.question);
@@ -321,7 +332,10 @@ export class ContentGenerator {
     const { db, config, log } = this.deps;
     let news: NewsContext[] | undefined;
     if (task.section === 'CURRENT_AFFAIRS') {
-      news = await recentNews(db, { maxAgeDays: config.NEWS_MAX_AGE_DAYS, limit: Math.max(25, task.count * 2) });
+      news = await recentNews(db, {
+        maxAgeDays: config.NEWS_MAX_AGE_DAYS,
+        limit: Math.max(25, task.count * 2),
+      });
       if (news.length < Math.ceil(task.count / 2)) {
         throw new Error(
           `Only ${news.length} recent news items available; current affairs need fresh news (check NEWS_FEEDS)`,
@@ -337,10 +351,15 @@ export class ContentGenerator {
     const set = this.buildSet(id, { title: task.title, kind: task.kind, section: task.section }, kept);
     await db.transaction(async (tx) => {
       await saveSet(tx, set, { origin: 'ai', generationSlot: task.slot, generationRunId: this.deps.runId });
-      if (news) await markNewsUsed(tx, [...new Set(kept.map((c) => c.news?.id).filter((x): x is string => !!x))]);
+      if (news)
+        await markNewsUsed(tx, [...new Set(kept.map((c) => c.news?.id).filter((x): x is string => !!x))]);
     });
     log.info(`Saved ${id} (${set.questions.length} questions, ${this.status})`);
-    return { kind: 'set', saved: [{ id, type: 'set', status: this.status, questions: set.questions.length }], rejected };
+    return {
+      kind: 'set',
+      saved: [{ id, type: 'set', status: this.status, questions: set.questions.length }],
+      rejected,
+    };
   }
 
   /** A full TG LAWCET model paper: 30 + 30 + 60 questions (10 passage-based), 90 minutes. */
@@ -349,7 +368,9 @@ export class ContentGenerator {
     this.pyqCounts ??= await pyqTopicCounts(db);
     const news = await recentNews(db, { maxAgeDays: Math.max(config.NEWS_MAX_AGE_DAYS, 30), limit: 60 });
     if (news.length < 20) {
-      throw new Error(`Model paper needs at least 20 recent news items for Part B; only ${news.length} available`);
+      throw new Error(
+        `Model paper needs at least 20 recent news items for Part B; only ${news.length} available`,
+      );
     }
 
     const parts: { section: SectionId; specs: QuestionSpec[] }[] = [];
@@ -358,7 +379,8 @@ export class ContentGenerator {
       for (const t of exclude) weights.delete(t);
       const allocation = allocate(total, weights);
       const pool: TopicId[] = [];
-      for (const [t, n] of [...allocation].sort((a, b) => b[1] - a[1])) for (let i = 0; i < n; i++) pool.push(t);
+      for (const [t, n] of [...allocation].sort((a, b) => b[1] - a[1]))
+        for (let i = 0; i < n; i++) pool.push(t);
       const batches = Math.ceil(total / 15);
       const specs: QuestionSpec[] = [];
       for (let b = 0; b < batches; b++) {
@@ -380,7 +402,10 @@ export class ContentGenerator {
     };
 
     parts.push({ section: 'GK_MA', specs: batchSpecs('GK_MA', TG_PAPER.sections.GK_MA) });
-    parts.push({ section: 'CURRENT_AFFAIRS', specs: batchSpecs('CURRENT_AFFAIRS', TG_PAPER.sections.CURRENT_AFFAIRS) });
+    parts.push({
+      section: 'CURRENT_AFFAIRS',
+      specs: batchSpecs('CURRENT_AFFAIRS', TG_PAPER.sections.CURRENT_AFFAIRS),
+    });
     const lawSpecs = batchSpecs('LAW_APTITUDE', TG_PAPER.sections.LAW_APTITUDE - TG_PAPER.passageQuestions, [
       'LEGAL_REASONING',
     ]);
@@ -495,13 +520,17 @@ export class ContentGenerator {
           ? {
               ...q,
               ...updates.get(q.id),
-              source: q.source?.includes('explanation by AI') ? q.source : `${q.source ?? 'Previous-year paper'}; explanation by AI`,
+              source: q.source?.includes('explanation by AI')
+                ? q.source
+                : `${q.source ?? 'Previous-year paper'}; explanation by AI`,
             }
           : q,
       ),
     };
     const saved = await saveSet(db, next, { origin: found.meta.origin });
-    log.info(`${setId}: added ${updates.size} explanations (v${saved.version}); ${disputed} disputed keys need a person to check`);
+    log.info(
+      `${setId}: added ${updates.size} explanations (v${saved.version}); ${disputed} disputed keys need a person to check`,
+    );
     return {
       kind: 'explain',
       saved: [{ id: setId, type: 'set', status: set.status, questions: 0 }],
@@ -511,7 +540,11 @@ export class ContentGenerator {
 
   // ───────────────────────────── Cards and notes ─────────────────────────────
 
-  private async review(kind: 'concept card' | 'study note', content: unknown, label: string): Promise<boolean> {
+  private async review(
+    kind: 'concept card' | 'study note',
+    content: unknown,
+    label: string,
+  ): Promise<boolean> {
     const verdict = await this.call(
       {
         purpose: 'review',
@@ -524,7 +557,9 @@ export class ContentGenerator {
       (json) => DocReviewSchema.parse(json),
     );
     if (!verdict.approve) {
-      this.deps.log.warn(`${label}: reviewer rejected (${verdict.issues.join('; ') || verdict.comment || 'no reason'})`);
+      this.deps.log.warn(
+        `${label}: reviewer rejected (${verdict.issues.join('; ') || verdict.comment || 'no reason'})`,
+      );
     }
     return verdict.approve;
   }
@@ -560,8 +595,16 @@ export class ContentGenerator {
       { passages: [], questions: quickChecks.map((q) => ({ ...q, topic, passageRef: null, newsRef: null })) },
       { section, allowedTopics: [topic], telugu: config.GENERATE_TELUGU },
     );
-    const existing = await existingStemHashes(db, candidates.map((c) => c.stem));
-    const checks = (await this.verify(candidates.filter((c) => !existing.has(c.stem)), label)).slice(0, 2);
+    const existing = await existingStemHashes(
+      db,
+      candidates.map((c) => c.stem),
+    );
+    const checks = (
+      await this.verify(
+        candidates.filter((c) => !existing.has(c.stem)),
+        label,
+      )
+    ).slice(0, 2);
 
     const seq = await nextSequence(db, 'cards', `CARD-AI-${compactDay(this.deps.day)}-`);
     const cardId = `CARD-AI-${compactDay(this.deps.day)}-${pad2(seq)}`;
@@ -583,14 +626,20 @@ export class ContentGenerator {
       title: this.text(draft.title),
       explanation: this.text(draft.explanation),
       example: this.text(draft.example),
-      keyReferences: draft.keyReferences.map((r) => ({ label: r.label, ...(r.detail ? { detail: r.detail } : {}) })),
+      keyReferences: draft.keyReferences.map((r) => ({
+        label: r.label,
+        ...(r.detail ? { detail: r.detail } : {}),
+      })),
       remember: this.text(draft.remember),
       trap: this.text(draft.trap),
       questionIds: [...new Set([...quickCheckIds, ...(await questionIdsForTopic(db, topic, 8))])],
       quickCheckIds,
       syllabus: [],
       sources: draft.sources,
-      lawVersionDate: draft.lawVersionDate && /^\d{4}-\d{2}-\d{2}$/.test(draft.lawVersionDate) ? draft.lawVersionDate : undefined,
+      lawVersionDate:
+        draft.lawVersionDate && /^\d{4}-\d{2}-\d{2}$/.test(draft.lawVersionDate)
+          ? draft.lawVersionDate
+          : undefined,
       reviewStatus: 'ai_verified',
       version: 1,
     });
@@ -599,7 +648,12 @@ export class ContentGenerator {
     await db.transaction(async (tx) => {
       if (checkSet) {
         await saveSet(tx, checkSet, { origin: 'ai', generationRunId: this.deps.runId });
-        saved.push({ id: checkSet.id, type: 'set', status: this.status, questions: checkSet.questions.length });
+        saved.push({
+          id: checkSet.id,
+          type: 'set',
+          status: this.status,
+          questions: checkSet.questions.length,
+        });
       }
       await saveCard(tx, card, {
         origin: 'ai',
@@ -646,12 +700,18 @@ export class ContentGenerator {
         bullets: s.bullets.map((b) => this.text(b)).filter(Boolean),
       })),
       keyPoints: draft.keyPoints.map((p) => this.text(p)).filter(Boolean),
-      keyReferences: draft.keyReferences.map((r) => ({ label: r.label, ...(r.detail ? { detail: r.detail } : {}) })),
+      keyReferences: draft.keyReferences.map((r) => ({
+        label: r.label,
+        ...(r.detail ? { detail: r.detail } : {}),
+      })),
       cardIds: await cardIdsForTopic(db, topic, 4),
       questionIds: await questionIdsForTopic(db, topic, 10),
       readMinutes: Math.min(Math.max(draft.readMinutes, 1), 30),
       sources: draft.sources,
-      lawVersionDate: draft.lawVersionDate && /^\d{4}-\d{2}-\d{2}$/.test(draft.lawVersionDate) ? draft.lawVersionDate : undefined,
+      lawVersionDate:
+        draft.lawVersionDate && /^\d{4}-\d{2}-\d{2}$/.test(draft.lawVersionDate)
+          ? draft.lawVersionDate
+          : undefined,
       reviewStatus: 'ai_verified',
       version: 1,
     });
@@ -662,7 +722,10 @@ export class ContentGenerator {
       generationRunId: this.deps.runId,
     });
     log.info(`Saved study note ${material.id} "${material.title.en}"`);
-    return { kind: 'material', saved: [{ id: material.id, type: 'material', status: this.status, questions: 0 }], rejected: 0 };
+    return {
+      kind: 'material',
+      saved: [{ id: material.id, type: 'material', status: this.status, questions: 0 }],
+      rejected: 0,
+    };
   }
 }
-

@@ -28,7 +28,11 @@ export function testConfig(overrides: Record<string, string> = {}): Config {
 
 /** Recreates the schema from the migrations so every test file starts empty. */
 export async function freshDatabase(): Promise<Database> {
-  const database = createDatabase({ DATABASE_URL: TEST_DATABASE_URL, databaseSsl: false, DATABASE_POOL_MAX: 5 });
+  const database = createDatabase({
+    DATABASE_URL: TEST_DATABASE_URL,
+    databaseSsl: false,
+    DATABASE_POOL_MAX: 5,
+  });
   await database.db.execute(sql`drop schema if exists public cascade`);
   await database.db.execute(sql`drop schema if exists drizzle cascade`);
   await database.db.execute(sql`create schema public`);
@@ -56,7 +60,9 @@ export function fakeFetch(feedItems = 30): typeof fetch & { pushes: unknown[] } 
       pushes.push(body);
       return Response.json({
         data: body.map((m) =>
-          m.to.includes('Dead') ? { status: 'error', details: { error: 'DeviceNotRegistered' } } : { status: 'ok', id: 'x' },
+          m.to.includes('Dead')
+            ? { status: 'error', details: { error: 'DeviceNotRegistered' } }
+            : { status: 'ok', id: 'x' },
         ),
       });
     }
@@ -73,7 +79,14 @@ export async function testServer(overrides: Record<string, string> = {}) {
   const fetchImpl = fakeFetch();
   const push = new PushService(database.db, config, fetchImpl);
   const quiet = { info: () => undefined, warn: () => undefined, error: () => undefined };
-  const generation = new GenerationService({ database, config, logger: quiet, llm: mockProvider(), push, fetchImpl });
+  const generation = new GenerationService({
+    database,
+    config,
+    logger: quiet,
+    llm: mockProvider(),
+    push,
+    fetchImpl,
+  });
   const app = await buildApp({ config, database, generation, push, logger: pino({ level: 'silent' }) });
   await app.ready();
   const auth = { authorization: `Bearer ${ADMIN}` };

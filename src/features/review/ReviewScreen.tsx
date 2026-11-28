@@ -14,7 +14,12 @@ import { t, type StringKey } from '@/i18n';
 import { attemptRepo, type SavedResponse } from '@/repositories/attemptRepo';
 import { contentRepo } from '@/repositories/contentRepo';
 import { metaRepo, type QuestionMeta } from '@/repositories/metaRepo';
-import { REPORT_REASON_LABELS, REPORT_REASONS, reportService, type ReportReason } from '@/services/reportService';
+import {
+  REPORT_REASON_LABELS,
+  REPORT_REASONS,
+  reportService,
+  type ReportReason,
+} from '@/services/reportService';
 import { Bilingual, Button, Card, ChipGroup, Icon, Pill, Row, Text, radius, spacing, useTheme } from '@/ui';
 
 import { useContentLanguage, useOptionLabel } from '../shared/display';
@@ -298,7 +303,13 @@ function ReportBox({ questionId }: { questionId: string }) {
   if (!open) {
     return (
       <Row>
-        <Button compact variant="ghost" icon="flag-outline" label={t('review.report')} onPress={() => setOpen(true)} />
+        <Button
+          compact
+          variant="ghost"
+          icon="flag-outline"
+          label={t('review.report')}
+          onPress={() => setOpen(true)}
+        />
       </Row>
     );
   }

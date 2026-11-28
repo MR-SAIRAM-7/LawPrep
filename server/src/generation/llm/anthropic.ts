@@ -17,11 +17,14 @@ const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
 export function anthropicProvider(
   config: Pick<Config, 'ANTHROPIC_API_KEY' | 'ANTHROPIC_MODEL' | 'ANTHROPIC_EFFORT' | 'ANTHROPIC_FALLBACKS'>,
+  /** Test hook: a custom transport and retry count. */
+  opts: { fetch?: typeof fetch; maxRetries?: number } = {},
 ): LlmProvider {
   const client = new Anthropic({
     apiKey: config.ANTHROPIC_API_KEY,
-    maxRetries: 3,
+    maxRetries: opts.maxRetries ?? 3,
     timeout: 20 * 60 * 1000,
+    ...(opts.fetch ? { fetch: opts.fetch } : {}),
   });
 
   return {
@@ -46,21 +49,30 @@ export function anthropicProvider(
           throw new LlmError(`Anthropic rejected the API key (${e.status}). Check ANTHROPIC_API_KEY.`, true);
         }
         if (e instanceof Anthropic.NotFoundError) {
-          throw new LlmError(`Model not found: ${req.model ?? config.ANTHROPIC_MODEL}. Check ANTHROPIC_MODEL.`, true);
+          throw new LlmError(
+            `Model not found: ${req.model ?? config.ANTHROPIC_MODEL}. Check ANTHROPIC_MODEL.`,
+            true,
+          );
         }
         if (e instanceof Anthropic.BadRequestError) {
           // Includes "credit balance too low", which no retry will fix.
-          throw new LlmError(`Anthropic rejected the request: ${e.message}`, /credit|billing/i.test(e.message));
+          throw new LlmError(
+            `Anthropic rejected the request: ${e.message}`,
+            /credit|billing/i.test(e.message),
+          );
         }
         if (e instanceof Anthropic.RateLimitError) {
           throw new LlmError('Anthropic rate limit reached after retries; try again later.');
         }
-        if (e instanceof Anthropic.APIError) throw new LlmError(`Anthropic API error ${e.status}: ${e.message}`);
+        if (e instanceof Anthropic.APIError)
+          throw new LlmError(`Anthropic API error ${e.status}: ${e.message}`);
         throw new LlmError(`Could not reach Anthropic: ${e instanceof Error ? e.message : String(e)}`);
       }
 
       if (message.stop_reason === 'refusal') {
-        throw new LlmError(`The model declined the ${req.purpose} request (${message.stop_details?.category ?? 'no category'})`);
+        throw new LlmError(
+          `The model declined the ${req.purpose} request (${message.stop_details?.category ?? 'no category'})`,
+        );
       }
       if (message.stop_reason === 'max_tokens') {
         throw new LlmError(`The ${req.purpose} response hit max_tokens before finishing`);

@@ -108,7 +108,10 @@ function card(input: { topic: string; telugu: boolean }) {
     trap: null,
     sources: ['LawPrep development mock'],
     lawVersionDate: null,
-    quickChecks: [arithmeticQuestion(input.topic, input.telugu), arithmeticQuestion(input.topic, input.telugu)],
+    quickChecks: [
+      arithmeticQuestion(input.topic, input.telugu),
+      arithmeticQuestion(input.topic, input.telugu),
+    ],
   };
 }
 
@@ -167,7 +170,12 @@ export function mockProvider(): LlmProvider {
         default:
           throw new Error(`Mock provider has no handler for ${req.purpose}`);
       }
-      return { json, model: 'mock', inputTokens: req.prompt.length, outputTokens: JSON.stringify(json).length };
+      return {
+        json,
+        model: 'mock',
+        inputTokens: req.prompt.length,
+        outputTokens: JSON.stringify(json).length,
+      };
     },
   };
 }

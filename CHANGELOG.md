@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.0 — 2026-11-28
+
+TG LAWCET only, with content that arrives automatically.
+
+- **Backend (`server/`)** for Render: Fastify + Postgres API that the app syncs from, an admin page at `/admin`, problem reports, push-token registration, and `render.yaml` for one-click deployment. Replaces Supabase.
+- **Automatic content:** every morning the backend writes TG LAWCET practice sets, concept cards with quick checks, and study notes, plus a full 120-question model paper on Sundays (30 + 30 + 60, 10 passage questions, 90 minutes). Every question passes the shared schema, QA rules, a duplicate check and a blind second-pass answer check. Current affairs are written from news feeds (PIB, The Hindu national and Telangana, Indian Express) and cite their source. Runs are idempotent and logged.
+- **Previous-year papers first:** PYQ CSV import on the admin page (official key), AI-written explanations against the official key, PYQ papers first on Mocks, PYQ-only practice and a Home PYQ drill. The generator follows the PYQ topic mix (a TG blueprint estimate until papers are uploaded) and uses PYQs as style examples.
+- **App:** syncs from the backend (`EXPO_PUBLIC_API_URL`); study notes (new screen and SQLite table); "AI-written · auto-checked" and "Previous-year question" labels; Report a problem (queued offline); "new content" push notifications.
+- **TG only:** the AP profile and exam picker were removed; new `TELANGANA` (Telangana GK) topic.
+- Content tooling: study notes in `content/materials/`; `content:upload` now uploads to the backend.
+- CI: backend tests against Postgres; scheduled GitHub Actions workflow that triggers the daily plan.
+
 ## 0.2.0 — 2026-11-28
 
 Matched the app to the official TG LAWCET-2026 documents.

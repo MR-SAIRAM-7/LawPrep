@@ -14,7 +14,14 @@ import type { Db } from '../db/client';
 import { badRequest } from '../lib/errors';
 
 import { saveSet, type SaveResult } from './repo';
-import { QuestionSchema, questionFromCsvRow, type CsvRow, type Passage, type Question, type QuestionSet } from './shared';
+import {
+  QuestionSchema,
+  questionFromCsvRow,
+  type CsvRow,
+  type Passage,
+  type Question,
+  type QuestionSet,
+} from './shared';
 
 export const PyqImportSchema = z.object({
   csv: z.string().min(1).max(3_000_000),
@@ -82,7 +89,8 @@ export async function importPyq(db: Db, input: PyqImport): Promise<PyqImportResu
     if (positions.has(position)) errors.push(`Row ${line}: position ${position} is used twice`);
     positions.add(position);
     const passage = raw.passageId ? passages.get(raw.passageId) : undefined;
-    if (raw.passageId && !passage) errors.push(`Row ${line}: passage ${raw.passageId} has no passage_en text`);
+    if (raw.passageId && !passage)
+      errors.push(`Row ${line}: passage ${raw.passageId} has no passage_en text`);
     const { passageId: _p, author: _a, reviewer: _r, ...fields } = raw;
     const parsed = QuestionSchema.safeParse({
       ...fields,

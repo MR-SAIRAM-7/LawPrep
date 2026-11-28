@@ -78,7 +78,9 @@ export class GenerationService {
   /** Starts a run and returns once it is recorded; the work continues in the background. */
   async start(req: RunRequest, trigger: string): Promise<{ runId: string }> {
     const prepared = await this.prepare(req, trigger);
-    void this.execute(prepared).catch((e) => this.deps.logger.error(`Generation crashed: ${errorMessage(e)}`));
+    void this.execute(prepared).catch((e) =>
+      this.deps.logger.error(`Generation crashed: ${errorMessage(e)}`),
+    );
     return { runId: prepared.runId };
   }
 
@@ -88,7 +90,9 @@ export class GenerationService {
   }
 
   async refreshNews() {
-    return refreshNews(this.deps.database.db, this.deps.config.NEWS_FEEDS, { fetchImpl: this.deps.fetchImpl });
+    return refreshNews(this.deps.database.db, this.deps.config.NEWS_FEEDS, {
+      fetchImpl: this.deps.fetchImpl,
+    });
   }
 
   private async prepare(req: RunRequest, trigger: string): Promise<Prepared> {
@@ -96,18 +100,27 @@ export class GenerationService {
     const lock = await database.pool.connect();
     let locked = false;
     try {
-      const { rows } = await lock.query<{ ok: boolean }>('select pg_try_advisory_lock($1) as ok', [LOCKS.generate]);
+      const { rows } = await lock.query<{ ok: boolean }>('select pg_try_advisory_lock($1) as ok', [
+        LOCKS.generate,
+      ]);
       locked = rows[0]?.ok === true;
       if (!locked) throw conflict('A generation run is already in progress. Try again when it finishes.');
 
       await failStaleRuns(database.db, 0);
       const day = req.plan === 'daily' && req.day ? req.day : dayKey(new Date(), config.GENERATION_TIMEZONE);
-      const [coverage, pyqCounts] = await Promise.all([topicCoverage(database.db), pyqTopicCounts(database.db)]);
+      const [coverage, pyqCounts] = await Promise.all([
+        topicCoverage(database.db),
+        pyqTopicCounts(database.db),
+      ]);
       const runKey = randomUUID().slice(0, 8);
       const plan =
         req.plan === 'daily'
           ? dailyPlan({ day, config, coverage, pyqCounts })
-          : customPlan(runKey, day, req.tasks, { coverage, pyqCounts, questionsPerSet: config.QUESTIONS_PER_SET });
+          : customPlan(runKey, day, req.tasks, {
+              coverage,
+              pyqCounts,
+              questionsPerSet: config.QUESTIONS_PER_SET,
+            });
       const runId = await createRun(database.db, { planKey: plan.key, trigger, plan });
       this.current = { runId, startedAt: new Date() };
       return { runId, plan, lock };
@@ -126,7 +139,9 @@ export class GenerationService {
     let error: string | null = null;
 
     try {
-      log.info(`${plan.label}: ${plan.tasks.length} tasks (${plan.tasks.map((t) => t.type).join(', ') || 'none'})`);
+      log.info(
+        `${plan.label}: ${plan.tasks.length} tasks (${plan.tasks.map((t) => t.type).join(', ') || 'none'})`,
+      );
       const pending = [];
       for (const task of plan.tasks) {
         if (await slotExists(database.db, task.slot)) stats.skipped += 1;
@@ -161,7 +176,9 @@ export class GenerationService {
       let failures = 0;
       for (const [i, task] of pending.entries()) {
         try {
-          log.info(`Task ${i + 1}/${pending.length}: ${task.type}${'title' in task ? ` — ${task.title}` : ''}`);
+          log.info(
+            `Task ${i + 1}/${pending.length}: ${task.type}${'title' in task ? ` — ${task.title}` : ''}`,
+          );
           const outcome = await generator.run(task);
           stats.rejected += outcome.rejected;
           // Explanations update an existing paper; they are not new content to announce.

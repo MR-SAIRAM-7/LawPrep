@@ -1,0 +1,77 @@
+# Render Blueprint for the LawPrep backend (TG LAWCET).
+# Deploy: Render dashboard → New → Blueprint → pick this repository. Render creates the
+# database and the web service, generates ADMIN_TOKEN, and asks you for ANTHROPIC_API_KEY.
+# Full guide: docs/DEPLOYMENT.md
+#
+# Plans: `starter` keeps the API awake so the in-process scheduler runs every morning.
+# To try it for free, set the web service plan to `free` (it sleeps when idle; the
+# "Generate daily content" GitHub Actions workflow wakes it and runs the daily plan).
+# Avoid the free database plan for real use: Render deletes free databases after a time limit.
+
+databases:
+  - name: lawprep-db
+    databaseName: lawprep
+    user: lawprep
+    plan: basic-256mb
+    region: singapore
+    postgresMajorVersion: '16'
+
+services:
+  - type: web
+    name: lawprep-api
+    runtime: node
+    plan: starter
+    region: singapore
+    # The server bundles the app's shared content schema (src/domain/content), so it builds
+    # from the repository root rather than a root directory.
+    buildCommand: cd server && npm ci && npm run build
+    startCommand: cd server && npm start
+    healthCheckPath: /health/ready
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - server/**
+        - src/domain/content/**
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lawprep-db
+          property: connectionString
+      - key: ADMIN_TOKEN
+        generateValue: true
+      # Anthropic API key for content generation (console.anthropic.com). Without it the API
+      # works and serves existing content, but nothing new is generated.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        value: claude-opus-5-5
+      - key: ANTHROPIC_EFFORT
+        value: high
+      - key: CONTENT_AUTO_PUBLISH
+        value: 'true'
+      - key: GENERATE_TELUGU
+        value: 'true'
+      - key: SETS_PER_DAY
+        value: '2'
+      - key: QUESTIONS_PER_SET
+        value: '15'
+      - key: CARDS_PER_DAY
+        value: '2'
+      - key: MATERIALS_PER_DAY
+        value: '1'
+      - key: WEEKLY_MOCK_DAY
+        value: SUN
+      - key: ENABLE_INTERNAL_SCHEDULER
+        value: 'true'
+      - key: GENERATION_CRON
+        value: '10 5 * * *'
+      - key: GENERATION_TIMEZONE
+        value: Asia/Kolkata
+      # Only needed if "Enhanced push security" is on in your Expo project.
+      - key: EXPO_ACCESS_TOKEN
+        sync: false

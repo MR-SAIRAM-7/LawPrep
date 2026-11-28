@@ -6,7 +6,12 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     // The shared schema in ../src imports zod; always use the server's copy.
-    alias: [{ find: /^zod$/, replacement: path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'node_modules/zod') }],
+    alias: [
+      {
+        find: /^zod$/,
+        replacement: path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'node_modules/zod'),
+      },
+    ],
   },
   test: {
     environment: 'node',

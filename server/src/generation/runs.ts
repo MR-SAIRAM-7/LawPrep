@@ -21,7 +21,10 @@ export const emptyStats = (): RunStats => ({
   drafts: [],
 });
 
-export async function createRun(db: Db, input: { planKey: string; trigger: string; plan: unknown }): Promise<string> {
+export async function createRun(
+  db: Db,
+  input: { planKey: string; trigger: string; plan: unknown },
+): Promise<string> {
   const [row] = await db
     .insert(generationRuns)
     .values({ planKey: input.planKey, trigger: input.trigger, plan: input.plan, status: 'running' })
@@ -44,8 +47,17 @@ export async function finishRun(
 export async function failStaleRuns(db: Db, olderThanMs = 2 * 60 * 60 * 1000) {
   await db
     .update(generationRuns)
-    .set({ status: 'failed', error: 'Interrupted (the server restarted during the run)', finishedAt: new Date() })
-    .where(and(eq(generationRuns.status, 'running'), lt(generationRuns.startedAt, new Date(Date.now() - olderThanMs))));
+    .set({
+      status: 'failed',
+      error: 'Interrupted (the server restarted during the run)',
+      finishedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(generationRuns.status, 'running'),
+        lt(generationRuns.startedAt, new Date(Date.now() - olderThanMs)),
+      ),
+    );
 }
 
 export async function listRuns(db: Db, limit = 30) {
@@ -79,7 +91,11 @@ export class RunLogger implements GenLogger {
   constructor(
     private readonly db: Db,
     private readonly runId: string,
-    private readonly sink: { info: (m: string) => void; warn: (m: string) => void; error: (m: string) => void },
+    private readonly sink: {
+      info: (m: string) => void;
+      warn: (m: string) => void;
+      error: (m: string) => void;
+    },
   ) {}
 
   private add(level: RunLogEntry['level'], message: string) {

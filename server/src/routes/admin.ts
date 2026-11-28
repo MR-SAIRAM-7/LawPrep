@@ -69,10 +69,7 @@ const CustomTaskSchema = z.discriminatedUnion('type', [
 const GenerateBody = z.discriminatedUnion('plan', [
   z.object({
     plan: z.literal('daily'),
-    day: z
-      .string()
-      .refine(isDayKey, 'Use YYYY-MM-DD')
-      .optional(),
+    day: z.string().refine(isDayKey, 'Use YYYY-MM-DD').optional(),
   }),
   z.object({ plan: z.literal('custom'), tasks: z.array(CustomTaskSchema).min(1).max(20) }),
 ]);
@@ -82,7 +79,11 @@ const QuestionPatch = z
     correct: OptionKeySchema.optional(),
     question: LocalizedTextSchema.optional(),
     explanation: LocalizedTextSchema.optional(),
-    options: z.array(z.object({ key: OptionKeySchema, text: LocalizedTextSchema })).min(2).max(5).optional(),
+    options: z
+      .array(z.object({ key: OptionKeySchema, text: LocalizedTextSchema }))
+      .min(2)
+      .max(5)
+      .optional(),
     lawVersionNote: z.string().max(500).nullable().optional(),
     markReviewed: z.boolean().optional(),
   })
@@ -123,7 +124,12 @@ export async function adminRoutes(
   app.get('/overview', async () => {
     const [setCounts, questionCounts, reports, deviceCount, news, runs] = await Promise.all([
       db
-        .select({ kind: questionSets.kind, status: questionSets.status, origin: questionSets.origin, n: count() })
+        .select({
+          kind: questionSets.kind,
+          status: questionSets.status,
+          origin: questionSets.origin,
+          n: count(),
+        })
         .from(questionSets)
         .groupBy(questionSets.kind, questionSets.status, questionSets.origin),
       db
@@ -139,7 +145,10 @@ export async function adminRoutes(
     ]);
     const docs = async (kind: DocKind) => {
       const t = docTable(kind);
-      return db.select({ status: t.status, origin: t.origin, n: count() }).from(t).groupBy(t.status, t.origin);
+      return db
+        .select({ status: t.status, origin: t.origin, n: count() })
+        .from(t)
+        .groupBy(t.status, t.origin);
     };
     return {
       exam: 'TG LAWCET (5-year LL.B.)',
@@ -149,7 +158,9 @@ export async function adminRoutes(
         verifierModel: config.llmProvider === 'anthropic' ? config.verifierModel : null,
         autoPublish: config.CONTENT_AUTO_PUBLISH,
         telugu: config.GENERATE_TELUGU,
-        schedule: config.ENABLE_INTERNAL_SCHEDULER ? `${config.GENERATION_CRON} (${config.GENERATION_TIMEZONE})` : 'external only',
+        schedule: config.ENABLE_INTERNAL_SCHEDULER
+          ? `${config.GENERATION_CRON} (${config.GENERATION_TIMEZONE})`
+          : 'external only',
         perDay: {
           sets: config.SETS_PER_DAY,
           questionsPerSet: config.QUESTIONS_PER_SET,
@@ -200,7 +211,9 @@ export async function adminRoutes(
   });
 
   app.get('/runs', async (req) => {
-    const { limit } = z.object({ limit: z.coerce.number().int().min(1).max(100).default(30) }).parse(req.query);
+    const { limit } = z
+      .object({ limit: z.coerce.number().int().min(1).max(100).default(30) })
+      .parse(req.query);
     return { runs: await listRuns(db, limit) };
   });
 
@@ -228,7 +241,12 @@ export async function adminRoutes(
 
   app.post<{ Params: { id: string } }>('/sets/:id/status', async (req) => {
     const { status } = z.object({ status: Status }).parse(req.body);
-    const res = await setSetStatus(db, req.params.id, status, status === 'published' ? new Date() : undefined);
+    const res = await setSetStatus(
+      db,
+      req.params.id,
+      status,
+      status === 'published' ? new Date() : undefined,
+    );
     if (!res) throw notFound('Set');
     return res;
   });
@@ -243,7 +261,10 @@ export async function adminRoutes(
       {
         ...set,
         status: 'published',
-        questions: set.questions.map((q) => ({ ...q, reviewStatus: q.reviewStatus === 'ai_verified' ? 'reviewed' : q.reviewStatus })),
+        questions: set.questions.map((q) => ({
+          ...q,
+          reviewStatus: q.reviewStatus === 'ai_verified' ? 'reviewed' : q.reviewStatus,
+        })),
       },
       { origin: meta.origin },
     );
@@ -252,7 +273,10 @@ export async function adminRoutes(
   /** Fix a question (e.g. a wrong key). The set's version is bumped, so phones update. */
   app.patch<{ Params: { id: string } }>('/questions/:id', async (req) => {
     const patch = QuestionPatch.parse(req.body);
-    const [row] = await db.select({ setId: questions.setId }).from(questions).where(eq(questions.id, req.params.id));
+    const [row] = await db
+      .select({ setId: questions.setId })
+      .from(questions)
+      .where(eq(questions.id, req.params.id));
     if (!row) throw notFound('Question');
     const found = await getSet(db, row.setId);
     if (!found) throw notFound('Set');
@@ -268,7 +292,9 @@ export async function adminRoutes(
               ...(patch.question ? { question: patch.question } : {}),
               ...(patch.explanation ? { explanation: patch.explanation } : {}),
               ...(patch.options ? { options: patch.options } : {}),
-              ...(patch.lawVersionNote !== undefined ? { lawVersionNote: patch.lawVersionNote ?? undefined } : {}),
+              ...(patch.lawVersionNote !== undefined
+                ? { lawVersionNote: patch.lawVersionNote ?? undefined }
+                : {}),
               ...(patch.markReviewed ? { reviewStatus: 'reviewed' as const } : {}),
             },
       ),
@@ -307,7 +333,9 @@ export async function adminRoutes(
 
   // ── Reports ──
   app.get('/reports', async (req) => {
-    const { status } = z.object({ status: z.enum(['open', 'resolved', 'dismissed']).default('open') }).parse(req.query);
+    const { status } = z
+      .object({ status: z.enum(['open', 'resolved', 'dismissed']).default('open') })
+      .parse(req.query);
     const rows = await db
       .select({
         id: contentReports.id,
@@ -364,7 +392,10 @@ export async function adminRoutes(
   app.delete<{ Params: { id: string } }>('/announcements/:id', async (req) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) throw notFound('Announcement');
-    const res = await db.delete(announcements).where(eq(announcements.id, id)).returning({ id: announcements.id });
+    const res = await db
+      .delete(announcements)
+      .where(eq(announcements.id, id))
+      .returning({ id: announcements.id });
     if (!res[0]) throw notFound('Announcement');
     return { ok: true };
   });
@@ -382,7 +413,11 @@ export async function adminRoutes(
 
   // ── Push ──
   app.post('/push/test', async () =>
-    push.broadcast({ title: 'LawPrep test notification', body: 'Push notifications are working.', data: { type: 'test' } }),
+    push.broadcast({
+      title: 'LawPrep test notification',
+      body: 'Push notifications are working.',
+      data: { type: 'test' },
+    }),
   );
 
   app.get('/devices', async () => ({

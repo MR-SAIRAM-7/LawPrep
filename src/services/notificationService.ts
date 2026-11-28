@@ -66,12 +66,16 @@ export const notificationService = {
 
   /** Registers this install for "new content" push notifications. */
   async enablePush(): Promise<{ ok: true; token: string } | { ok: false; reason: string }> {
-    if (!isSyncConfigured()) return { ok: false, reason: 'Content updates are not set up (EXPO_PUBLIC_API_URL).' };
+    if (!isSyncConfigured())
+      return { ok: false, reason: 'Content updates are not set up (EXPO_PUBLIC_API_URL).' };
     const projectId =
       (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId ??
       Constants.easConfig?.projectId;
     if (!projectId) {
-      return { ok: false, reason: 'This build has no EAS project id. Run `eas init` and build the app with EAS.' };
+      return {
+        ok: false,
+        reason: 'This build has no EAS project id. Run `eas init` and build the app with EAS.',
+      };
     }
     if (!(await notificationService.requestPermission())) {
       return { ok: false, reason: 'Notifications are turned off for LawPrep in Android settings.' };

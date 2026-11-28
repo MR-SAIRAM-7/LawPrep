@@ -7,12 +7,7 @@ import type { FastifyInstance } from 'fastify';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 
-import {
-  manifest,
-  visibleCardsByIds,
-  visibleMaterialsByIds,
-  visibleSetsByIds,
-} from '../content/repo';
+import { manifest, visibleCardsByIds, visibleMaterialsByIds, visibleSetsByIds } from '../content/repo';
 import type { Db } from '../db/client';
 import { contentReports, devices, REPORT_REASONS } from '../db/schema';
 import { notFound } from '../lib/errors';
@@ -88,23 +83,28 @@ export async function publicRoutes(app: FastifyInstance, opts: { db: Db; version
     },
   );
 
-  app.post(
-    '/v1/devices',
-    { config: { rateLimit: { max: 20, timeWindow: '1 hour' } } },
-    async (req) => {
-      const body = DeviceBody.parse(req.body);
-      const row = { token: body.token, platform: body.platform, appVersion: body.appVersion ?? null, enabled: 1, lastSeenAt: new Date() };
-      await db.insert(devices).values(row).onConflictDoUpdate({ target: devices.token, set: row });
-      return { ok: true };
-    },
-  );
+  app.post('/v1/devices', { config: { rateLimit: { max: 20, timeWindow: '1 hour' } } }, async (req) => {
+    const body = DeviceBody.parse(req.body);
+    const row = {
+      token: body.token,
+      platform: body.platform,
+      appVersion: body.appVersion ?? null,
+      enabled: 1,
+      lastSeenAt: new Date(),
+    };
+    await db.insert(devices).values(row).onConflictDoUpdate({ target: devices.token, set: row });
+    return { ok: true };
+  });
 
   app.post(
     '/v1/devices/unregister',
     { config: { rateLimit: { max: 20, timeWindow: '1 hour' } } },
     async (req) => {
       const { token } = DeviceBody.pick({ token: true }).parse(req.body);
-      await db.update(devices).set({ enabled: 0 }).where(sql`${devices.token} = ${token}`);
+      await db
+        .update(devices)
+        .set({ enabled: 0 })
+        .where(sql`${devices.token} = ${token}`);
       return { ok: true };
     },
   );

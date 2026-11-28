@@ -80,7 +80,9 @@ export async function buildApp(deps: AppDeps) {
     return reply.code(500).send({ error: 'internal', message: 'Something went wrong on the server' });
   });
 
-  app.setNotFoundHandler((req, reply) => reply.code(404).send({ error: 'not_found', message: `No route ${req.method} ${req.url}` }));
+  app.setNotFoundHandler((req, reply) =>
+    reply.code(404).send({ error: 'not_found', message: `No route ${req.method} ${req.url}` }),
+  );
 
   app.get('/', async () => ({
     service: 'LawPrep API',
@@ -90,13 +92,18 @@ export async function buildApp(deps: AppDeps) {
   }));
 
   // Admin page (static; it talks to /admin/api with the token the admin enters).
-  app.get('/admin', async (_req, reply) => reply.type('text/html; charset=utf-8').header('Cache-Control', 'no-store').send(ADMIN_HTML));
-  app.get('/admin/app.js', async (_req, reply) => reply.type('application/javascript; charset=utf-8').send(ADMIN_JS));
+  app.get('/admin', async (_req, reply) =>
+    reply.type('text/html; charset=utf-8').header('Cache-Control', 'no-store').send(ADMIN_HTML),
+  );
+  app.get('/admin/app.js', async (_req, reply) =>
+    reply.type('application/javascript; charset=utf-8').send(ADMIN_JS),
+  );
   app.get('/admin/app.css', async (_req, reply) => reply.type('text/css; charset=utf-8').send(ADMIN_CSS));
 
   await app.register(publicRoutes, { db: database.db, version: SERVER_VERSION });
   await app.register(
-    async (scope) => adminRoutes(scope, { db: database.db, config, generation: deps.generation, push: deps.push }),
+    async (scope) =>
+      adminRoutes(scope, { db: database.db, config, generation: deps.generation, push: deps.push }),
     { prefix: '/admin/api' },
   );
 

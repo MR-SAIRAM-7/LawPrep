@@ -57,7 +57,8 @@ async function request<T>(path: string, init: { method?: 'GET' | 'POST'; body?: 
     });
     if (!res.ok) {
       // Render's free plan wakes a sleeping server on the first request; 502/503 means "try again shortly".
-      const hint = res.status === 502 || res.status === 503 ? ' (the server is starting; try again in a minute)' : '';
+      const hint =
+        res.status === 502 || res.status === 503 ? ' (the server is starting; try again in a minute)' : '';
       throw new RemoteError(`${init.method ?? 'GET'} ${path} failed (${res.status})${hint}`, res.status);
     }
     return (await res.json()) as T;

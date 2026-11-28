@@ -82,7 +82,11 @@ async function run(): Promise<SyncResult> {
     ]);
 
     const sets = parseEach<QuestionSet>(rawSets, (v) => QuestionSetSchema.safeParse(v).data ?? null, invalid);
-    const cards = parseEach<ConceptCard>(rawCards, (v) => ConceptCardSchema.safeParse(v).data ?? null, invalid);
+    const cards = parseEach<ConceptCard>(
+      rawCards,
+      (v) => ConceptCardSchema.safeParse(v).data ?? null,
+      invalid,
+    );
     const materials = parseEach<StudyMaterial>(
       rawMaterials,
       (v) => StudyMaterialSchema.safeParse(v).data ?? null,

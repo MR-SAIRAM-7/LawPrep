@@ -23,13 +23,16 @@ const json = <T = Record<string, any>>(res: { body: string }) => JSON.parse(res.
 
 describe('health and security', () => {
   it('reports health and database readiness', async () => {
-    expect(json((await ctx.app.inject('/health'))).ok).toBe(true);
-    expect(json((await ctx.app.inject('/health/ready'))).database).toBe('up');
+    expect(json(await ctx.app.inject('/health')).ok).toBe(true);
+    expect(json(await ctx.app.inject('/health/ready')).database).toBe('up');
   });
 
   it('protects the admin API with the token', async () => {
     expect((await ctx.app.inject('/admin/api/overview')).statusCode).toBe(401);
-    const wrong = await ctx.app.inject({ url: '/admin/api/overview', headers: { authorization: 'Bearer nope' } });
+    const wrong = await ctx.app.inject({
+      url: '/admin/api/overview',
+      headers: { authorization: 'Bearer nope' },
+    });
     expect(wrong.statusCode).toBe(401);
     const ok = await ctx.app.inject({ url: '/admin/api/overview', headers: ctx.auth });
     expect(ok.statusCode).toBe(200);
@@ -85,7 +88,11 @@ describe('automatic generation', () => {
     expect([by('GK_MA'), by('CURRENT_AFFAIRS'), by('LAW_APTITUDE')]).toEqual([30, 30, 60]);
     expect(paper.questions.filter((q) => q.passage).length).toBe(10);
     expect(paper.questions.every((q) => q.reviewStatus === 'ai_verified')).toBe(true);
-    expect(paper.questions.filter((q) => q.section === 'CURRENT_AFFAIRS').every((q) => q.source?.includes('news.test'))).toBe(true);
+    expect(
+      paper.questions
+        .filter((q) => q.section === 'CURRENT_AFFAIRS')
+        .every((q) => q.source?.includes('news.test')),
+    ).toBe(true);
   });
 
   it('records the run with a readable log', async () => {
@@ -97,14 +104,19 @@ describe('automatic generation', () => {
   });
 
   it('rejects a second run while one holds the lock', async () => {
-    const first = ctx.generation.start({ plan: 'custom', tasks: [{ type: 'set', section: 'GK_MA', count: 5 }] }, 'test');
+    const first = ctx.generation.start(
+      { plan: 'custom', tasks: [{ type: 'set', section: 'GK_MA', count: 5 }] },
+      'test',
+    );
     const { runId: id } = await first;
     await expect(
       ctx.generation.start({ plan: 'custom', tasks: [{ type: 'set', section: 'GK_MA', count: 5 }] }, 'test'),
     ).rejects.toThrow(/already in progress/);
     // Wait for the first to finish so later tests start clean.
     for (let i = 0; i < 50; i++) {
-      const r = json<{ run: { status: string } }>(await ctx.app.inject({ url: `/admin/api/runs/${id}`, headers: ctx.auth }));
+      const r = json<{ run: { status: string } }>(
+        await ctx.app.inject({ url: `/admin/api/runs/${id}`, headers: ctx.auth }),
+      );
       if (r.run.status !== 'running') break;
       await new Promise((r2) => setTimeout(r2, 100));
     }
@@ -122,7 +134,9 @@ describe('automatic generation', () => {
     let status = 'running';
     for (let i = 0; i < 50 && status === 'running'; i++) {
       await new Promise((r) => setTimeout(r, 100));
-      status = json<{ run: { status: string } }>(await ctx.app.inject({ url: `/admin/api/runs/${id}`, headers: ctx.auth })).run.status;
+      status = json<{ run: { status: string } }>(
+        await ctx.app.inject({ url: `/admin/api/runs/${id}`, headers: ctx.auth }),
+      ).run.status;
     }
     expect(status).toBe('succeeded');
   });
@@ -130,24 +144,40 @@ describe('automatic generation', () => {
 
 describe('public sync API', () => {
   it('lists released content and serves it in the app schema', async () => {
-    const m = json<{ sets: { id: string; version: number }[]; cards: { id: string }[]; materials: { id: string }[] }>(
-      await ctx.app.inject('/v1/manifest'),
-    );
+    const m = json<{
+      sets: { id: string; version: number }[];
+      cards: { id: string }[];
+      materials: { id: string }[];
+    }>(await ctx.app.inject('/v1/manifest'));
     expect(m.sets.length).toBeGreaterThan(0);
-    expect((m as unknown as { examProfiles: { id: string }[] }).examProfiles.map((p) => p.id)).toEqual(['TG_LAWCET_5Y']);
+    expect((m as unknown as { examProfiles: { id: string }[] }).examProfiles.map((p) => p.id)).toEqual([
+      'TG_LAWCET_5Y',
+    ]);
     const sets = json<{ sets: unknown[] }>(
-      await ctx.app.inject({ method: 'POST', url: '/v1/sets/batch', payload: { ids: m.sets.map((s) => s.id) } }),
+      await ctx.app.inject({
+        method: 'POST',
+        url: '/v1/sets/batch',
+        payload: { ids: m.sets.map((s) => s.id) },
+      }),
     ).sets;
     for (const s of sets) QuestionSetSchema.parse(s);
     const cards = json<{ cards: unknown[] }>(
-      await ctx.app.inject({ method: 'POST', url: '/v1/cards/batch', payload: { ids: m.cards.map((c) => c.id) } }),
+      await ctx.app.inject({
+        method: 'POST',
+        url: '/v1/cards/batch',
+        payload: { ids: m.cards.map((c) => c.id) },
+      }),
     ).cards;
     for (const c of cards) {
       const card = ConceptCardSchema.parse(c);
       expect(card.quickCheckIds.length).toBeGreaterThan(0);
     }
     const materials = json<{ materials: unknown[] }>(
-      await ctx.app.inject({ method: 'POST', url: '/v1/materials/batch', payload: { ids: m.materials.map((x) => x.id) } }),
+      await ctx.app.inject({
+        method: 'POST',
+        url: '/v1/materials/batch',
+        payload: { ids: m.materials.map((x) => x.id) },
+      }),
     ).materials;
     expect(materials.length).toBe(m.materials.length);
     for (const x of materials) StudyMaterialSchema.parse(x);
@@ -177,7 +207,12 @@ describe('public sync API', () => {
         },
       ],
     };
-    const res = await ctx.app.inject({ method: 'POST', url: '/admin/api/content/import', headers: ctx.auth, payload: { sets: [set] } });
+    const res = await ctx.app.inject({
+      method: 'POST',
+      url: '/admin/api/content/import',
+      headers: ctx.auth,
+      payload: { sets: [set] },
+    });
     expect(json(res).sets[0].action).toBe('create');
     const m = json<{ sets: { id: string }[] }>(await ctx.app.inject('/v1/manifest'));
     expect(m.sets.some((s) => s.id === 'TG-2099-5Y-S1')).toBe(false);
@@ -188,10 +223,19 @@ describe('public sync API', () => {
     const report = await ctx.app.inject({
       method: 'POST',
       url: '/v1/reports',
-      payload: { questionId: 'AI-X-Q001', reason: 'wrong_answer', note: 'Key looks wrong', appVersion: '1.0.0' },
+      payload: {
+        questionId: 'AI-X-Q001',
+        reason: 'wrong_answer',
+        note: 'Key looks wrong',
+        appVersion: '1.0.0',
+      },
     });
     expect(report.statusCode).toBe(201);
-    const bad = await ctx.app.inject({ method: 'POST', url: '/v1/reports', payload: { questionId: 'x', reason: 'spam' } });
+    const bad = await ctx.app.inject({
+      method: 'POST',
+      url: '/v1/reports',
+      payload: { questionId: 'x', reason: 'spam' },
+    });
     expect(bad.statusCode).toBe(400);
     const dev = await ctx.app.inject({
       method: 'POST',
@@ -200,17 +244,26 @@ describe('public sync API', () => {
     });
     expect(dev.statusCode).toBe(200);
     expect(
-      (await ctx.app.inject({ method: 'POST', url: '/v1/devices', payload: { token: 'not-a-token', platform: 'android' } }))
-        .statusCode,
+      (
+        await ctx.app.inject({
+          method: 'POST',
+          url: '/v1/devices',
+          payload: { token: 'not-a-token', platform: 'android' },
+        })
+      ).statusCode,
     ).toBe(400);
-    const reports = json<{ reports: { reason: string }[] }>(await ctx.app.inject({ url: '/admin/api/reports', headers: ctx.auth }));
+    const reports = json<{ reports: { reason: string }[] }>(
+      await ctx.app.inject({ url: '/admin/api/reports', headers: ctx.auth }),
+    );
     expect(reports.reports[0].reason).toBe('wrong_answer');
   });
 });
 
 describe('push notifications', () => {
   it('sends to registered devices and switches off dead tokens', async () => {
-    await ctx.database.db.insert(devices).values({ token: 'ExponentPushToken[DeadDeadDeadDead]', platform: 'android' });
+    await ctx.database.db
+      .insert(devices)
+      .values({ token: 'ExponentPushToken[DeadDeadDeadDead]', platform: 'android' });
     const res = json<{ sent: number; disabled: number }>(
       await ctx.app.inject({ method: 'POST', url: '/admin/api/push/test', headers: ctx.auth }),
     );
@@ -251,7 +304,11 @@ describe('previous-year papers', () => {
       method: 'POST',
       url: '/admin/api/pyq/import',
       headers: ctx.auth,
-      payload: { csv: [header, 'LAW_APTITUDE,ASTROLOGY,"Q?",a,b,c,d,9,,,'].join('\n'), year: 2025, officialKey: true },
+      payload: {
+        csv: [header, 'LAW_APTITUDE,ASTROLOGY,"Q?",a,b,c,d,9,,,'].join('\n'),
+        year: 2025,
+        officialKey: true,
+      },
     });
     expect(res.statusCode).toBe(422);
     expect(json(res).errors.length).toBeGreaterThan(0);
@@ -273,10 +330,15 @@ describe('previous-year papers', () => {
     });
     expect(json(res).saved.action).toBe('create');
 
-    const explain = await ctx.generation.run({ plan: 'custom', tasks: [{ type: 'explain', setId: 'TG-2025-5Y-S1' }] }, 'test');
+    const explain = await ctx.generation.run(
+      { plan: 'custom', tasks: [{ type: 'explain', setId: 'TG-2025-5Y-S1' }] },
+      'test',
+    );
     expect(explain.status).toBe('succeeded');
     const set = QuestionSetSchema.parse(
-      json<{ sets: unknown[] }>(await ctx.app.inject({ method: 'POST', url: '/v1/sets/batch', payload: { ids: ['TG-2025-5Y-S1'] } })).sets[0],
+      json<{ sets: unknown[] }>(
+        await ctx.app.inject({ method: 'POST', url: '/v1/sets/batch', payload: { ids: ['TG-2025-5Y-S1'] } }),
+      ).sets[0],
     );
     expect(set.kind).toBe('pyq_paper');
     expect(set.exam).toBe('TG_LAWCET');
@@ -285,7 +347,9 @@ describe('previous-year papers', () => {
     expect(set.questions.every((q) => q.reviewStatus === 'reviewed')).toBe(true);
     expect(set.questions.find((q) => q.topic === 'LEGAL_REASONING')?.passage?.id).toBe('TG-2025-5Y-S1-P1');
 
-    const coverage = json<{ section: string; pyqQuestions: number }[]>(await ctx.app.inject({ url: '/admin/api/coverage', headers: ctx.auth }));
+    const coverage = json<{ section: string; pyqQuestions: number }[]>(
+      await ctx.app.inject({ url: '/admin/api/coverage', headers: ctx.auth }),
+    );
     expect(coverage.find((c) => c.section === 'LAW_APTITUDE')!.pyqQuestions).toBe(3);
   });
 });
@@ -293,11 +357,18 @@ describe('previous-year papers', () => {
 describe('corrections', () => {
   it('fixing an answer key bumps the set version so phones re-download it', async () => {
     const before = QuestionSetSchema.parse(
-      json<{ sets: unknown[] }>(await ctx.app.inject({ method: 'POST', url: '/v1/sets/batch', payload: { ids: ['TG-2025-5Y-S1'] } })).sets[0],
+      json<{ sets: unknown[] }>(
+        await ctx.app.inject({ method: 'POST', url: '/v1/sets/batch', payload: { ids: ['TG-2025-5Y-S1'] } }),
+      ).sets[0],
     );
     const q = before.questions[0];
     const newKey = q.correct === 'A' ? 'B' : 'A';
-    const res = await ctx.app.inject({ method: 'PATCH', url: `/admin/api/questions/${q.id}`, headers: ctx.auth, payload: { correct: newKey } });
+    const res = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/admin/api/questions/${q.id}`,
+      headers: ctx.auth,
+      payload: { correct: newKey },
+    });
     expect(json(res).action).toBe('update');
     const m = json<{ sets: { id: string; version: number }[] }>(await ctx.app.inject('/v1/manifest'));
     expect(m.sets.find((s) => s.id === before.id)!.version).toBe(before.version + 1);

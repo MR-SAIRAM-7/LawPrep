@@ -297,7 +297,13 @@ export async function listDocs(
     filter.origin ? eq(table.origin, filter.origin) : undefined,
   );
   const [rows, total] = await Promise.all([
-    db.select().from(table).where(where).orderBy(desc(table.createdAt)).limit(filter.limit).offset(filter.offset),
+    db
+      .select()
+      .from(table)
+      .where(where)
+      .orderBy(desc(table.createdAt))
+      .limit(filter.limit)
+      .offset(filter.offset),
     db.select({ n: count() }).from(table).where(where),
   ]);
   return {
@@ -574,7 +580,12 @@ export async function recentStems(db: Executor, topics: readonly string[], limit
   return rows.map((r) => r.q.en);
 }
 
-export async function recentTitles(db: Executor, kind: DocKind, topic: string, limit = 30): Promise<string[]> {
+export async function recentTitles(
+  db: Executor,
+  kind: DocKind,
+  topic: string,
+  limit = 30,
+): Promise<string[]> {
   const table = docTable(kind);
   const rows = await db
     .select({ data: table.data })
@@ -639,9 +650,21 @@ export async function nextSequence(db: Executor, table: 'sets' | 'cards' | 'mate
 
 export async function slotExists(db: Executor, slot: string): Promise<boolean> {
   const [a, b, c] = await Promise.all([
-    db.select({ id: questionSets.id }).from(questionSets).where(eq(questionSets.generationSlot, slot)).limit(1),
-    db.select({ id: conceptCards.id }).from(conceptCards).where(eq(conceptCards.generationSlot, slot)).limit(1),
-    db.select({ id: studyMaterials.id }).from(studyMaterials).where(eq(studyMaterials.generationSlot, slot)).limit(1),
+    db
+      .select({ id: questionSets.id })
+      .from(questionSets)
+      .where(eq(questionSets.generationSlot, slot))
+      .limit(1),
+    db
+      .select({ id: conceptCards.id })
+      .from(conceptCards)
+      .where(eq(conceptCards.generationSlot, slot))
+      .limit(1),
+    db
+      .select({ id: studyMaterials.id })
+      .from(studyMaterials)
+      .where(eq(studyMaterials.generationSlot, slot))
+      .limit(1),
   ]);
   return a.length + b.length + c.length > 0;
 }
@@ -688,7 +711,13 @@ export async function pyqExamples(db: Executor, topics: readonly string[], limit
     })
     .from(questions)
     .innerJoin(questionSets, eq(questionSets.id, questions.setId))
-    .where(and(eq(questionSets.kind, 'pyq_paper'), inArray(questions.topic, [...topics]), isNull(questions.passage)))
+    .where(
+      and(
+        eq(questionSets.kind, 'pyq_paper'),
+        inArray(questions.topic, [...topics]),
+        isNull(questions.passage),
+      ),
+    )
     .orderBy(sql`random()`)
     .limit(limit);
   return rows.map((r) => {

@@ -33,6 +33,9 @@ export const TG_PROFILE = ExamProfileSchema.parse({
 });
 
 export async function ensureExamProfile(db: Db) {
-  const [existing] = await db.select({ id: examProfiles.id }).from(examProfiles).where(eq(examProfiles.id, TG_PROFILE.id));
+  const [existing] = await db
+    .select({ id: examProfiles.id })
+    .from(examProfiles)
+    .where(eq(examProfiles.id, TG_PROFILE.id));
   if (!existing) await saveExamProfile(db, TG_PROFILE);
 }

@@ -71,8 +71,7 @@ ${LAW_NOTES}
 Approve only if every legal and factual statement is correct, the cited Articles, sections and cases are real and correctly described, nothing important is misleading, and the Telugu (where present) says the same as the English. List each problem you find in issues. Minor style points are not reasons to reject.`;
 }
 
-const topicList = (topics: readonly TopicId[]) =>
-  topics.map((t) => ({ tag: t, name: TOPIC_LABELS[t] }));
+const topicList = (topics: readonly TopicId[]) => topics.map((t) => ({ tag: t, name: TOPIC_LABELS[t] }));
 
 /** A real previous-year question, shown to the writer as a model of style and level. */
 export interface StyleExample {

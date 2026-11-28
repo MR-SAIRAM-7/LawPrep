@@ -19,7 +19,9 @@ export interface Database {
   close: () => Promise<void>;
 }
 
-export function createDatabase(config: Pick<Config, 'DATABASE_URL' | 'databaseSsl' | 'DATABASE_POOL_MAX'>): Database {
+export function createDatabase(
+  config: Pick<Config, 'DATABASE_URL' | 'databaseSsl' | 'DATABASE_POOL_MAX'>,
+): Database {
   const pool = new Pool({
     connectionString: config.DATABASE_URL,
     max: config.DATABASE_POOL_MAX,
@@ -36,7 +38,10 @@ export function createDatabase(config: Pick<Config, 'DATABASE_URL' | 'databaseSs
 
 /** server/drizzle, found from both dist/ (production bundle) and src/db/ (tests). */
 export function migrationsDir(): string {
-  const candidates = [path.resolve(__dirname, '..', 'drizzle'), path.resolve(__dirname, '..', '..', 'drizzle')];
+  const candidates = [
+    path.resolve(__dirname, '..', 'drizzle'),
+    path.resolve(__dirname, '..', '..', 'drizzle'),
+  ];
   const found = candidates.find((dir) => fs.existsSync(path.join(dir, 'meta', '_journal.json')));
   if (!found) throw new Error(`Migrations folder not found (looked in ${candidates.join(', ')})`);
   return found;

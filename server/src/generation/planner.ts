@@ -13,7 +13,14 @@
  */
 import type { Config } from '../config';
 import type { TopicCoverage } from '../content/repo';
-import { SECTION_LABELS, TOPIC_LABELS, TOPICS_BY_SECTION, type SectionId, type SetKind, type TopicId } from '../content/shared';
+import {
+  SECTION_LABELS,
+  TOPIC_LABELS,
+  TOPICS_BY_SECTION,
+  type SectionId,
+  type SetKind,
+  type TopicId,
+} from '../content/shared';
 import { seeded } from '../lib/hash';
 import { dayNumber, displayDay, weekdayOfKey, type DayKey } from '../lib/time';
 
@@ -44,7 +51,12 @@ export interface Plan {
   tasks: Task[];
 }
 
-export const SET_ROTATION: readonly SectionId[] = ['LAW_APTITUDE', 'GK_MA', 'LAW_APTITUDE', 'CURRENT_AFFAIRS'];
+export const SET_ROTATION: readonly SectionId[] = [
+  'LAW_APTITUDE',
+  'GK_MA',
+  'LAW_APTITUDE',
+  'CURRENT_AFFAIRS',
+];
 
 /** Topics that suit cards and notes (static knowledge, not news). */
 const DOC_SECTIONS: readonly SectionId[] = ['LAW_APTITUDE', 'GK_MA'];
@@ -74,11 +86,17 @@ export function rankTopics(
   exclude: ReadonlySet<TopicId> = new Set(),
 ): TopicId[] {
   const { weights } = topicWeights(section, pyqCounts);
-  const topics = (TOPICS_BY_SECTION[section] as readonly TopicId[]).filter((t) => weights.has(t) && !exclude.has(t));
+  const topics = (TOPICS_BY_SECTION[section] as readonly TopicId[]).filter(
+    (t) => weights.has(t) && !exclude.has(t),
+  );
   const total = topics.reduce((n, t) => n + (coverage.get(t)?.[measure] ?? 0), 0);
   const rand = seeded(seed);
   return topics
-    .map((t) => ({ t, deficit: weights.get(t)! * (total + 1) - (coverage.get(t)?.[measure] ?? 0), tie: rand() }))
+    .map((t) => ({
+      t,
+      deficit: weights.get(t)! * (total + 1) - (coverage.get(t)?.[measure] ?? 0),
+      tie: rand(),
+    }))
     .sort((a, b) => b.deficit - a.deficit || a.tie - b.tie)
     .map((x) => x.t);
 }

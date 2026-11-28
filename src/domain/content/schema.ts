@@ -1,7 +1,7 @@
 /**
  * The single source of truth for content shape.
  *
- * Used by: the bundled seed importer, the Supabase sync parser, and the content
+ * Used by: the bundled seed importer, the app's sync parser, the backend (server/) and the content
  * tooling in `tools/` (validate, build, upload). If content passes these schemas,
  * the app can display it.
  */

@@ -68,7 +68,11 @@ function parseAll<T>(schema: z.ZodType<T>, values: unknown[], skipped: ImportIte
   return out;
 }
 
-export async function importBundle(db: Db, body: ImportBody, opts: { dryRun: boolean }): Promise<ImportResult> {
+export async function importBundle(
+  db: Db,
+  body: ImportBody,
+  opts: { dryRun: boolean },
+): Promise<ImportResult> {
   const result: ImportResult = { dryRun: opts.dryRun, profiles: [], sets: [], cards: [], materials: [] };
 
   const profiles = parseAll<ExamProfile>(ExamProfileSchema, body.profiles, result.profiles);

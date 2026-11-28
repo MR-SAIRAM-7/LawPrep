@@ -39,7 +39,8 @@ function readQueue(): PendingReport[] {
   }
 }
 
-const writeQueue = (items: PendingReport[]) => Storage.setItemSync(KEY, JSON.stringify(items.slice(-MAX_QUEUE)));
+const writeQueue = (items: PendingReport[]) =>
+  Storage.setItemSync(KEY, JSON.stringify(items.slice(-MAX_QUEUE)));
 
 export const reportService = {
   /** Sends a report now, or queues it. Resolves to `sent` or `queued`. */

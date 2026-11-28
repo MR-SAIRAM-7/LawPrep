@@ -1,0 +1,74 @@
+# Triggers the backend's daily TG LAWCET content plan and waits for it to finish.
+#
+# Useful on Render's free plan (the service sleeps, so its own morning schedule may not fire)
+# and as a safety net on paid plans: the plan is idempotent, so running it more than once a
+# day never duplicates content.
+#
+# Setup: repository Settings → Secrets and variables → Actions → New repository secret:
+#   LAWPREP_API_URL      e.g. https://lawprep-api.onrender.com
+#   LAWPREP_ADMIN_TOKEN  the ADMIN_TOKEN from the Render service's Environment tab
+name: Generate daily content
+
+on:
+  schedule:
+    - cron: '45 23 * * *' # 05:15 India time
+  workflow_dispatch:
+
+concurrency:
+  group: generate-content
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Run today's plan
+        env:
+          API_URL: ${{ secrets.LAWPREP_API_URL }}
+          ADMIN_TOKEN: ${{ secrets.LAWPREP_ADMIN_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${API_URL:-}" ] || [ -z "${ADMIN_TOKEN:-}" ]; then
+            echo "::notice::Set the LAWPREP_API_URL and LAWPREP_ADMIN_TOKEN secrets to enable this workflow."
+            exit 0
+          fi
+          API_URL="${API_URL%/}"
+
+          # Wake the service (a sleeping free instance takes up to a minute to start).
+          for i in $(seq 1 12); do
+            if curl -fsS --max-time 30 "$API_URL/health/ready" > /dev/null; then break; fi
+            echo "Waiting for the API to wake up ($i)…"; sleep 15
+          done
+
+          RES=$(curl -sS --max-time 60 -X POST "$API_URL/admin/api/generate" \
+            -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+            -d '{"plan":"daily"}' -w '\n%{http_code}')
+          CODE=$(echo "$RES" | tail -n1)
+          BODY=$(echo "$RES" | sed '$d')
+          if [ "$CODE" = "409" ]; then echo "A run is already in progress on the server."; exit 0; fi
+          if [ "$CODE" != "202" ]; then echo "::error::Could not start the run ($CODE): $BODY"; exit 1; fi
+          RUN_ID=$(echo "$BODY" | jq -r .runId)
+          echo "Run $RUN_ID started"
+
+          STATUS=running
+          for i in $(seq 1 90); do
+            sleep 30
+            RUN=$(curl -fsS --max-time 30 "$API_URL/admin/api/runs/$RUN_ID" -H "Authorization: Bearer $ADMIN_TOKEN" || echo '{}')
+            STATUS=$(echo "$RUN" | jq -r '.run.status // "running"')
+            echo "Status: $STATUS"
+            if [ "$STATUS" != "running" ]; then break; fi
+          done
+
+          echo "$RUN" | jq -r '.run.log[]? | "\(.level)\t\(.message)"' || true
+          echo "$RUN" | jq '.run.stats' || true
+          {
+            echo "### Daily content: $STATUS"
+            echo '```'
+            echo "$RUN" | jq '.run.stats' || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$STATUS" = "failed" ]; then
+            echo "::error::$(echo "$RUN" | jq -r '.run.error')"
+            exit 1
+          fi

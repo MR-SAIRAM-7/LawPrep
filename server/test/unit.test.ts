@@ -33,14 +33,25 @@ const draft = (over: Partial<DraftQuestion> = {}): DraftQuestion => ({
   ...over,
 });
 
-const ctx = { section: 'LAW_APTITUDE' as const, allowedTopics: ['CONSTITUTION', 'LEGAL_REASONING'] as TopicId[], telugu: false };
+const ctx = {
+  section: 'LAW_APTITUDE' as const,
+  allowedTopics: ['CONSTITUTION', 'LEGAL_REASONING'] as TopicId[],
+  telugu: false,
+};
 
 describe('config', () => {
   it('requires a strong admin token in production', () => {
-    expect(() => loadConfig({ NODE_ENV: 'production', DATABASE_URL: 'postgres://x/y', ADMIN_TOKEN: 'short' })).toThrow(/ADMIN_TOKEN/);
+    expect(() =>
+      loadConfig({ NODE_ENV: 'production', DATABASE_URL: 'postgres://x/y', ADMIN_TOKEN: 'short' }),
+    ).toThrow(/ADMIN_TOKEN/);
   });
   it('refuses the mock model in production unless allowed', () => {
-    const base = { NODE_ENV: 'production', DATABASE_URL: 'postgres://x/y', ADMIN_TOKEN: 'x'.repeat(32), LLM_PROVIDER: 'mock' };
+    const base = {
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgres://x/y',
+      ADMIN_TOKEN: 'x'.repeat(32),
+      LLM_PROVIDER: 'mock',
+    };
     expect(() => loadConfig(base)).toThrow(/mock/);
     expect(loadConfig({ ...base, ALLOW_MOCK_LLM: 'true' }).llmProvider).toBe('mock');
   });
@@ -51,7 +62,9 @@ describe('config', () => {
     expect(c.ANTHROPIC_MODEL).toBe('claude-opus-5-5');
   });
   it('turns on TLS for external Render database URLs', () => {
-    expect(loadConfig({ DATABASE_URL: 'postgres://u:p@dpg-abc-a.oregon-postgres.render.com/db' }).databaseSsl).toBe(true);
+    expect(
+      loadConfig({ DATABASE_URL: 'postgres://u:p@dpg-abc-a.oregon-postgres.render.com/db' }).databaseSsl,
+    ).toBe(true);
     expect(loadConfig({ DATABASE_URL: 'postgres://u:p@dpg-abc-a/db' }).databaseSsl).toBe(false);
   });
 });
@@ -59,13 +72,19 @@ describe('config', () => {
 describe('TG LAWCET blueprint', () => {
   it('estimates match the official part sizes', () => {
     for (const [section, total] of Object.entries(TG_PAPER.sections)) {
-      const sum = Object.values(ESTIMATED_TOPIC_MIX[section as keyof typeof TG_PAPER.sections]).reduce((a, b) => a + (b ?? 0), 0);
+      const sum = Object.values(ESTIMATED_TOPIC_MIX[section as keyof typeof TG_PAPER.sections]).reduce(
+        (a, b) => a + (b ?? 0),
+        0,
+      );
       expect(sum).toBe(total);
     }
   });
   it('switches to previous-year weights once enough PYQs are tagged', () => {
     expect(topicWeights('LAW_APTITUDE', new Map()).source).toBe('estimate');
-    const pyq = new Map([['CONSTITUTION', 80], ['TORTS', 20]]);
+    const pyq = new Map([
+      ['CONSTITUTION', 80],
+      ['TORTS', 20],
+    ]);
     const w = topicWeights('LAW_APTITUDE', pyq);
     expect(w.source).toBe('pyq');
     expect(w.weights.get('CONSTITUTION')!).toBeGreaterThan(w.weights.get('TORTS')!);
@@ -78,10 +97,18 @@ describe('TG LAWCET blueprint', () => {
 });
 
 describe('planner', () => {
-  const config = { SETS_PER_DAY: 4, QUESTIONS_PER_SET: 15, CARDS_PER_DAY: 2, MATERIALS_PER_DAY: 1, WEEKLY_MOCK_DAY: 'SUN' as const };
+  const config = {
+    SETS_PER_DAY: 4,
+    QUESTIONS_PER_SET: 15,
+    CARDS_PER_DAY: 2,
+    MATERIALS_PER_DAY: 1,
+    WEEKLY_MOCK_DAY: 'SUN' as const,
+  };
   it('rotates Law, GK, Law, Current affairs and adds the Sunday model paper', () => {
     const plan = dailyPlan({ day: '2026-11-29', config, coverage: new Map(), pyqCounts: new Map() });
-    const sections = plan.tasks.filter((t) => t.type === 'set').map((t) => (t.type === 'set' ? t.section : ''));
+    const sections = plan.tasks
+      .filter((t) => t.type === 'set')
+      .map((t) => (t.type === 'set' ? t.section : ''));
     expect(sections.filter((s) => s === 'LAW_APTITUDE')).toHaveLength(2);
     expect(sections).toContain('GK_MA');
     expect(sections).toContain('CURRENT_AFFAIRS');
@@ -120,10 +147,26 @@ describe('assembling drafts', () => {
     expect(candidates[0].question.reviewStatus).toBe('ai_verified');
   });
   it('rejects duplicate options, wrong topics and broken matching lists', () => {
-    const dupe = draft({ options: [{ en: 'A', te: null }, { en: 'a', te: null }, { en: 'B', te: null }, { en: 'C', te: null }] });
+    const dupe = draft({
+      options: [
+        { en: 'A', te: null },
+        { en: 'a', te: null },
+        { en: 'B', te: null },
+        { en: 'C', te: null },
+      ],
+    });
     const topic = draft({ topic: 'HISTORY' });
-    const lists = draft({ listI: [{ en: 'x', te: null }, { en: 'y', te: null }], listII: null });
-    const { candidates, rejected } = assembleQuestions({ passages: [], questions: [dupe, topic, lists] }, ctx);
+    const lists = draft({
+      listI: [
+        { en: 'x', te: null },
+        { en: 'y', te: null },
+      ],
+      listII: null,
+    });
+    const { candidates, rejected } = assembleQuestions(
+      { passages: [], questions: [dupe, topic, lists] },
+      ctx,
+    );
     expect(candidates).toHaveLength(0);
     expect(rejected.map((r) => r.reason)).toEqual([
       'two options are the same',
@@ -132,10 +175,23 @@ describe('assembling drafts', () => {
     ]);
   });
   it('requires a known news item for current affairs', () => {
-    const news = new Map([['n1', { id: 'n1', title: 'T', summary: null, source: 'PIB', publishedAt: null, url: 'https://x' }]]);
-    const caCtx = { section: 'CURRENT_AFFAIRS' as const, allowedTopics: ['SCHEMES'] as TopicId[], telugu: false, news };
-    const ok = assembleQuestions({ passages: [], questions: [draft({ topic: 'SCHEMES', newsRef: 'n1' })] }, caCtx);
-    const bad = assembleQuestions({ passages: [], questions: [draft({ topic: 'SCHEMES', newsRef: 'nope' })] }, caCtx);
+    const news = new Map([
+      ['n1', { id: 'n1', title: 'T', summary: null, source: 'PIB', publishedAt: null, url: 'https://x' }],
+    ]);
+    const caCtx = {
+      section: 'CURRENT_AFFAIRS' as const,
+      allowedTopics: ['SCHEMES'] as TopicId[],
+      telugu: false,
+      news,
+    };
+    const ok = assembleQuestions(
+      { passages: [], questions: [draft({ topic: 'SCHEMES', newsRef: 'n1' })] },
+      caCtx,
+    );
+    const bad = assembleQuestions(
+      { passages: [], questions: [draft({ topic: 'SCHEMES', newsRef: 'nope' })] },
+      caCtx,
+    );
     expect(ok.candidates[0].question.source).toContain('PIB');
     expect(bad.candidates).toHaveLength(0);
   });
@@ -147,8 +203,23 @@ describe('assembling drafts', () => {
     expect(candidates[0].question.question.te).toBeUndefined();
   });
   it('shuffles options but keeps the right answer, and never shuffles positional options', () => {
-    const { candidates } = assembleQuestions({ passages: [], questions: [draft(), draft({ options: [
-      { en: 'Only 1', te: null }, { en: 'Only 2', te: null }, { en: 'Both 1 and 2', te: null }, { en: 'Neither 1 nor 2', te: null }] })] }, ctx);
+    const { candidates } = assembleQuestions(
+      {
+        passages: [],
+        questions: [
+          draft(),
+          draft({
+            options: [
+              { en: 'Only 1', te: null },
+              { en: 'Only 2', te: null },
+              { en: 'Both 1 and 2', te: null },
+              { en: 'Neither 1 nor 2', te: null },
+            ],
+          }),
+        ],
+      },
+      ctx,
+    );
     const rand = seeded('x');
     for (let i = 0; i < 20; i++) {
       const q = shuffleOptions(candidates[0], rand);
@@ -160,10 +231,19 @@ describe('assembling drafts', () => {
   it('gives final ids and set-scoped passage ids', () => {
     const passageText = 'P'.repeat(300);
     const { candidates } = assembleQuestions(
-      { passages: [{ ref: 'P1', title: null, text: { en: passageText, te: null } }], questions: [draft({ topic: 'LEGAL_REASONING', passageRef: 'P1' }), draft({ question: { en: 'Second?', te: null } })] },
+      {
+        passages: [{ ref: 'P1', title: null, text: { en: passageText, te: null } }],
+        questions: [
+          draft({ topic: 'LEGAL_REASONING', passageRef: 'P1' }),
+          draft({ question: { en: 'Second?', te: null } }),
+        ],
+      },
       ctx,
     );
-    const qs = finalise('AI-LAW-261128-01', candidates.map((c) => c.question));
+    const qs = finalise(
+      'AI-LAW-261128-01',
+      candidates.map((c) => c.question),
+    );
     expect(qs.map((q) => q.id)).toEqual(['AI-LAW-261128-01-Q001', 'AI-LAW-261128-01-Q002']);
     expect(qs[0].passage?.id).toBe('AI-LAW-261128-01-P1');
   });
@@ -186,6 +266,8 @@ describe('news feeds', () => {
   });
   it('parses Atom entries', () => {
     const xml = `<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>A</title><link href="https://a.test/1" rel="alternate"/><updated>2026-11-01T00:00:00Z</updated><summary>S</summary></entry></feed>`;
-    expect(parseFeed(xml)).toEqual([{ url: 'https://a.test/1', title: 'A', summary: 'S', publishedAt: new Date('2026-11-01T00:00:00Z') }]);
+    expect(parseFeed(xml)).toEqual([
+      { url: 'https://a.test/1', title: 'A', summary: 'S', publishedAt: new Date('2026-11-01T00:00:00Z') },
+    ]);
   });
 });

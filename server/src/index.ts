@@ -22,7 +22,8 @@ async function main() {
   const push = new PushService(database.db, config);
   const llm = createLlm(config);
   const generation = new GenerationService({ database, config, logger: plainLogger(logger), llm, push });
-  if (!llm) logger.warn('No language model configured (set ANTHROPIC_API_KEY): automatic generation is paused.');
+  if (!llm)
+    logger.warn('No language model configured (set ANTHROPIC_API_KEY): automatic generation is paused.');
 
   const app = await buildApp({ config, database, generation, push, logger });
   await app.listen({ port: config.PORT, host: config.HOST });

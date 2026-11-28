@@ -37,7 +37,12 @@ const ENTITIES: Record<string, string> = {
 };
 
 export function cleanText(value: unknown, max = 600): string {
-  let s = typeof value === 'string' ? value : value && typeof value === 'object' ? String((value as Record<string, unknown>)['#text'] ?? '') : '';
+  let s =
+    typeof value === 'string'
+      ? value
+      : value && typeof value === 'object'
+        ? String((value as Record<string, unknown>)['#text'] ?? '')
+        : '';
   s = s
     .replace(/<[^>]*>/g, ' ')
     .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
@@ -87,7 +92,10 @@ export function parseFeed(xml: string): ParsedNews[] {
     const title = cleanText(item.title, 300);
     const url = linkOf(item);
     if (!title || !/^https?:\/\//.test(url)) continue;
-    const summary = cleanText(item.description ?? item.summary ?? item['content:encoded'] ?? item.content, 600);
+    const summary = cleanText(
+      item.description ?? item.summary ?? item['content:encoded'] ?? item.content,
+      600,
+    );
     const dateRaw = item.pubDate ?? item.published ?? item.updated ?? item['dc:date'];
     const date = typeof dateRaw === 'string' ? new Date(dateRaw) : null;
     out.push({
@@ -177,7 +185,10 @@ export async function recentNews(
     .where(
       and(
         isNull(newsItems.usedAt),
-        or(gte(newsItems.publishedAt, since), and(isNull(newsItems.publishedAt), gte(newsItems.fetchedAt, since))),
+        or(
+          gte(newsItems.publishedAt, since),
+          and(isNull(newsItems.publishedAt), gte(newsItems.fetchedAt, since)),
+        ),
       ),
     )
     .orderBy(desc(newsItems.publishedAt), desc(newsItems.fetchedAt))

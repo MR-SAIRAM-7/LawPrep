@@ -39,9 +39,9 @@ export class PushService {
 
   async broadcast(message: PushMessage): Promise<PushResult> {
     if (!this.config.PUSH_ENABLED) return { sent: 0, failed: 0, disabled: 0, skipped: 'PUSH_ENABLED is off' };
-    const tokens = (await this.db.select({ token: devices.token }).from(devices).where(eq(devices.enabled, 1))).map(
-      (r) => r.token,
-    );
+    const tokens = (
+      await this.db.select({ token: devices.token }).from(devices).where(eq(devices.enabled, 1))
+    ).map((r) => r.token);
     if (!tokens.length) return { sent: 0, failed: 0, disabled: 0, skipped: 'no registered devices' };
 
     const result: PushResult = { sent: 0, failed: 0, disabled: 0 };
@@ -53,7 +53,9 @@ export class PushService {
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
-          ...(this.config.EXPO_ACCESS_TOKEN ? { Authorization: `Bearer ${this.config.EXPO_ACCESS_TOKEN}` } : {}),
+          ...(this.config.EXPO_ACCESS_TOKEN
+            ? { Authorization: `Bearer ${this.config.EXPO_ACCESS_TOKEN}` }
+            : {}),
         },
         body: JSON.stringify(
           chunk.map((to) => ({

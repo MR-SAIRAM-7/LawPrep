@@ -93,10 +93,12 @@ export const en = {
   'mocks.notStarted': 'Not started',
   'mocks.empty': 'No papers yet. They will appear here when released.',
   'mocks.pyq': 'Previous-year TG LAWCET papers',
-  'mocks.pyqHint': 'Real papers with official keys. Take each one as a timed mock first: your first attempt is your honest score.',
+  'mocks.pyqHint':
+    'Real papers with official keys. Take each one as a timed mock first: your first attempt is your honest score.',
   'mocks.noPyq': 'Previous-year papers appear here once they are added on the server.',
   'mocks.model': 'TG LAWCET model papers',
-  'mocks.modelHint': 'Full 120-question papers in the TG LAWCET pattern (30 + 30 + 60, 90 minutes). A new one every week.',
+  'mocks.modelHint':
+    'Full 120-question papers in the TG LAWCET pattern (30 + 30 + 60, 90 minutes). A new one every week.',
 
   'instructions.title': 'Before you start',
   'instructions.noNegative': 'No negative marking — answer every question.',

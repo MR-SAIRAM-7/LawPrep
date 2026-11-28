@@ -20,7 +20,8 @@ import type { NewsContext } from './prompts';
 const KEYS: OptionKey[] = ['A', 'B', 'C', 'D'];
 
 /** Options that point at other options can't be shuffled safely. */
-const POSITIONAL = /\b(all|none) of (the )?(above|these)\b|\b(both|neither)\b.*\b[1-4]\b|\b[1-4]\s*(and|&|,)\s*[1-4]\b|\boption\s*[1-4]\b/i;
+const POSITIONAL =
+  /\b(all|none) of (the )?(above|these)\b|\b(both|neither)\b.*\b[1-4]\b|\b[1-4]\s*(and|&|,)\s*[1-4]\b|\boption\s*[1-4]\b/i;
 
 export const AI_SOURCE = 'LawPrep original (AI-written, automatically verified)';
 
@@ -98,7 +99,10 @@ export function assembleQuestions(
     const hasI = Boolean(d.listI?.length);
     const hasII = Boolean(d.listII?.length);
     if (hasI !== hasII) return reject('matching question needs both lists');
-    if (hasI && (d.listI!.length < 2 || d.listI!.length > 6 || d.listII!.length < 2 || d.listII!.length > 6)) {
+    if (
+      hasI &&
+      (d.listI!.length < 2 || d.listI!.length > 6 || d.listII!.length < 2 || d.listII!.length > 6)
+    ) {
       return reject('matching lists need 2–6 items');
     }
 
@@ -124,7 +128,10 @@ export function assembleQuestions(
       question: t(d.question),
       passage,
       match: hasI
-        ? { left: d.listI!.map((x) => t(x)!).filter(Boolean), right: d.listII!.map((x) => t(x)!).filter(Boolean) }
+        ? {
+            left: d.listI!.map((x) => t(x)!).filter(Boolean),
+            right: d.listII!.map((x) => t(x)!).filter(Boolean),
+          }
         : undefined,
       options: d.options.map((o, i) => ({ key: KEYS[i], text: t(o) })),
       correct: KEYS[correctIndex],

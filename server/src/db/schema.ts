@@ -242,7 +242,10 @@ export const generationRuns = pgTable(
       .notNull()
       .default(sql`'[]'::jsonb`),
   },
-  (t) => [index('generation_runs_started_idx').on(t.startedAt), index('generation_runs_plan_idx').on(t.planKey)],
+  (t) => [
+    index('generation_runs_started_idx').on(t.startedAt),
+    index('generation_runs_plan_idx').on(t.planKey),
+  ],
 );
 
 /** Recent news headlines, used as the only factual basis for current-affairs questions. */

@@ -142,8 +142,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     throw new Error('ADMIN_TOKEN must be set to a random string of at least 24 characters in production.');
   }
 
-  let llmProvider: Config['llmProvider'] =
-    env.LLM_PROVIDER || (env.ANTHROPIC_API_KEY ? 'anthropic' : 'none');
+  let llmProvider: Config['llmProvider'] = env.LLM_PROVIDER || (env.ANTHROPIC_API_KEY ? 'anthropic' : 'none');
   if (llmProvider === 'anthropic' && !env.ANTHROPIC_API_KEY) llmProvider = 'none';
   if (llmProvider === 'mock' && isProduction && !env.ALLOW_MOCK_LLM) {
     throw new Error('LLM_PROVIDER=mock is for development. Set ALLOW_MOCK_LLM=true to use it in production.');
