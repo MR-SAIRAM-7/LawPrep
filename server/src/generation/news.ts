@@ -182,7 +182,10 @@ export async function recentNews(
   opts: { maxAgeDays: number; limit: number; now?: Date },
 ): Promise<NewsContext[]> {
   const since = new Date((opts.now ?? new Date()).getTime() - opts.maxAgeDays * 86_400_000);
-  const recent = or(gte(newsItems.publishedAt, since), and(isNull(newsItems.publishedAt), gte(newsItems.fetchedAt, since)));
+  const recent = or(
+    gte(newsItems.publishedAt, since),
+    and(isNull(newsItems.publishedAt), gte(newsItems.fetchedAt, since)),
+  );
   const unused = await db
     .select()
     .from(newsItems)

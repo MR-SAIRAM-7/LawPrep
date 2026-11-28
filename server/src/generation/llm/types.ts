@@ -41,7 +41,10 @@ export function schemaInstruction(schema: Record<string, unknown>): string {
 
 /** Parses model text as JSON, tolerating a Markdown code fence around it. */
 export function parseJsonText(text: string, purpose: string): unknown {
-  const trimmed = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  const trimmed = text
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '');
   try {
     return JSON.parse(trimmed);
   } catch {
@@ -60,10 +63,15 @@ export async function fetchWithRetry(
   let lastError: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const res = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(opts.timeoutMs ?? 10 * 60_000) });
+      const res = await fetchImpl(url, {
+        ...init,
+        signal: AbortSignal.timeout(opts.timeoutMs ?? 10 * 60_000),
+      });
       if ((res.status === 429 || res.status >= 500) && attempt < retries) {
         const after = Number(res.headers.get('retry-after'));
-        await sleep(Number.isFinite(after) && after > 0 ? Math.min(after * 1000, 30_000) : 1000 * 2 ** attempt);
+        await sleep(
+          Number.isFinite(after) && after > 0 ? Math.min(after * 1000, 30_000) : 1000 * 2 ** attempt,
+        );
         continue;
       }
       return res;

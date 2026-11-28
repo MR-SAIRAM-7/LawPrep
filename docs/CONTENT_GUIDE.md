@@ -138,13 +138,15 @@ version: 1
 
 ## 4. Topic taxonomy
 
-> The official TG syllabus gives no topic list. The Part A reasoning tags below are provisional: tag the past TG papers first, then keep only the tags that actually appear.
+Topics are data, not code. The exam profile (`content/exam-profiles.yaml`, and the admin page's **Exam blueprint** tab on the server) lists each part's topics with a tag, a label and a weight (expected questions per paper). The validator, the backend's generator and the app all read that list; the app receives changes through sync, so a new topic needs no app update. The three parts themselves (Part A `GK_MA`, Part B `CURRENT_AFFAIRS`, Part C `LAW_APTITUDE`) are the official TG LAWCET structure.
 
-- **GK_MA (Part A):** `HISTORY`, `GEOGRAPHY`, `ECONOMICS`, `POLITY`, `SCIENCE_TECH`, `ARTS_CULTURE`, `IMPORTANT_DAYS`, `TELANGANA` (Telangana GK: the state's formation, history, geography, culture and schemes), `LOGICAL_REASONING`, `NUMBER_SERIES`, `DIRECTION_DISTANCE`, `ARRANGEMENTS`, `ANALOGIES`, `SYLLOGISM`, `PUZZLES`, `BASIC_NUMERICAL`
+Current tags:
+
+- **GK_MA (Part A):** `HISTORY`, `GEOGRAPHY`, `ECONOMICS`, `POLITY`, `SCIENCE_TECH`, `ARTS_CULTURE`, `IMPORTANT_DAYS`, `TELANGANA` (Telangana GK), `LOGICAL_REASONING`, `NUMBER_SERIES`, `DIRECTION_DISTANCE`, `ARRANGEMENTS`, `ANALOGIES`, `SYLLOGISM`, `PUZZLES`, `BASIC_NUMERICAL`
 - **CURRENT_AFFAIRS (Part B):** `AWARDS`, `SPORTS`, `SCIENCE_TECH_CA`, `POLITY_CA`, `ECONOMY_CA`, `SCHEMES`, `INTERNATIONAL`, `LEGAL_NEWS`, `APPOINTMENTS`, `DAYS_EVENTS`
 - **LAW_APTITUDE (Part C):** `CONSTITUTION`, `LEGAL_TERMS`, `LEGAL_MAXIMS`, `CONTRACT`, `CRIMINAL_LAW`, `TORTS`, `LEGAL_REASONING`, `INTERNATIONAL_LAW`, `LABOUR_LAW`, `IPR`, `OTHER_LAWS`, `LEGAL_GK`
 
-Defined in `src/domain/content/taxonomy.ts`; the validator rejects anything else.
+> The Part A reasoning tags and all weights are estimates: tag past TG papers first, then adjust the profile. Once previous-year papers are uploaded, their real mix steers generation automatically. Tags use capital letters, digits and underscores; the validator rejects tags that are not in the profile.
 
 ## 5. What the validator checks
 

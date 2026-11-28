@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 — 2026-11-28
+
+Nothing about the content is hard-coded any more.
+
+- **Admin-page settings** (stored in the database, applied from the next run, no redeploy): schedule, concept cards / study notes / practice sets per day, which weekdays get full model papers and how many, auto-publish, Telugu, news feeds, writer guidance, model providers and names. Environment variables only seed them on first start.
+- **New defaults:** 5 concept cards (each with 2 quick checks) and 1 study note every day; one full model paper every Sunday; daily practice sets off.
+- **Exam blueprint as data:** questions per part, passage questions, duration, marking and each part's topics (tag, label, weight) live in the exam profile, editable on the admin page and synced to phones. Model papers, prompts, topic balance and app labels follow it; new topics need no app update.
+- **More models:** Claude, Google Gemini, Groq and any OpenAI-compatible API. Choose the writer and checker order on the admin page; the next provider takes over if one fails, and the checker defaults to a different provider than the writer. Runs show calls and tokens per model.
+- **App:** background sync every few hours even when closed; Settings link to the admin page; exam pattern text from the synced profile.
+- **Admin page:** Settings and Exam blueprint tabs; installable on a phone's home screen.
+
 ## 1.0.0 — 2026-11-28
 
 TG LAWCET only, with content that arrives automatically.

@@ -111,12 +111,12 @@ export async function buildApp(deps: AppDeps) {
   await app.register(
     async (scope) =>
       adminRoutes(scope, {
-          db: database.db,
-          config,
-          generation: deps.generation,
-          push: deps.push,
-          scheduler: deps.scheduler,
-        }),
+        db: database.db,
+        config,
+        generation: deps.generation,
+        push: deps.push,
+        scheduler: deps.scheduler,
+      }),
     { prefix: '/admin/api' },
   );
 

@@ -84,7 +84,9 @@ export class GenerationService {
   /** Starts a run and returns once it is recorded; the work continues in the background. */
   async start(req: RunRequest, trigger: string): Promise<{ runId: string }> {
     const prepared = await this.prepare(req, trigger);
-    void this.execute(prepared).catch((e) => this.deps.logger.error(`Generation crashed: ${errorMessage(e)}`));
+    void this.execute(prepared).catch((e) =>
+      this.deps.logger.error(`Generation crashed: ${errorMessage(e)}`),
+    );
     return { runId: prepared.runId };
   }
 
@@ -103,16 +105,22 @@ export class GenerationService {
     const lock = await database.pool.connect();
     let locked = false;
     try {
-      const { rows } = await lock.query<{ ok: boolean }>('select pg_try_advisory_lock($1) as ok', [LOCKS.generate]);
+      const { rows } = await lock.query<{ ok: boolean }>('select pg_try_advisory_lock($1) as ok', [
+        LOCKS.generate,
+      ]);
       locked = rows[0]?.ok === true;
       if (!locked) throw conflict('A generation run is already in progress. Try again when it finishes.');
 
       await failStaleRuns(database.db, 0);
       const settings = await this.settings();
       const profile = await refreshTaxonomy(database.db);
-      if (!profile) throw conflict('No exam profile on the server. Add one on the admin page (Exam blueprint).');
+      if (!profile)
+        throw conflict('No exam profile on the server. Add one on the admin page (Exam blueprint).');
       const day = req.plan === 'daily' && req.day ? req.day : dayKey(new Date(), settings.timezone);
-      const [coverage, pyqCounts] = await Promise.all([topicCoverage(database.db), pyqTopicCounts(database.db)]);
+      const [coverage, pyqCounts] = await Promise.all([
+        topicCoverage(database.db),
+        pyqTopicCounts(database.db),
+      ]);
       const runKey = randomUUID().slice(0, 8);
       const plan =
         req.plan === 'daily'
@@ -141,7 +149,9 @@ export class GenerationService {
     let error: string | null = null;
 
     try {
-      log.info(`${plan.label}: ${plan.tasks.length} tasks (${plan.tasks.map((t) => t.type).join(', ') || 'none'})`);
+      log.info(
+        `${plan.label}: ${plan.tasks.length} tasks (${plan.tasks.map((t) => t.type).join(', ') || 'none'})`,
+      );
       const pending = [];
       for (const task of plan.tasks) {
         if (await slotExists(database.db, task.slot)) stats.skipped += 1;
@@ -158,7 +168,8 @@ export class GenerationService {
       }
 
       const models = this.models(settings);
-      for (const p of models.missingKeys) log.warn(`Settings list ${p}, but its API key is not set on the server.`);
+      for (const p of models.missingKeys)
+        log.warn(`Settings list ${p}, but its API key is not set on the server.`);
       if (!models.writer || !models.checker) {
         status = 'skipped';
         error =
@@ -187,7 +198,9 @@ export class GenerationService {
       let failures = 0;
       for (const [i, task] of pending.entries()) {
         try {
-          log.info(`Task ${i + 1}/${pending.length}: ${task.type}${'title' in task ? ` — ${task.title}` : ''}`);
+          log.info(
+            `Task ${i + 1}/${pending.length}: ${task.type}${'title' in task ? ` — ${task.title}` : ''}`,
+          );
           const outcome = await generator.run(task);
           stats.rejected += outcome.rejected;
           // Explanations update an existing paper; they are not new content to announce.
@@ -240,7 +253,8 @@ export class GenerationService {
 
   private async announce(stats: RunStats, log: RunLogger) {
     const practiceSets = stats.sets - stats.papers - stats.cards; // card quick checks travel as small sets
-    const n = (count: number, one: string, many = `${one}s`) => (count ? `${count} ${count > 1 ? many : one}` : '');
+    const n = (count: number, one: string, many = `${one}s`) =>
+      count ? `${count} ${count > 1 ? many : one}` : '';
     const parts = [
       n(stats.papers, 'model paper'),
       n(stats.cards, 'concept card'),

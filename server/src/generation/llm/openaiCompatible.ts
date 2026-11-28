@@ -55,7 +55,14 @@ export function openAiCompatibleProvider(
           ],
           response_format:
             mode === 'schema'
-              ? { type: 'json_schema', json_schema: { name: req.purpose.replace(/[^a-zA-Z0-9_-]/g, '_'), strict: true, schema: req.schema } }
+              ? {
+                  type: 'json_schema',
+                  json_schema: {
+                    name: req.purpose.replace(/[^a-zA-Z0-9_-]/g, '_'),
+                    strict: true,
+                    schema: req.schema,
+                  },
+                }
               : { type: 'json_object' },
           max_completion_tokens: req.maxTokens ?? 32768,
         }),
@@ -74,8 +81,10 @@ export function openAiCompatibleProvider(
       const body = (await res.json()) as ChatResponse;
       const choice = body.choices?.[0];
       if (choice?.message?.refusal) throw new LlmError(`${options.name} declined the ${req.purpose} request`);
-      if (choice?.finish_reason === 'length') throw new LlmError(`The ${req.purpose} response hit ${options.name}'s output limit`);
-      if (choice?.finish_reason === 'content_filter') throw new LlmError(`${options.name} filtered the ${req.purpose} response`);
+      if (choice?.finish_reason === 'length')
+        throw new LlmError(`The ${req.purpose} response hit ${options.name}'s output limit`);
+      if (choice?.finish_reason === 'content_filter')
+        throw new LlmError(`${options.name} filtered the ${req.purpose} response`);
       const text = choice?.message?.content ?? '';
       if (!text) throw new LlmError(`${options.name} returned no content for ${req.purpose}`);
       return {

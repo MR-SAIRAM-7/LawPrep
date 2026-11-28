@@ -41,7 +41,9 @@ export function loadRepoProfiles(): ExamProfile[] {
 export async function ensureExamProfiles(db: Db, log?: { warn: (m: string) => void }) {
   const profiles = loadRepoProfiles();
   if (!profiles.length) {
-    log?.warn('content/exam-profiles.yaml not found: create the exam profile on the admin page (Exam blueprint).');
+    log?.warn(
+      'content/exam-profiles.yaml not found: create the exam profile on the admin page (Exam blueprint).',
+    );
     return;
   }
   for (const p of profiles) {
@@ -55,7 +57,9 @@ export async function ensureExamProfiles(db: Db, log?: { warn: (m: string) => vo
 
 /** The exam profile generation follows (the TG LAWCET one, or the first available). */
 export async function getExamProfile(db: Db, id = DEFAULT_PROFILE_ID): Promise<ExamProfile | null> {
-  const rows = await db.select({ id: examProfiles.id, data: examProfiles.data, version: examProfiles.version }).from(examProfiles);
+  const rows = await db
+    .select({ id: examProfiles.id, data: examProfiles.data, version: examProfiles.version })
+    .from(examProfiles);
   const row = rows.find((r) => r.id === id) ?? rows[0];
   if (!row) return null;
   const parsed = ExamProfileSchema.safeParse({ ...row.data, version: row.version });

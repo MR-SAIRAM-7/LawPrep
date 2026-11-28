@@ -32,7 +32,9 @@ TaskManager.defineTask(BACKGROUND_SYNC_TASK, async () => {
     refreshTaxonomy();
     const r = await syncService.sync();
     if (r.status === 'OK') await notificationService.notifyNewSets(r.newSets);
-    return r.status === 'ERROR' ? BackgroundTask.BackgroundTaskResult.Failed : BackgroundTask.BackgroundTaskResult.Success;
+    return r.status === 'ERROR'
+      ? BackgroundTask.BackgroundTaskResult.Failed
+      : BackgroundTask.BackgroundTaskResult.Success;
   } catch {
     return BackgroundTask.BackgroundTaskResult.Failed;
   }
@@ -42,7 +44,8 @@ TaskManager.defineTask(BACKGROUND_SYNC_TASK, async () => {
 export async function registerBackgroundSync(): Promise<boolean> {
   if (!isSyncConfigured()) return false;
   try {
-    if ((await BackgroundTask.getStatusAsync()) !== BackgroundTask.BackgroundTaskStatus.Available) return false;
+    if ((await BackgroundTask.getStatusAsync()) !== BackgroundTask.BackgroundTaskStatus.Available)
+      return false;
     if (!(await TaskManager.isTaskRegisteredAsync(BACKGROUND_SYNC_TASK))) {
       await BackgroundTask.registerTaskAsync(BACKGROUND_SYNC_TASK, { minimumInterval: INTERVAL_MINUTES });
     }

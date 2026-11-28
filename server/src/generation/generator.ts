@@ -83,7 +83,6 @@ import {
   type VerifyItem,
 } from './prompts';
 
-
 const SCHEMAS = {
   questions: toStructuredSchema(DraftQuestionBatchSchema),
   verify: toStructuredSchema(VerificationSchema),
@@ -162,7 +161,11 @@ export class ContentGenerator {
     return this.deps.now?.() ?? new Date();
   }
 
-  private async call<T>(role: 'writer' | 'checker', req: LlmRequest, parse: (json: unknown) => T): Promise<T> {
+  private async call<T>(
+    role: 'writer' | 'checker',
+    req: LlmRequest,
+    parse: (json: unknown) => T,
+  ): Promise<T> {
     const res = await this.deps[role].complete(req);
     this.usage.inputTokens += res.inputTokens;
     this.usage.outputTokens += res.outputTokens;
@@ -387,10 +390,15 @@ export class ContentGenerator {
     this.pyqCounts ??= await pyqTopicCounts(db);
     const caNeeded = pattern.sections.CURRENT_AFFAIRS;
     const news = caNeeded
-      ? await recentNews(db, { maxAgeDays: Math.max(this.deps.settings.content.newsMaxAgeDays, 30), limit: 60 })
+      ? await recentNews(db, {
+          maxAgeDays: Math.max(this.deps.settings.content.newsMaxAgeDays, 30),
+          limit: 60,
+        })
       : [];
     if (caNeeded && news.length < Math.min(20, caNeeded)) {
-      throw new Error(`Model paper needs at least ${Math.min(20, caNeeded)} recent news items for current affairs; only ${news.length} available`);
+      throw new Error(
+        `Model paper needs at least ${Math.min(20, caNeeded)} recent news items for current affairs; only ${news.length} available`,
+      );
     }
 
     const BATCH = 15;
@@ -399,7 +407,8 @@ export class ContentGenerator {
       for (const t of exclude) weights.delete(t);
       const allocation = allocate(total, weights);
       const pool: TopicId[] = [];
-      for (const [t, n] of [...allocation].sort((a, b) => b[1] - a[1])) for (let i = 0; i < n; i++) pool.push(t);
+      for (const [t, n] of [...allocation].sort((a, b) => b[1] - a[1]))
+        for (let i = 0; i < n; i++) pool.push(t);
       const batches = Math.ceil(total / BATCH);
       const specs: QuestionSpec[] = [];
       for (let b = 0; b < batches; b++) {
@@ -427,7 +436,9 @@ export class ContentGenerator {
       const passages = pattern.passageQuestions[section];
       if (!size) continue;
       // Passage questions are tagged with the part's reasoning topic when it has one.
-      const passageTopic = passages ? (topicsOf(section).find((t) => t.includes('REASONING')) ?? topicsOf(section)[0]) : undefined;
+      const passageTopic = passages
+        ? (topicsOf(section).find((t) => t.includes('REASONING')) ?? topicsOf(section)[0])
+        : undefined;
       const specs = batchSpecs(section, size - passages, passageTopic ? [passageTopic] : []);
       for (let left = passages, p = 1; left > 0; p++) {
         const count = Math.min(5, left);

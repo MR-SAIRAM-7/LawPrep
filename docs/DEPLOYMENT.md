@@ -1,16 +1,16 @@
 # Deploying LawPrep
 
-This guide takes you from the repository to a working setup: the backend running on Render and generating TG LAWCET content every day, and the Android app installed on her phone and syncing from it.
+This guide takes you from the repository to a working setup: the backend running on Render and adding TG LAWCET content automatically, and the Android app installed on her phone and syncing from it.
 
-| You need                      | Used for                                 | Where                            |
-| ----------------------------- | ---------------------------------------- | -------------------------------- |
-| This repository on GitHub     | Render deploys from it                   | github.com                       |
-| A Render account              | Backend + Postgres                       | render.com                       |
-| An Anthropic API key          | Writing and checking new content         | console.anthropic.com → API keys |
-| An Expo account               | Cloud Android builds, push notifications | expo.dev                         |
-| A Firebase project (optional) | Android push notifications (FCM)         | console.firebase.google.com      |
+| You need                      | Used for                                 | Where                       |
+| ----------------------------- | ---------------------------------------- | --------------------------- |
+| This repository on GitHub     | Render deploys from it                   | github.com                  |
+| A Render account              | Backend + Postgres                       | render.com                  |
+| At least one model API key    | Writing and checking new content         | see the table in step 1     |
+| An Expo account               | Cloud Android builds, push notifications | expo.dev                    |
+| A Firebase project (optional) | Android push notifications (FCM)         | console.firebase.google.com |
 
-Keep the Anthropic key and the admin token secret. Never commit them.
+Keep API keys and the admin token secret. Never commit them.
 
 ---
 
@@ -19,43 +19,59 @@ Keep the Anthropic key and the admin token secret. Never commit them.
 1. In the Render dashboard choose **New → Blueprint**, connect GitHub and pick this repository. Render reads [`render.yaml`](../render.yaml) and proposes:
    - **lawprep-db**: Postgres 16 (`basic-256mb`, Singapore);
    - **lawprep-api**: the Node web service (`starter`, Singapore).
-2. Render asks for the values marked `sync: false`:
-   - `ANTHROPIC_API_KEY`: paste your key. You can leave it empty for now; the API still runs and serves content, but generates nothing until a key is set.
-   - `EXPO_ACCESS_TOKEN`: leave empty unless you turn on "Enhanced push security" in Expo.
-3. Click **Apply**. The first deploy installs, builds and starts the API. Migrations run automatically on every start.
+2. Render asks for the secret values (`sync: false`). Paste the keys you have and leave the rest empty; you can add them later under the service's _Environment_ tab:
+
+   | Key                 | Provider                                                     | Get it at                     |
+   | ------------------- | ------------------------------------------------------------ | ----------------------------- |
+   | `ANTHROPIC_API_KEY` | Claude                                                       | console.anthropic.com         |
+   | `GEMINI_API_KEY`    | Google Gemini                                                | aistudio.google.com → API key |
+   | `GROQ_API_KEY`      | Groq                                                         | console.groq.com → API keys   |
+   | `OPENAI_API_KEY`    | OpenAI, or any OpenAI-compatible API (OpenRouter, DeepSeek…) | that provider's console       |
+   | `EXPO_ACCESS_TOKEN` | Only if "Enhanced push security" is on in Expo               | expo.dev                      |
+
+   With no key at all, the API still runs and serves content, but nothing new is generated.
+
+3. Click **Apply**. The first deploy installs, builds and starts the API. Migrations run automatically on every start, and the exam profile is loaded from `content/exam-profiles.yaml`.
 4. Check it works. Open `https://<your-service>.onrender.com/health/ready` and you should see `{"ok":true,"database":"up"}`.
-5. Open the admin page at `https://<your-service>.onrender.com/admin`. Sign in with the **ADMIN_TOKEN** shown on the service's _Environment_ tab; Render generated it.
+5. Open the admin page at `https://<your-service>.onrender.com/admin` and sign in with the **ADMIN_TOKEN** from the service's _Environment_ tab (Render generated it).
 
-**Plans and cost.** `starter` keeps the API awake, so its own 05:10 schedule runs every morning. To try everything for free, change the web service plan to `free`: it sleeps when idle, and the GitHub Actions workflow in step 3 wakes it and runs the plan. Use a paid database plan for real use, because Render removes free databases after a time limit. Check current prices at render.com/pricing.
+**Plans and cost.** `starter` keeps the API awake, so its own morning schedule runs every day. To try everything for free, change the web service plan to `free`: it sleeps when idle, and the GitHub Actions workflow in step 5 wakes it and runs the plan. Use a paid database plan for real use, because Render removes free databases after a time limit. Check current prices at render.com/pricing.
 
-### Settings you may want to change
+## 2. Choose what is generated (admin page → Settings)
 
-All are environment variables on the **lawprep-api** service (documented in [`server/.env.example`](../server/.env.example)):
+Nothing about the content is fixed in code or needs a redeploy. Everything is saved in the database and applies from the next run:
 
-| Variable                              | Default                                                                                      | Meaning                                                                    |
-| ------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `CONTENT_AUTO_PUBLISH`                | `true`                                                                                       | Publish content that passes all checks; `false` = wait for your approval   |
-| `SETS_PER_DAY`                        | `2`                                                                                          | Practice sets per day (rotation: Law, GK & MA, Law, Current affairs)       |
-| `QUESTIONS_PER_SET`                   | `15`                                                                                         | Questions per practice set                                                 |
-| `CARDS_PER_DAY` / `MATERIALS_PER_DAY` | `2` / `1`                                                                                    | Concept cards and study notes per day                                      |
-| `WEEKLY_MOCK_DAY`                     | `SUN`                                                                                        | Day for the full 120-question TG LAWCET model paper, or `OFF`              |
-| `GENERATE_TELUGU`                     | `true`                                                                                       | Write Telugu alongside English (roughly doubles output tokens)             |
-| `ANTHROPIC_MODEL`                     | `claude-opus-5-5`                                                                            | Writer model; `ANTHROPIC_VERIFIER_MODEL` sets the checker (defaults to it) |
-| `ANTHROPIC_EFFORT`                    | `high`                                                                                       | `low` … `max`: depth of the model's reasoning                              |
-| `GENERATION_CRON`                     | `10 5 * * *`                                                                                 | When the daily plan runs, in `GENERATION_TIMEZONE` (Asia/Kolkata)          |
-| `NEWS_FEEDS`                          | PIB, The Hindu (national, Telangana, international, economy, science, sport), Indian Express | Comma-separated RSS feeds for current affairs                              |
+| Setting                     | Starts as                                        | What it does                                                          |
+| --------------------------- | ------------------------------------------------ | --------------------------------------------------------------------- |
+| Schedule                    | on, 05:10, Asia/Kolkata                          | When the daily plan runs (manual runs work anyway)                    |
+| Concept cards per day       | 5                                                | Each card has two quick-check questions that also join practice       |
+| Study notes per day         | 1                                                | Set 0 to stop notes                                                   |
+| Topic practice sets per day | 0                                                | Optional daily sets, rotating through the parts by their size         |
+| Full model papers           | 1 on SUN                                         | Pick any weekdays and how many papers on each                         |
+| Auto-publish                | on                                               | Off = everything waits for your approval on the Review tab            |
+| Telugu                      | on                                               | Off roughly halves output tokens                                      |
+| News feeds                  | PIB, The Hindu (incl. Telangana), Indian Express | RSS feeds that current-affairs questions are written from             |
+| Writer guidance             | TG focus, BNS/IPC note                           | Free text sent to every model: style, focus areas, recent law changes |
+| Writers / checkers          | every provider with a key                        | Order of providers; the next takes over if one fails                  |
+| Model names                 | see below                                        | One per provider, plus Claude's effort level                          |
 
-**API cost.** The admin page shows the exact tokens of every run. As a rough guide with the defaults (Opus, Telugu on), a day's plan uses on the order of 100k–150k tokens, mostly output, and the weekly model paper several times that. To spend less, reduce `SETS_PER_DAY`, turn `GENERATE_TELUGU` off, lower `ANTHROPIC_EFFORT` to `medium`, or use a cheaper model such as `claude-sonnet-5-5`. Measure quality on a few days of output before keeping a cheaper setting.
+**Models.** The writer drafts content; the checker answers every question without seeing the key, and anything it disagrees with is dropped. A checker from a different provider than the writer is the stronger check, and that is the default. Starting model names: Claude `claude-opus-5-5`, Gemini `gemini-2.5-flash`, Groq `openai/gpt-oss-120b`, OpenAI `gpt-5-mini`. **Check each provider's current model list** and change the names on the Settings tab if a model is renamed or retired. A wrong name shows up as "model not found" in the run log, and the chain moves to the next provider. The run page shows which model wrote and checked each item, with calls and tokens per model.
 
-## 2. Generate the first content
+**API cost.** The run page shows exact tokens. As a rough guide, five cards and a note use far fewer tokens than a model paper (120 questions plus checks). To spend less: lower the counts, turn Telugu off, lower Claude's effort, or put a cheaper provider first. Look at a few days of output before keeping a cheaper setting.
+
+## 3. Change the exam pattern or topics (admin page → Exam blueprint)
+
+The paper pattern (questions per part, passage questions, duration, negative marking) and each part's topics with labels and weights are data. Model papers, prompts, the topic balance and the app's labels all follow them. Saving bumps the profile's version, so phones pick up the change on their next sync, with no app update. Add a topic by giving it a tag (e.g. `TELANGANA_MOVEMENT`), a label and a weight (expected questions per paper). Once previous-year papers are uploaded (step 8), their real topic mix takes over from the weights.
+
+## 4. Generate the first content
 
 1. Admin page → **Generate** → **Run today's plan**. The run page shows progress live. A plan takes a few minutes; a model paper takes longer.
 2. **Review** lists recent sets. Open one to read every question with its key, explanation and source. You can change a key, approve, move a set back to draft, or retire it.
 3. **Coverage** shows how much content each topic has against its share of the TG LAWCET paper.
 
-If a run says _"No language model configured"_, set `ANTHROPIC_API_KEY` and redeploy. If a current-affairs set fails with _"Only N recent news items"_, open **Runs → Refresh news now** to see which feeds fail from Render's network, and adjust `NEWS_FEEDS`.
+If a run says _"No language model configured"_, add at least one API key on Render and redeploy. If a model paper fails with _"needs at least N recent news items"_, open **Runs → Refresh news now** to see which feeds fail from Render's network, and adjust the feeds on the Settings tab.
 
-## 3. Daily trigger from GitHub Actions (recommended on the free plan)
+## 5. Daily trigger from GitHub Actions (recommended on the free plan)
 
 The workflow [`.github/workflows/generate-content.yml`](../.github/workflows/generate-content.yml) runs at 05:15 India time. It wakes the API, starts the daily plan and waits for it to finish. Because each day's plan is idempotent, it is harmless on paid plans too.
 
@@ -66,7 +82,7 @@ In GitHub: **Settings → Secrets and variables → Actions → New repository s
 
 Test it once from the **Actions** tab → _Generate daily content_ → **Run workflow**.
 
-## 4. Build the app and connect it
+## 6. Build the app and connect it
 
 1. One-time EAS setup from the repository root:
    ```bash
@@ -86,9 +102,11 @@ Test it once from the **Actions** tab → _Generate daily content_ → **Run wor
    Open the link EAS prints on the phone and install.
 4. In the app: **Settings → Content updates → Check for new sets**. New sets appear on Home, Practice and Mocks.
 
-The app syncs on start, when it returns to the foreground (at most hourly), on pull-to-refresh on Home, and when a "new content" notification arrives.
+New content needs **no app update**: the app syncs on start, when it returns to the foreground (at most hourly), on pull-to-refresh on Home, when a "new content" notification arrives, and in the background every few hours even when the app is closed (Android decides the exact time; installed builds only, not Expo Go). Exam-pattern and topic changes arrive the same way.
 
-## 5. Push notifications ("new practice is ready")
+**Code changes without reinstalling (optional).** New screens or fixes to the app's own code need a new build, unless you set up over-the-air updates once: `npx expo install expo-updates`, then `npx eas-cli@latest update:configure`, rebuild the APK, and after that ship JavaScript changes with `npm run update:preview`.
+
+## 7. Push notifications ("new practice is ready")
 
 Push needs an installed EAS build (not Expo Go) and Android push credentials:
 
@@ -99,7 +117,7 @@ Push needs an installed EAS build (not Expo Go) and Android push credentials:
 
 After every run that publishes content, the backend notifies registered phones. Uninstalled apps are switched off automatically.
 
-## 6. Add previous-year TG LAWCET papers
+## 8. Add previous-year TG LAWCET papers
 
 Previous-year papers drive the app's mocks and PYQ practice, and they steer the generator: topic mix and style.
 
@@ -114,7 +132,7 @@ Previous-year papers drive the app's mocks and PYQ practice, and they steer the 
 
 The IDs are permanent: `TG-2025-5Y-S1` for the paper and `TG-2025-5Y-S1-Q001` for its questions. Re-importing the same year and shift updates the paper; phones re-download it, and her history is kept.
 
-## 7. Upload reviewed content from the repository (optional)
+## 9. Upload reviewed content from the repository (optional)
 
 Questions, cards and notes you write and review in `content/` can be uploaded with:
 
@@ -129,7 +147,7 @@ Only `reviewed` content is sent; samples and drafts never leave your computer.
 ## Security checklist
 
 - [ ] `ADMIN_TOKEN` is the generated value (or any random string of 32+ characters) and lives only in Render and GitHub secrets.
-- [ ] `ANTHROPIC_API_KEY` is only in Render. Set a monthly spend limit in the Anthropic console.
+- [ ] Model API keys are only in Render. Set a monthly spend limit in each provider's console.
 - [ ] Two-factor authentication is on for GitHub, Render, Expo and Anthropic.
 - [ ] The app contains only `EXPO_PUBLIC_API_URL`. The public API serves released content and accepts only problem reports and push tokens; both are rate-limited, and no personal data is collected.
 
@@ -139,10 +157,18 @@ Only `reviewed` content is sent; samples and drafts never leave your computer.
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Admin page: "Invalid or missing admin token"        | Copy ADMIN_TOKEN again from Render → lawprep-api → Environment                                                            |
 | Admin API: "Admin API is disabled"                  | `ADMIN_TOKEN` is empty on the server                                                                                      |
-| Run skipped: "No language model configured"         | Set `ANTHROPIC_API_KEY` and redeploy                                                                                      |
+| Run skipped: "No language model configured"         | Add at least one model API key on Render and redeploy                                                                     |
 | Run stopped: "Anthropic rejected the API key"       | Wrong or revoked key, or no credit; check console.anthropic.com                                                           |
 | Current-affairs task failed: few news items         | Runs → Refresh news now; adjust `NEWS_FEEDS`                                                                              |
 | App: "Could not reach the server" / "(502)"         | A free instance is waking up: wait a minute and pull to refresh. Check `EXPO_PUBLIC_API_URL`                              |
 | App: "Content updates are not set up in this build" | The build was made without `EXPO_PUBLIC_API_URL`; set it in EAS and rebuild                                               |
 | Push toggle: "no EAS project id"                    | Run `eas init`, then rebuild                                                                                              |
 | Deploy fails on database connection                 | Use the internal connection string (`fromDatabase` in render.yaml does this); set `DATABASE_SSL=true` for an external URL |
+
+## Using the admin page
+
+The admin page is a website served by your backend, not part of the student's app. That keeps the admin token off her phone.
+
+- **From a laptop or phone browser:** open `https://<your-service>.onrender.com/admin`.
+- **As an app on your phone:** open that address in Chrome, then menu → **Add to Home screen** (or **Install app**). It opens full-screen like an app.
+- **From the LawPrep app:** Settings → About → **Content admin** opens the same page in the browser. It still asks for the admin token, so the button is harmless on her phone.

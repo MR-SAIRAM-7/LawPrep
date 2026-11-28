@@ -31,9 +31,20 @@ interface GeminiResponse {
   modelVersion?: string;
 }
 
-const BLOCKED = new Set(['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'LANGUAGE', 'OTHER']);
+const BLOCKED = new Set([
+  'SAFETY',
+  'RECITATION',
+  'BLOCKLIST',
+  'PROHIBITED_CONTENT',
+  'SPII',
+  'LANGUAGE',
+  'OTHER',
+]);
 
-export function geminiProvider(options: GeminiOptions, opts: { fetch?: typeof fetch; retries?: number } = {}): LlmProvider {
+export function geminiProvider(
+  options: GeminiOptions,
+  opts: { fetch?: typeof fetch; retries?: number } = {},
+): LlmProvider {
   const fetchImpl = opts.fetch ?? fetch;
   const base = (options.baseUrl ?? 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
   const label = `gemini:${options.model}`;
@@ -47,7 +58,12 @@ export function geminiProvider(options: GeminiOptions, opts: { fetch?: typeof fe
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': options.apiKey },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: req.system }] },
-          contents: [{ role: 'user', parts: [{ text: withSchema ? req.prompt : req.prompt + schemaInstruction(req.schema) }] }],
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text: withSchema ? req.prompt : req.prompt + schemaInstruction(req.schema) }],
+            },
+          ],
           generationConfig: {
             responseMimeType: 'application/json',
             ...(withSchema ? { responseJsonSchema: req.schema } : {}),
@@ -75,7 +91,8 @@ export function geminiProvider(options: GeminiOptions, opts: { fetch?: typeof fe
       }
       const candidate = body.candidates?.[0];
       const reason = candidate?.finishReason ?? 'UNKNOWN';
-      if (reason === 'MAX_TOKENS') throw new LlmError(`The ${req.purpose} response hit Gemini's output limit`);
+      if (reason === 'MAX_TOKENS')
+        throw new LlmError(`The ${req.purpose} response hit Gemini's output limit`);
       if (BLOCKED.has(reason)) throw new LlmError(`Gemini declined the ${req.purpose} request (${reason})`);
       const text = (candidate?.content?.parts ?? [])
         .filter((p) => !p.thought && typeof p.text === 'string')

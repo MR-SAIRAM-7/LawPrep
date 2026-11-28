@@ -1,6 +1,9 @@
 # Render Blueprint for the LawPrep backend (TG LAWCET).
 # Deploy: Render dashboard → New → Blueprint → pick this repository. Render creates the
-# database and the web service, generates ADMIN_TOKEN, and asks you for ANTHROPIC_API_KEY.
+# database and the web service, generates ADMIN_TOKEN, and asks you for the model API keys.
+# What is generated and when (cards per day, paper days, models, Telugu…) is NOT set here:
+# it lives in the database and is edited on the admin page (/admin → Settings). The values
+# below only seed those settings on the very first start.
 # Full guide: docs/DEPLOYMENT.md
 #
 # Plans: `starter` keeps the API awake so the in-process scheduler runs every morning.
@@ -32,6 +35,7 @@ services:
       paths:
         - server/**
         - src/domain/content/**
+        - content/exam-profiles.yaml
         - render.yaml
     envVars:
       - key: NODE_VERSION
@@ -44,32 +48,28 @@ services:
           property: connectionString
       - key: ADMIN_TOKEN
         generateValue: true
-      # Anthropic API key for content generation (console.anthropic.com). Without it the API
-      # works and serves existing content, but nothing new is generated.
-      - key: ANTHROPIC_API_KEY
+      # Language models: set one or more keys (secrets; never in Git). Without any key the API
+      # still serves existing content, but nothing new is generated. Which provider writes and
+      # which checks, and the model names, are chosen on the admin page.
+      - key: ANTHROPIC_API_KEY # console.anthropic.com
         sync: false
-      - key: ANTHROPIC_MODEL
-        value: claude-opus-5-5
-      - key: ANTHROPIC_EFFORT
-        value: high
-      - key: CONTENT_AUTO_PUBLISH
-        value: 'true'
-      - key: GENERATE_TELUGU
-        value: 'true'
-      - key: SETS_PER_DAY
-        value: '2'
-      - key: QUESTIONS_PER_SET
-        value: '15'
+      - key: GEMINI_API_KEY # aistudio.google.com
+        sync: false
+      - key: GROQ_API_KEY # console.groq.com
+        sync: false
+      - key: OPENAI_API_KEY # OpenAI, or any OpenAI-compatible API (set OPENAI_BASE_URL on the admin page)
+        sync: false
+      # First-start defaults for the admin-page settings.
       - key: CARDS_PER_DAY
-        value: '2'
+        value: '5'
       - key: MATERIALS_PER_DAY
         value: '1'
+      - key: SETS_PER_DAY
+        value: '0'
       - key: WEEKLY_MOCK_DAY
         value: SUN
-      - key: ENABLE_INTERNAL_SCHEDULER
-        value: 'true'
-      - key: GENERATION_CRON
-        value: '10 5 * * *'
+      - key: GENERATION_TIME
+        value: '05:10'
       - key: GENERATION_TIMEZONE
         value: Asia/Kolkata
       # Only needed if "Enhanced push security" is on in your Expo project.

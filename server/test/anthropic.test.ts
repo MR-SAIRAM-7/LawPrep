@@ -86,7 +86,12 @@ describe('Anthropic provider', () => {
   it('sends a streaming structured-output request with effort and server-side fallback', async () => {
     const t = fakeTransport(() => stream(sse([{ type: 'text', text: '{"a":1}' }])));
     const res = await anthropicProvider(config, { fetch: t.fetchImpl, maxRetries: 0 }).complete(request);
-    expect(res).toEqual({ json: { a: 1 }, model: 'anthropic:claude-opus-5-5', inputTokens: 1200, outputTokens: 345 });
+    expect(res).toEqual({
+      json: { a: 1 },
+      model: 'anthropic:claude-opus-5-5',
+      inputTokens: 1200,
+      outputTokens: 345,
+    });
 
     const call = t.calls[0];
     expect(call.url).toContain('/v1/messages');
@@ -107,10 +112,9 @@ describe('Anthropic provider', () => {
 
   it('omits the fallback beta when disabled', async () => {
     const t = fakeTransport(() => stream(sse([{ type: 'text', text: '{"a":2}' }])));
-    await anthropicProvider(
-      { ...config, fallbacks: false },
-      { fetch: t.fetchImpl, maxRetries: 0 },
-    ).complete(request);
+    await anthropicProvider({ ...config, fallbacks: false }, { fetch: t.fetchImpl, maxRetries: 0 }).complete(
+      request,
+    );
     expect(t.calls[0].headers.get('anthropic-beta') ?? '').not.toContain('server-side-fallback');
     expect(t.calls[0].body).not.toHaveProperty('fallbacks');
   });

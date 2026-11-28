@@ -113,7 +113,11 @@ export function rankTopics(
   const total = topics.reduce((n, t) => n + (coverage.get(t)?.[measure] ?? 0), 0);
   const rand = seeded(seed);
   return topics
-    .map((t) => ({ t, deficit: weights.get(t)! * (total + 1) - (coverage.get(t)?.[measure] ?? 0), tie: rand() }))
+    .map((t) => ({
+      t,
+      deficit: weights.get(t)! * (total + 1) - (coverage.get(t)?.[measure] ?? 0),
+      tie: rand(),
+    }))
     .sort((a, b) => b.deficit - a.deficit || a.tie - b.tie)
     .map((x) => x.t);
 }
@@ -148,7 +152,9 @@ function setTask(
   usedPrimary.add(primary);
   // Parts with passage questions get a passage in each set, in proportion to the paper.
   const sectionSize = profile.sections.find((s) => s.id === section)?.questionCount ?? count;
-  const passageQuestions = passageShare ? Math.min(Math.max(Math.round((passageShare / sectionSize) * count), 2), 5) : 0;
+  const passageQuestions = passageShare
+    ? Math.min(Math.max(Math.round((passageShare / sectionSize) * count), 2), 5)
+    : 0;
   const reasoningTopic = passageQuestions
     ? (topicsOf(section).find((t) => t.includes('REASONING')) ?? primary)
     : undefined;
@@ -180,7 +186,9 @@ export function dailyPlan(inputs: PlannerInputs): Plan {
   const rotation = sectionRotation(profile);
   for (let i = 0; i < settings.daily.practiceSets; i++) {
     const section = rotation[(dayNumber(day) * settings.daily.practiceSets + i) % rotation.length];
-    tasks.push(setTask(inputs, `${day}:set:${i}`, section, settings.daily.questionsPerSet, when, usedPrimary));
+    tasks.push(
+      setTask(inputs, `${day}:set:${i}`, section, settings.daily.questionsPerSet, when, usedPrimary),
+    );
   }
 
   if (settings.papers.days.includes(weekdayOfKey(day))) {

@@ -47,12 +47,7 @@ import { HttpError, notFound } from '../lib/errors';
 import { isDayKey } from '../lib/time';
 import type { PushService } from '../push/expo';
 import type { Scheduler } from '../scheduler';
-import {
-  availableProviders,
-  defaultSettings,
-  GenerationSettingsSchema,
-  saveSettings,
-} from '../settings';
+import { availableProviders, defaultSettings, GenerationSettingsSchema, saveSettings } from '../settings';
 
 const Status = z.enum(['draft', 'published', 'retired']);
 const Origin = z.enum(['authored', 'ai']);
@@ -192,7 +187,11 @@ export async function adminRoutes(
 
   /** Content per topic against the TG LAWCET mix (from PYQs when available). */
   app.get('/coverage', async () => {
-    const [coverage, pyq, profile] = await Promise.all([topicCoverage(db), pyqTopicCounts(db), getExamProfile(db)]);
+    const [coverage, pyq, profile] = await Promise.all([
+      topicCoverage(db),
+      pyqTopicCounts(db),
+      getExamProfile(db),
+    ]);
     return SECTIONS.map((section) => {
       const w = topicWeights(section, pyq, profile ?? undefined);
       return {
@@ -266,7 +265,8 @@ export async function adminRoutes(
   app.put('/exam-profile', async (req) => {
     const profile = ExamProfileSchema.parse(req.body);
     const ids = profile.sections.flatMap((s) => s.topics.map((t) => t.id));
-    if (new Set(ids).size !== ids.length) throw new HttpError(400, 'Each topic tag can appear only once', 'bad_request');
+    if (new Set(ids).size !== ids.length)
+      throw new HttpError(400, 'Each topic tag can appear only once', 'bad_request');
     if (new Set(profile.sections.map((s) => s.id)).size !== profile.sections.length) {
       throw new HttpError(400, 'Each part can appear only once', 'bad_request');
     }

@@ -2,7 +2,13 @@
  * Prompts for the content generator. Each task sends its parameters as JSON so the
  * instructions stay fixed (and cacheable) while the task data varies.
  */
-import { SECTION_LABELS, topicLabel, type ExamProfile, type SectionId, type TopicId } from '../content/shared';
+import {
+  SECTION_LABELS,
+  topicLabel,
+  type ExamProfile,
+  type SectionId,
+  type TopicId,
+} from '../content/shared';
 
 export interface NewsContext {
   id: string;
@@ -18,7 +24,9 @@ export function examFacts(profile: ExamProfile): string {
   const languageNames: Record<string, string> = { en: 'English', te: 'Telugu', ur: 'Urdu', hi: 'Hindi' };
   const parts = profile.sections.map((s) => {
     const label = SECTION_LABELS[s.id];
-    const passages = s.passageQuestions ? `, ${s.passageQuestions} of them based on comprehension passages` : '';
+    const passages = s.passageQuestions
+      ? `, ${s.passageQuestions} of them based on comprehension passages`
+      : '';
     return `- ${label.part}, ${label.title}: ${s.questionCount} questions${passages}.`;
   });
   const optionStyle =

@@ -404,7 +404,7 @@ export const ADMIN_JS = String.raw`(() => {
 
   async function blueprintTab() {
     const { profile: p } = await api('/exam-profile');
-    const topicRow = (t) => '<tr><td><input data-k="id" value="' + esc(t.id) + '" style="min-width:150px"></td><td><input data-k="label" value="' + esc(t.label) + '" style="min-width:160px"></td><td><input data-k="weight" type="number" min="0" step="0.5" value="' + t.weight + '" style="width:80px"></td><td><button class="btn danger" data-remove>×</button></td></tr>';
+    const topicRow = (t) => '<tr data-topic><td><input data-k="id" value="' + esc(t.id) + '" style="min-width:150px"></td><td><input data-k="label" value="' + esc(t.label) + '" style="min-width:160px"></td><td><input data-k="weight" type="number" min="0" step="0.5" value="' + t.weight + '" style="width:80px"></td><td><button class="btn danger" data-remove>×</button></td></tr>';
     app.innerHTML = '<div id="bp"><h2>Exam blueprint</h2><p class="small muted">The paper pattern and topic list, synced to the app (no app update needed). Model papers, prompts and the topic balance follow it. Weights are expected questions per paper; previous-year papers override them once uploaded. Saving bumps the version so phones download it.</p>' +
       '<div class="card"><div class="grid">' +
       '<div><label for="pname">Name</label><input id="pname" value="' + esc(p.name) + '"></div>' +
@@ -417,7 +417,7 @@ export const ADMIN_JS = String.raw`(() => {
       p.sections.map((s, i) => '<div class="card" data-section="' + i + '"><h3>' + esc(SECTIONS[s.id] || s.id) + '</h3><div class="grid">' +
         '<div><label>Questions in this part</label><input data-f="questionCount" type="number" min="1" value="' + s.questionCount + '"></div>' +
         '<div><label>Of which passage-based</label><input data-f="passageQuestions" type="number" min="0" value="' + (s.passageQuestions || 0) + '"></div></div>' +
-        '<div class="scroll"><table><tr><th>Tag</th><th>Label</th><th>Weight</th><th></th></tr><tbody>' + s.topics.map(topicRow).join('') + '</tbody></table></div>' +
+        '<div class="scroll"><table><thead><tr><th>Tag</th><th>Label</th><th>Weight</th><th></th></tr></thead><tbody data-topics>' + s.topics.map(topicRow).join('') + '</tbody></table></div>' +
         '<div class="row" style="margin-top:8px"><button class="btn secondary" data-add>Add topic</button><span class="small muted" data-sum></span></div></div>').join('') +
       '<div class="row"><button class="btn" id="psave">Save blueprint</button></div></div>';
     const refreshSums = () => document.querySelectorAll('[data-section]').forEach((card) => {
@@ -428,7 +428,7 @@ export const ADMIN_JS = String.raw`(() => {
     bp.addEventListener('input', refreshSums);
     bp.addEventListener('click', (e) => {
       if (e.target.matches('[data-remove]')) { e.target.closest('tr').remove(); refreshSums(); }
-      if (e.target.matches('[data-add]')) { e.target.closest('[data-section]').querySelector('tbody').insertAdjacentHTML('beforeend', topicRow({ id: '', label: '', weight: 1 })); }
+      if (e.target.matches('[data-add]')) { e.target.closest('[data-section]').querySelector('[data-topics]').insertAdjacentHTML('beforeend', topicRow({ id: '', label: '', weight: 1 })); refreshSums(); }
     });
     refreshSums();
     $('#psave').onclick = async () => {
@@ -436,7 +436,7 @@ export const ADMIN_JS = String.raw`(() => {
         id: p.sections[i].id,
         questionCount: Number(card.querySelector('[data-f=questionCount]').value),
         passageQuestions: Number(card.querySelector('[data-f=passageQuestions]').value),
-        topics: [...card.querySelectorAll('tbody tr')].map((tr) => ({ id: tr.querySelector('[data-k=id]').value.trim().toUpperCase().replace(/[^A-Z0-9_]+/g, '_'), label: tr.querySelector('[data-k=label]').value.trim(), weight: Number(tr.querySelector('[data-k=weight]').value) })).filter((t) => t.id && t.label),
+        topics: [...card.querySelectorAll('tr[data-topic]')].map((tr) => ({ id: tr.querySelector('[data-k=id]').value.trim().toUpperCase().replace(/[^A-Z0-9_]+/g, '_'), label: tr.querySelector('[data-k=label]').value.trim(), weight: Number(tr.querySelector('[data-k=weight]').value) })).filter((t) => t.id && t.label),
       }));
       const body = { ...p, name: $('#pname').value.trim(), durationMin: Number($('#pdur').value), negativeMarkPerWrong: Number($('#pneg').value), optionsPerQuestion: Number($('#popts').value), officialUrl: $('#purl').value.trim() || undefined, notes: $('#pnotes').value.trim() || undefined, sections };
       delete body.totalQuestions;

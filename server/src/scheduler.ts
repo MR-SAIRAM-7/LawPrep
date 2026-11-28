@@ -16,7 +16,11 @@ export interface Scheduler {
   next(): Date | null;
 }
 
-export function startScheduler(generation: GenerationService, log: Logger, opts: { catchUpDelayMs?: number } = {}): Scheduler {
+export function startScheduler(
+  generation: GenerationService,
+  log: Logger,
+  opts: { catchUpDelayMs?: number } = {},
+): Scheduler {
   let daily: Cron | null = null;
   let news: Cron | null = null;
 
@@ -46,8 +50,12 @@ export function startScheduler(generation: GenerationService, log: Logger, opts:
       log.info('Automatic generation is off (admin page → Settings); manual and external runs still work.');
       return;
     }
-    daily = new Cron(dailyCron(s.dailyTime), { timezone: s.timezone, protect: true }, () => runDaily('scheduler'));
-    log.info(`Scheduler: daily plan at ${s.dailyTime} (${s.timezone}); next ${daily.nextRun()?.toISOString()}`);
+    daily = new Cron(dailyCron(s.dailyTime), { timezone: s.timezone, protect: true }, () =>
+      runDaily('scheduler'),
+    );
+    log.info(
+      `Scheduler: daily plan at ${s.dailyTime} (${s.timezone}); next ${daily.nextRun()?.toISOString()}`,
+    );
   };
 
   void reschedule().catch((e) => log.warn(`Scheduler not started: ${errorMessage(e)}`));

@@ -406,7 +406,9 @@ describe('corrections', () => {
 
 describe('settings and exam blueprint (no hardcoded schedule or pattern)', () => {
   it('edits what is generated and when, from the admin API', async () => {
-    const current = json<{ settings: Record<string, any> }>(await ctx.app.inject({ url: '/admin/api/settings', headers: ctx.auth })).settings; // eslint-disable-line @typescript-eslint/no-explicit-any
+    const current = json<{ settings: Record<string, any> }>(
+      await ctx.app.inject({ url: '/admin/api/settings', headers: ctx.auth }),
+    ).settings; // eslint-disable-line @typescript-eslint/no-explicit-any
     expect(current.daily.cards).toBe(5);
     expect(current.papers.days).toEqual(['SUN']);
     const next = {
@@ -416,7 +418,12 @@ describe('settings and exam blueprint (no hardcoded schedule or pattern)', () =>
       papers: { days: ['MON'], perDay: 1 },
       content: { ...current.content, guidance: 'Focus on Telangana schemes this month.' },
     };
-    const res = await ctx.app.inject({ method: 'PUT', url: '/admin/api/settings', headers: ctx.auth, payload: next });
+    const res = await ctx.app.inject({
+      method: 'PUT',
+      url: '/admin/api/settings',
+      headers: ctx.auth,
+      payload: next,
+    });
     expect(res.statusCode).toBe(200);
     // Monday 2026-11-30: one paper, two cards, one practice set, no notes.
     const r = await ctx.generation.run({ plan: 'daily', day: '2026-11-30' }, 'test');
@@ -438,10 +445,16 @@ describe('settings and exam blueprint (no hardcoded schedule or pattern)', () =>
   });
 
   it('changes the paper pattern and topics, and phones receive them through sync', async () => {
-    const { profile } = json<{ profile: Record<string, any> }>(await ctx.app.inject({ url: '/admin/api/exam-profile', headers: ctx.auth })); // eslint-disable-line @typescript-eslint/no-explicit-any
+    const { profile } = json<{ profile: Record<string, any> }>(
+      await ctx.app.inject({ url: '/admin/api/exam-profile', headers: ctx.auth }),
+    ); // eslint-disable-line @typescript-eslint/no-explicit-any
     const sections = profile.sections.map((s: { id: string; questionCount: number; topics: unknown[] }) =>
       s.id === 'GK_MA'
-        ? { ...s, questionCount: 20, topics: [...s.topics, { id: 'TELANGANA_MOVEMENT', label: 'Telangana Movement', weight: 2 }] }
+        ? {
+            ...s,
+            questionCount: 20,
+            topics: [...s.topics, { id: 'TELANGANA_MOVEMENT', label: 'Telangana Movement', weight: 2 }],
+          }
         : s,
     );
     const res = await ctx.app.inject({
@@ -454,23 +467,34 @@ describe('settings and exam blueprint (no hardcoded schedule or pattern)', () =>
     const saved = json<{ action: string; version: number }>(res);
     expect(saved.action).toBe('update');
 
-    const m = json<{ examProfiles: { durationMin: number; version: number; sections: { id: string; questionCount: number; topics: { id: string }[] }[] }[] }>(
-      await ctx.app.inject('/v1/manifest'),
-    );
+    const m = json<{
+      examProfiles: {
+        durationMin: number;
+        version: number;
+        sections: { id: string; questionCount: number; topics: { id: string }[] }[];
+      }[];
+    }>(await ctx.app.inject('/v1/manifest'));
     const synced = m.examProfiles[0];
     expect(synced.version).toBe(saved.version);
     expect(synced.durationMin).toBe(80);
-    expect(synced.sections.find((s) => s.id === 'GK_MA')!.topics.some((t) => t.id === 'TELANGANA_MOVEMENT')).toBe(true);
+    expect(
+      synced.sections.find((s) => s.id === 'GK_MA')!.topics.some((t) => t.id === 'TELANGANA_MOVEMENT'),
+    ).toBe(true);
 
     // The next paper follows the new pattern: 20 + 30 + 60 in 80 minutes, and the new topic is usable.
     const r = await ctx.generation.run(
-      { plan: 'custom', tasks: [{ type: 'mock' }, { type: 'card', section: 'GK_MA', topic: 'TELANGANA_MOVEMENT' }] },
+      {
+        plan: 'custom',
+        tasks: [{ type: 'mock' }, { type: 'card', section: 'GK_MA', topic: 'TELANGANA_MOVEMENT' }],
+      },
       'test',
     );
     expect(r.status).toBe('succeeded');
     const paperId = r.stats.published.find((id) => id.startsWith('AI-MOCK-'))!;
     const paper = QuestionSetSchema.parse(
-      json<{ sets: unknown[] }>(await ctx.app.inject({ method: 'POST', url: '/v1/sets/batch', payload: { ids: [paperId] } })).sets[0],
+      json<{ sets: unknown[] }>(
+        await ctx.app.inject({ method: 'POST', url: '/v1/sets/batch', payload: { ids: [paperId] } }),
+      ).sets[0],
     );
     expect(paper.questions.filter((q) => q.section === 'GK_MA')).toHaveLength(20);
     expect(paper.questions).toHaveLength(110);
@@ -478,14 +502,34 @@ describe('settings and exam blueprint (no hardcoded schedule or pattern)', () =>
   });
 
   it('rejects a blueprint with duplicate topics or impossible passage counts', async () => {
-    const { profile } = json<{ profile: Record<string, any> }>(await ctx.app.inject({ url: '/admin/api/exam-profile', headers: ctx.auth })); // eslint-disable-line @typescript-eslint/no-explicit-any
+    const { profile } = json<{ profile: Record<string, any> }>(
+      await ctx.app.inject({ url: '/admin/api/exam-profile', headers: ctx.auth }),
+    ); // eslint-disable-line @typescript-eslint/no-explicit-any
     const dupe = profile.sections.map((s: { id: string; topics: { id: string }[] }) =>
       s.id === 'LAW_APTITUDE' ? { ...s, topics: [...s.topics, s.topics[0]] } : s,
     );
-    expect((await ctx.app.inject({ method: 'PUT', url: '/admin/api/exam-profile', headers: ctx.auth, payload: { ...profile, sections: dupe } })).statusCode).toBe(400);
+    expect(
+      (
+        await ctx.app.inject({
+          method: 'PUT',
+          url: '/admin/api/exam-profile',
+          headers: ctx.auth,
+          payload: { ...profile, sections: dupe },
+        })
+      ).statusCode,
+    ).toBe(400);
     const tooMany = profile.sections.map((s: { id: string; questionCount: number }) =>
       s.id === 'LAW_APTITUDE' ? { ...s, passageQuestions: s.questionCount + 1 } : s,
     );
-    expect((await ctx.app.inject({ method: 'PUT', url: '/admin/api/exam-profile', headers: ctx.auth, payload: { ...profile, sections: tooMany } })).statusCode).toBe(400);
+    expect(
+      (
+        await ctx.app.inject({
+          method: 'PUT',
+          url: '/admin/api/exam-profile',
+          headers: ctx.auth,
+          payload: { ...profile, sections: tooMany },
+        })
+      ).statusCode,
+    ).toBe(400);
   });
 });

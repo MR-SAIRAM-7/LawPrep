@@ -35,7 +35,9 @@ export function examPatternText(profile: ExamProfile | undefined): string {
   if (!profile) return '';
   const parts = profile.sections.map((s) => s.questionCount).join(' + ');
   const negative =
-    profile.negativeMarkPerWrong > 0 ? `−${profile.negativeMarkPerWrong} per wrong answer` : 'no negative marking';
+    profile.negativeMarkPerWrong > 0
+      ? `−${profile.negativeMarkPerWrong} per wrong answer`
+      : 'no negative marking';
   return `${profile.totalQuestions} questions (${parts}) · ${profile.durationMin} minutes · ${negative}`;
 }
 

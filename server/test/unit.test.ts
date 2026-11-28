@@ -66,7 +66,11 @@ describe('config', () => {
     });
     expect(c.writers).toEqual(['anthropic', 'gemini', 'groq']);
     expect(c.checkers[0]).not.toBe(c.writers[0]);
-    const onlyGroq = loadConfig({ DATABASE_URL: 'postgres://x/y', GROQ_API_KEY: 'q', LLM_WRITERS: 'gemini,groq' });
+    const onlyGroq = loadConfig({
+      DATABASE_URL: 'postgres://x/y',
+      GROQ_API_KEY: 'q',
+      LLM_WRITERS: 'gemini,groq',
+    });
     expect(onlyGroq.writers).toEqual(['groq']);
     expect(onlyGroq.warnings[0]).toMatch(/gemini.*no API key/);
   });
@@ -91,7 +95,10 @@ describe('exam blueprint (from content/exam-profiles.yaml)', () => {
     }
   });
   it('follows a changed pattern', () => {
-    const changed = { ...profile, sections: profile.sections.map((s) => ({ ...s, questionCount: s.questionCount * 2 })) };
+    const changed = {
+      ...profile,
+      sections: profile.sections.map((s) => ({ ...s, questionCount: s.questionCount * 2 })),
+    };
     expect(paperPattern(changed).sections.LAW_APTITUDE).toBe(2 * paperPattern(profile).sections.LAW_APTITUDE);
   });
   it('switches to previous-year weights once enough PYQs are tagged', () => {
@@ -122,12 +129,24 @@ describe('planner', () => {
     papers: { days: ['SUN' as const], perDay: 1 },
   };
   it('plans 5 cards and a note every day and a paper on the chosen weekday', () => {
-    const sunday = dailyPlan({ day: '2026-11-29', settings, profile, coverage: new Map(), pyqCounts: new Map() });
+    const sunday = dailyPlan({
+      day: '2026-11-29',
+      settings,
+      profile,
+      coverage: new Map(),
+      pyqCounts: new Map(),
+    });
     expect(sunday.tasks.filter((t) => t.type === 'mock')).toHaveLength(1);
     expect(sunday.tasks.filter((t) => t.type === 'card')).toHaveLength(5);
     expect(sunday.tasks.filter((t) => t.type === 'material')).toHaveLength(1);
     expect(sunday.tasks.filter((t) => t.type === 'set')).toHaveLength(0);
-    const saturday = dailyPlan({ day: '2026-11-28', settings, profile, coverage: new Map(), pyqCounts: new Map() });
+    const saturday = dailyPlan({
+      day: '2026-11-28',
+      settings,
+      profile,
+      coverage: new Map(),
+      pyqCounts: new Map(),
+    });
     expect(saturday.tasks.some((t) => t.type === 'mock')).toBe(false);
     expect(new Set(sunday.tasks.map((t) => t.slot)).size).toBe(sunday.tasks.length);
   });
@@ -136,7 +155,13 @@ describe('planner', () => {
       daily: { cards: 0, notes: 0, practiceSets: 4, questionsPerSet: 10 },
       papers: { days: ['WED' as const, 'SAT' as const], perDay: 2 },
     };
-    const plan = dailyPlan({ day: '2026-11-28', settings: custom, profile, coverage: new Map(), pyqCounts: new Map() });
+    const plan = dailyPlan({
+      day: '2026-11-28',
+      settings: custom,
+      profile,
+      coverage: new Map(),
+      pyqCounts: new Map(),
+    });
     expect(plan.tasks.filter((t) => t.type === 'mock')).toHaveLength(2);
     const sets = plan.tasks.filter((t) => t.type === 'set');
     expect(sets).toHaveLength(4);
@@ -157,16 +182,25 @@ describe('planner', () => {
         },
       ]),
     );
-    expect(rankTopics('LAW_APTITUDE', 'questions', coverage, new Map(), 'seed', new Set(), profile)[0]).toBe('TORTS');
+    expect(rankTopics('LAW_APTITUDE', 'questions', coverage, new Map(), 'seed', new Set(), profile)[0]).toBe(
+      'TORTS',
+    );
   });
   it('plans new topics added to the profile', () => {
     const extended = {
       ...profile,
       sections: profile.sections.map((s) =>
-        s.id === 'GK_MA' ? { ...s, topics: [...s.topics, { id: 'TELANGANA_MOVEMENT', label: 'Telangana Movement', weight: 30 }] } : s,
+        s.id === 'GK_MA'
+          ? {
+              ...s,
+              topics: [...s.topics, { id: 'TELANGANA_MOVEMENT', label: 'Telangana Movement', weight: 30 }],
+            }
+          : s,
       ),
     };
-    expect(rankTopics('GK_MA', 'cards', new Map(), new Map(), 'x', new Set(), extended)[0]).toBe('TELANGANA_MOVEMENT');
+    expect(rankTopics('GK_MA', 'cards', new Map(), new Map(), 'x', new Set(), extended)[0]).toBe(
+      'TELANGANA_MOVEMENT',
+    );
   });
 });
 

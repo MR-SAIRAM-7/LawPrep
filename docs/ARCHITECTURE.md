@@ -8,7 +8,7 @@ How the code is organised and the rules that keep it maintainable. Product decis
 
 **Backend (`server/`):** Node 22 · Fastify 5 · Postgres 16 + Drizzle ORM · Zod · Anthropic SDK (Claude) · pino · croner · esbuild · Vitest. Deployed on Render from `render.yaml`.
 
-LawPrep is for one exam, TG LAWCET (5-year LL.B.): `src/config/exam.ts` names it and the exam profile in `content/exam-profiles.yaml` holds its pattern.
+LawPrep is for one exam, TG LAWCET (5-year LL.B.). Its pattern **and its topic list** are data: the exam profile (`content/exam-profiles.yaml` → seed and backend; editable on the admin page → synced to phones). `domain/content/taxonomy.ts` keeps a registry that `configureTaxonomy` fills from the profile — strict on the server and in the content tools (unknown tags rejected), lenient in the app (new tags from the server always display).
 
 Everything runs in **Expo Go**, so day-to-day testing needs no build: `npm start`, scan the QR code with Expo Go on the phone.
 
@@ -51,6 +51,7 @@ Test screen ─► useTestSession ─► attemptRepo (autosave every change)
 Screens ─► useQuery(() => repo.query()) ─► re-runs after notifyDataChanged()
 ```
 
+- **Background sync** (`services/backgroundSync.ts`, registered from `index.js` before the router): Android runs it every few hours even when the app is closed.
 - **Sync** (`services/syncService.ts`): `GET /v1/manifest` lists every released set, card and study note with its version; `domain/content/sync.ts` diffs it against local versions; changed items come from `POST /v1/{sets,cards,materials}/batch` and are validated with the shared schema before one upsert transaction. A "new content" push triggers a sync.
 - **SQLite is synchronous** (expo-sqlite). Repository functions return values directly. Keep queries cheap; the dataset is thousands of rows, not millions.
 - **`useQuery`** (`src/db/useQuery.ts`) memoises a query and re-runs it when a dependency changes or any service calls `notifyDataChanged()`.
@@ -129,7 +130,9 @@ server/src/
   content/               repo.ts (all content SQL, versioning), importBundle.ts, pyqImport.ts, bootstrap.ts
   generation/            planner → generator → assemble (QA) → verify; prompts, drafts (output schemas),
                          blueprint (TG paper + topic mix), news (RSS), runs, service (lock + idempotency)
-  generation/llm/        anthropic.ts (Claude, structured outputs, streaming, fallbacks), mock.ts (offline)
+  generation/llm/        anthropic.ts (Claude: SDK, structured outputs, streaming, fallbacks), gemini.ts,
+                         openaiCompatible.ts (Groq, OpenAI, OpenRouter…), chain.ts, registry.ts, mock.ts
+  settings.ts            runtime settings (admin page) with env-var defaults
   push/expo.ts           Expo push notifications
   db/                    Postgres schema; migrations in server/drizzle (run on startup)
 ```
@@ -140,6 +143,7 @@ server/src/
 2. **Visibility.** The public API returns only published or retired content whose `release_at` has passed. Drafts and future sets never leave the server.
 3. **Idempotent generation.** Every planned task has a slot key (`2026-11-28:set:0`). A slot that already produced content is skipped, and a Postgres advisory lock allows one run at a time. The scheduler, the Render instance waking up, GitHub Actions and the admin page can all trigger the daily plan safely.
 4. **Every generated question** passes the shared `QuestionSchema`, the QA rules in `generation/assemble.ts`, a duplicate check, and a blind check in which a second model call must reach the same answer without seeing the key. Current affairs must cite a fetched news item.
-5. **TG LAWCET mix.** `generation/blueprint.ts` holds the official part sizes and an estimated topic mix; `topicWeights` switches to the mix of uploaded previous-year papers once there are enough. `generation/planner.ts` fills the topics furthest below their share.
+5. **Nothing about the content is hard-coded.** `settings.ts` stores what to generate and when (cards, notes, practice sets, model-paper weekdays, Telugu, feeds, writer guidance, providers and models) in the `app_settings` table, edited on the admin page; environment variables only seed it. `generation/blueprint.ts` reads part sizes, passage questions, duration and topic weights from the exam profile; `topicWeights` switches to the mix of uploaded previous-year papers once there are enough; `generation/planner.ts` fills the topics furthest below their share. Prompts take their exam facts from the profile.
+6. **Models.** `generation/llm/registry.ts` builds a writer chain and a checker chain from the settings and the API keys present (Claude via the Anthropic SDK; Gemini; Groq and any OpenAI-compatible API over REST). `chain.ts` falls through to the next provider on failure and disables one whose key is rejected; the checker defaults to a different provider than the writer.
 
 **Tests:** `cd server && npm test` runs unit tests and end-to-end API tests against a real Postgres (`TEST_DATABASE_URL`) with the offline mock model. CI runs them with a Postgres service container.

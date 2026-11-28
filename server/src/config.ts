@@ -125,7 +125,10 @@ const EnvSchema = z.object({
   /** Run the daily plan inside the web process (in addition to any external trigger). */
   ENABLE_INTERNAL_SCHEDULER: bool(true),
   /** First-boot daily run time (HH:MM in GENERATION_TIMEZONE); then edited on the admin page. */
-  GENERATION_TIME: z.string().regex(/^\d{1,2}:\d{2}$/, 'Use HH:MM').default('05:10'),
+  GENERATION_TIME: z
+    .string()
+    .regex(/^\d{1,2}:\d{2}$/, 'Use HH:MM')
+    .default('05:10'),
   GENERATION_TIMEZONE: z.string().default('Asia/Kolkata'),
 
   NEWS_FEEDS: list(DEFAULT_NEWS_FEEDS),

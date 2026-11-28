@@ -7,7 +7,14 @@
  */
 import { z } from 'zod';
 
-import { isTopic, isTopicInSection, SECTIONS, TOPIC_ID_PATTERN, type SectionId, type TopicId } from './taxonomy';
+import {
+  isTopic,
+  isTopicInSection,
+  SECTIONS,
+  TOPIC_ID_PATTERN,
+  type SectionId,
+  type TopicId,
+} from './taxonomy';
 
 export const LANGUAGES = ['en', 'te'] as const;
 export type Language = (typeof LANGUAGES)[number];
