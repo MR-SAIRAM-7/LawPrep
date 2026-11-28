@@ -112,6 +112,7 @@ export function SettingsScreen() {
           options={[
             { value: 'en' as const, label: 'English' },
             { value: 'te' as const, label: 'తెలుగు' },
+            { value: 'both' as const, label: t('settings.contentBoth') },
           ]}
           value={s.contentLanguage}
           onChange={(contentLanguage) => s.update({ contentLanguage })}

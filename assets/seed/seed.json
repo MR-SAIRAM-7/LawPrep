@@ -1,39 +1,8 @@
 {
-  "seedVersion": 1,
-  "contentHash": "4d82c5104e299fd7",
-  "generatedAt": "2026-11-28T05:46:32.316Z",
+  "seedVersion": 4,
+  "contentHash": "303951b9a5365a6c",
+  "generatedAt": "2026-11-28T06:25:02.963Z",
   "examProfiles": [
-    {
-      "id": "AP_LAWCET_5Y",
-      "name": "AP LAWCET (5-year LLB)",
-      "state": "AP",
-      "level": "5Y",
-      "durationMin": 90,
-      "optionsPerQuestion": 4,
-      "negativeMarkPerWrong": 0,
-      "sections": [
-        {
-          "id": "GK_MA",
-          "questionCount": 30
-        },
-        {
-          "id": "CURRENT_AFFAIRS",
-          "questionCount": 30
-        },
-        {
-          "id": "LAW_APTITUDE",
-          "questionCount": 60
-        }
-      ],
-      "languages": [
-        "en",
-        "te"
-      ],
-      "officialUrl": "https://cets.apsche.ap.gov.in/LAWCET",
-      "notes": "Based on past information bulletins. Confirm with the 2027 bulletin.",
-      "version": 1,
-      "totalQuestions": 120
-    },
     {
       "id": "TG_LAWCET_5Y",
       "name": "TG LAWCET (5-year LLB)",
@@ -41,6 +10,7 @@
       "level": "5Y",
       "durationMin": 90,
       "optionsPerQuestion": 4,
+      "optionLabels": "numeric",
       "negativeMarkPerWrong": 0,
       "sections": [
         {
@@ -62,8 +32,40 @@
         "ur"
       ],
       "officialUrl": "https://lawcet.tgche.ac.in",
-      "notes": "Section split assumed to match AP. Confirm with the 2027 bulletin.",
-      "version": 1,
+      "notes": "Confirmed from the TG LAWCET-2026 syllabus and instruction booklet: 120 questions, 90 minutes, no negative marking; Part C has 10 questions on legal comprehension passages; question types are multiple choice and matching items; Intermediate level for the 5-year course. The official syllabus gives no topic list for Part A (General Knowledge and Mental Ability).",
+      "version": 2,
+      "totalQuestions": 120
+    },
+    {
+      "id": "AP_LAWCET_5Y",
+      "name": "AP LAWCET (5-year LLB)",
+      "state": "AP",
+      "level": "5Y",
+      "durationMin": 90,
+      "optionsPerQuestion": 4,
+      "optionLabels": "numeric",
+      "negativeMarkPerWrong": 0,
+      "sections": [
+        {
+          "id": "GK_MA",
+          "questionCount": 30
+        },
+        {
+          "id": "CURRENT_AFFAIRS",
+          "questionCount": 30
+        },
+        {
+          "id": "LAW_APTITUDE",
+          "questionCount": 60
+        }
+      ],
+      "languages": [
+        "en",
+        "te"
+      ],
+      "officialUrl": "https://cets.apsche.ap.gov.in/LAWCET",
+      "notes": "Not verified against the AP bulletin. Confirm the pattern and option numbering before relying on it.",
+      "version": 2,
       "totalQuestions": 120
     }
   ],
@@ -157,17 +159,17 @@
             {
               "key": "C",
               "text": {
-                "en": "Article 32"
+                "en": "Article 368"
               }
             },
             {
               "key": "D",
               "text": {
-                "en": "Article 368"
+                "en": "Article 32"
               }
             }
           ],
-          "correct": "C",
+          "correct": "D",
           "explanation": {
             "en": "Article 32 gives the right to move the Supreme Court to enforce Fundamental Rights. Dr Ambedkar called it the heart and soul of the Constitution in the Constituent Assembly."
           },
@@ -467,19 +469,19 @@
             {
               "key": "A",
               "text": {
-                "en": "Rylands v. Fletcher"
+                "en": "Donoghue v. Stevenson"
               }
             },
             {
               "key": "B",
               "text": {
-                "en": "M.C. Mehta v. Union of India"
+                "en": "Rylands v. Fletcher"
               }
             },
             {
               "key": "C",
               "text": {
-                "en": "Donoghue v. Stevenson"
+                "en": "M.C. Mehta v. Union of India"
               }
             },
             {
@@ -489,7 +491,7 @@
               }
             }
           ],
-          "correct": "C",
+          "correct": "A",
           "explanation": {
             "en": "In Donoghue v. Stevenson (1932), Lord Atkin said we must take reasonable care to avoid acts or omissions we can reasonably foresee would be likely to injure our \"neighbour\"."
           },
@@ -581,6 +583,182 @@
           "correct": "C",
           "explanation": {
             "en": "Apply only the given principle: the shopkeeper owes customers a duty of care, leaving a wet floor unmarked breaches it, and the injury results from the breach. Intention is not required for negligence."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-LAW-01-Q012",
+          "setId": "SAMPLE-LAW-01",
+          "position": 12,
+          "section": "LAW_APTITUDE",
+          "topic": "LEGAL_REASONING",
+          "difficulty": "medium",
+          "question": {
+            "en": "According to the passage, which of the following is NOT valid consent for this defence?"
+          },
+          "passage": {
+            "id": "SAMPLE-PASSAGE-VOLENTI",
+            "title": "Consent as a defence (volenti non fit injuria)",
+            "text": {
+              "en": "A person who freely and voluntarily agrees to run a known risk cannot later complain of the harm that results from it. This principle, expressed in the maxim volenti non fit injuria, is a defence in the law of torts. The consent must be free: consent obtained by fraud or under compulsion is not valid. Knowing about a risk is not the same as agreeing to it. A worker who knows that a machine is dangerous has not, for that reason alone, agreed to bear the risk of being injured by it. The defence also does not apply where the defendant's own negligence created a danger beyond the risk the injured person agreed to."
+            }
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "Consent given freely to a known risk"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "Agreement to a risk after being told about it"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "Consent obtained by fraud"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "A voluntary decision to take part in a risky activity"
+              }
+            }
+          ],
+          "correct": "C",
+          "explanation": {
+            "en": "The passage says the consent must be free, and that consent obtained by fraud or under compulsion is not valid."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-LAW-01-Q013",
+          "setId": "SAMPLE-LAW-01",
+          "position": 13,
+          "section": "LAW_APTITUDE",
+          "topic": "LEGAL_REASONING",
+          "difficulty": "medium",
+          "question": {
+            "en": "A factory worker knows that a crane often swings stones over his head, but he never agreed to accept the risk of injury. A stone falls and injures him. Based only on the passage:"
+          },
+          "passage": {
+            "id": "SAMPLE-PASSAGE-VOLENTI",
+            "title": "Consent as a defence (volenti non fit injuria)",
+            "text": {
+              "en": "A person who freely and voluntarily agrees to run a known risk cannot later complain of the harm that results from it. This principle, expressed in the maxim volenti non fit injuria, is a defence in the law of torts. The consent must be free: consent obtained by fraud or under compulsion is not valid. Knowing about a risk is not the same as agreeing to it. A worker who knows that a machine is dangerous has not, for that reason alone, agreed to bear the risk of being injured by it. The defence also does not apply where the defendant's own negligence created a danger beyond the risk the injured person agreed to."
+            }
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "The employer can use the defence because the worker knew of the risk"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "The worker cannot claim because he continued working"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "The defence applies because all factory work is risky"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "The defence fails because knowing about a risk is not the same as agreeing to it"
+              }
+            }
+          ],
+          "correct": "D",
+          "explanation": {
+            "en": "The passage states that knowing about a risk is not the same as agreeing to it, so the worker’s knowledge alone does not give the employer the defence."
+          },
+          "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
+          "reviewStatus": "sample",
+          "version": 1
+        },
+        {
+          "id": "SAMPLE-LAW-01-Q014",
+          "setId": "SAMPLE-LAW-01",
+          "position": 14,
+          "section": "LAW_APTITUDE",
+          "topic": "LEGAL_MAXIMS",
+          "difficulty": "medium",
+          "question": {
+            "en": "Match List I (maxims) with List II (meanings) and choose the correct answer."
+          },
+          "match": {
+            "left": [
+              {
+                "en": "Res judicata"
+              },
+              {
+                "en": "Ubi jus ibi remedium"
+              },
+              {
+                "en": "Caveat emptor"
+              },
+              {
+                "en": "Nemo judex in causa sua"
+              }
+            ],
+            "right": [
+              {
+                "en": "Let the buyer beware"
+              },
+              {
+                "en": "No one should be a judge in their own cause"
+              },
+              {
+                "en": "A matter already decided cannot be raised again"
+              },
+              {
+                "en": "Where there is a right, there is a remedy"
+              }
+            ]
+          },
+          "options": [
+            {
+              "key": "A",
+              "text": {
+                "en": "a-iii, b-iv, c-i, d-ii"
+              }
+            },
+            {
+              "key": "B",
+              "text": {
+                "en": "a-iv, b-iii, c-ii, d-i"
+              }
+            },
+            {
+              "key": "C",
+              "text": {
+                "en": "a-iii, b-i, c-iv, d-ii"
+              }
+            },
+            {
+              "key": "D",
+              "text": {
+                "en": "a-ii, b-iv, c-i, d-iii"
+              }
+            }
+          ],
+          "correct": "A",
+          "explanation": {
+            "en": "Res judicata: a matter already decided cannot be raised again. Ubi jus ibi remedium: where there is a right, there is a remedy. Caveat emptor: let the buyer beware. Nemo judex in causa sua: no one should be a judge in their own cause."
           },
           "source": "Original sample question (LawPrep skeleton) — replace with reviewed content",
           "reviewStatus": "sample",

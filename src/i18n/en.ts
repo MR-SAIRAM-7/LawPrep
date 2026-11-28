@@ -83,6 +83,10 @@ export const en = {
   'instructions.startPractice': 'Practise untimed with feedback',
 
   'test.question': 'Q {n} of {total}',
+  'test.passage': 'Passage',
+  'test.listI': 'List I',
+  'test.listII': 'List II',
+  'test.language': 'Change language (English, Telugu, both)',
   'test.mark': 'Mark',
   'test.unmark': 'Unmark',
   'test.clear': 'Clear',
@@ -168,6 +172,7 @@ export const en = {
   'settings.examDate': 'Exam date (YYYY-MM-DD)',
   'settings.target': 'Target score',
   'settings.content': 'Content language',
+  'settings.contentBoth': 'Both (like the exam)',
   'settings.learning': 'Learning',
   'settings.askConfidence': 'Ask how sure I am in practice',
   'settings.gamification': 'Streaks, XP and badges',

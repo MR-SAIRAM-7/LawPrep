@@ -10,15 +10,16 @@ import { t } from '@/i18n';
 import { cardProgressRepo, type Familiarity } from '@/repositories/cardProgressRepo';
 import { contentRepo } from '@/repositories/contentRepo';
 import { sessionService } from '@/services/sessionService';
-import { useSettings } from '@/stores/settings';
-import { Button, Card, ChipGroup, Pill, Row, Screen, SectionTitle, Text } from '@/ui';
+import { Bilingual, Button, Card, ChipGroup, Pill, Row, Screen, SectionTitle, Text } from '@/ui';
 
-import { OptionButton } from '../test/components';
+import { useContentLanguage, useOptionLabel } from '../shared/display';
+import { MatchTable, OptionButton, PassageBlock } from '../test/components';
 
 export function CardScreen() {
   const { cardId } = useLocalSearchParams<{ cardId: string }>();
   const router = useRouter();
-  const lang = useSettings((s) => s.contentLanguage);
+  const { mode, primary } = useContentLanguage();
+  const label = useOptionLabel();
   const [answers, setAnswers] = useState<Record<string, string>>({});
 
   const data = useQuery(() => {
@@ -42,7 +43,6 @@ export function CardScreen() {
 
   if (!data) return null;
   const { card, progress, checks } = data;
-  const L = (text: Parameters<typeof localized>[0]) => localized(text, lang);
 
   const answer = (questionId: string, key: string, correctKey: string) => {
     if (answers[questionId]) return;
@@ -57,7 +57,7 @@ export function CardScreen() {
 
   const practise = (ids?: string[]) => {
     const id = ids?.length
-      ? sessionService.startQuestions(ids, L(card.title))
+      ? sessionService.startQuestions(ids, localized(card.title, primary))
       : sessionService.startPractice({
           section: card.section,
           topic: card.topic,
@@ -71,9 +71,7 @@ export function CardScreen() {
     <Screen edges={[]}>
       <Stack.Screen options={{ title: TOPIC_LABELS[card.topic] }} />
       <View style={{ gap: 6 }}>
-        <Text variant="title" lang={lang}>
-          {L(card.title)}
-        </Text>
+        <Bilingual text={card.title} mode={mode} variant="title" />
         <Row wrap>
           {card.subtopic ? <Pill label={card.subtopic} /> : null}
           {card.isSample ? <Pill label={t('common.sample')} tone="accent" /> : null}
@@ -81,14 +79,14 @@ export function CardScreen() {
         </Row>
       </View>
 
-      <Text lang={lang}>{L(card.explanation)}</Text>
+      <Bilingual text={card.explanation} mode={mode} />
 
       {card.example ? (
         <Card>
           <Text variant="label" tone="muted">
             {t('card.example')}
           </Text>
-          <Text lang={lang}>{L(card.example)}</Text>
+          <Bilingual text={card.example} mode={mode} />
         </Card>
       ) : null}
 
@@ -110,9 +108,7 @@ export function CardScreen() {
         <Text variant="label" tone="primary">
           {t('card.remember')}
         </Text>
-        <Text variant="bodyStrong" lang={lang}>
-          {L(card.remember)}
-        </Text>
+        <Bilingual text={card.remember} mode={mode} variant="bodyStrong" />
       </Card>
 
       {card.trap ? (
@@ -120,7 +116,7 @@ export function CardScreen() {
           <Text variant="label" tone="danger">
             {t('card.trap')}
           </Text>
-          <Text lang={lang}>{L(card.trap)}</Text>
+          <Bilingual text={card.trap} mode={mode} />
         </Card>
       ) : null}
 
@@ -131,14 +127,15 @@ export function CardScreen() {
             const chosen = answers[q.id];
             return (
               <Card key={q.id}>
-                <Text variant="bodyStrong" lang={lang}>
-                  {L(q.question)}
-                </Text>
+                {q.passage ? <PassageBlock passage={q.passage} mode={mode} /> : null}
+                <Bilingual text={q.question} mode={mode} variant="bodyStrong" />
+                {q.match ? <MatchTable match={q.match} mode={mode} /> : null}
                 {q.options.map((o) => (
                   <OptionButton
                     key={o.key}
                     option={o}
-                    lang={lang}
+                    label={label(o.key)}
+                    mode={mode}
                     disabled={Boolean(chosen)}
                     state={
                       !chosen
@@ -152,7 +149,7 @@ export function CardScreen() {
                     onPress={() => answer(q.id, o.key, q.correctKey)}
                   />
                 ))}
-                {chosen && q.explanation ? <Text lang={lang}>{L(q.explanation)}</Text> : null}
+                {chosen ? <Bilingual text={q.explanation} mode={mode} /> : null}
               </Card>
             );
           })}

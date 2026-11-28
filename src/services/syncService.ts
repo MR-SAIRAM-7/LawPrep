@@ -55,6 +55,8 @@ function toQuestionSet(set: RemoteSet, questions: RemoteQuestion[]): QuestionSet
       subtopic: q.subtopic ?? undefined,
       difficulty: q.difficulty ?? undefined,
       question: q.question,
+      passage: q.passage ?? undefined,
+      match: q.match ?? undefined,
       options: q.options,
       correct: q.correct_key,
       explanation: q.explanation ?? undefined,

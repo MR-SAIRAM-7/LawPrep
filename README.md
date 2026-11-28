@@ -1,6 +1,6 @@
 # LawPrep
 
-An offline-first Android app that coaches one learner through the **5-year LLB LAWCET** (Andhra Pradesh / Telangana): learn concepts, practise, take realistic timed mocks, review every answer, revise on a spaced schedule, and track honest progress.
+An offline-first Android app that coaches one learner through the **5-year LLB LAWCET** (Telangana; an AP profile is included but unverified): learn concepts, practise, take realistic timed mocks, review every answer, revise on a spaced schedule, and track honest progress.
 
 Built with **React Native + Expo (TypeScript)**, so Android builds run in the cloud on **EAS** — no Android Studio needed.
 
@@ -9,20 +9,21 @@ Built with **React Native + Expo (TypeScript)**, so Android builds run in the cl
 
 ## What's in the app today
 
-| Area                                                                                                                      | Status                                      |
-| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Home: exam countdown, resume, today's revision, daily challenge, practice target, focus topic, maxim of the day           | ✅                                          |
-| Learn: concept cards by topic, quick checks, "have you studied this?" diagnostic                                          | ✅                                          |
-| Practice: by section / topic / size, unseen first, instant feedback, confidence rating, wrong & bookmarked sets           | ✅                                          |
-| Mocks: instructions, timed test, CBT palette, mark for review, auto-submit, resume after the app is killed                | ✅                                          |
-| Result: score, sections, pacing checkpoints, weakest topics, retry wrong answers                                          | ✅                                          |
-| Review: filters, correct vs chosen, explanations, "Learn this concept", error tags, bookmarks, notes, "answer corrected"  | ✅                                          |
-| Progress: first-exposure vs all toggle, trend, section and topic accuracy, mastery tiers, error-tag mix, confidence check | ✅                                          |
-| Revision queue (1 / 3 / 7 / 14 days), XP ledger, streaks, rest tokens, board-exam mode                                    | ✅                                          |
-| Settings: exam profile (AP / TG), exam date, English / Telugu content, reminders, gamification toggle                     | ✅                                          |
-| Supabase content sync (list → diff → download)                                                                            | ✅ code ready — needs your Supabase project |
-| Content tooling: validate, build seed, upload to Supabase                                                                 | ✅                                          |
-| Sample content: 33 questions, 6 concept cards (clearly marked **sample**)                                                 | ⚠️ replace with reviewed content            |
+| Area                                                                                                                         | Status                                      |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Home: exam countdown, resume, today's revision, daily challenge, practice target, focus topic, maxim of the day              | ✅                                          |
+| Learn: concept cards by topic, quick checks, "have you studied this?" diagnostic                                             | ✅                                          |
+| Practice: by section / topic / size, unseen first, instant feedback, confidence rating, wrong & bookmarked sets              | ✅                                          |
+| Mocks: instructions, timed test, CBT palette, mark for review, auto-submit, resume after the app is killed                   | ✅                                          |
+| TG exam formats: options numbered 1–4, passage-based questions, matching items (List I / List II), English + Telugu together | ✅                                          |
+| Result: score, sections, pacing checkpoints, weakest topics, retry wrong answers                                             | ✅                                          |
+| Review: filters, correct vs chosen, explanations, "Learn this concept", error tags, bookmarks, notes, "answer corrected"     | ✅                                          |
+| Progress: first-exposure vs all toggle, trend, section and topic accuracy, mastery tiers, error-tag mix, confidence check    | ✅                                          |
+| Revision queue (1 / 3 / 7 / 14 days), XP ledger, streaks, rest tokens, board-exam mode                                       | ✅                                          |
+| Settings: exam profile (AP / TG), exam date, English / Telugu content, reminders, gamification toggle                        | ✅                                          |
+| Supabase content sync (list → diff → download)                                                                               | ✅ code ready — needs your Supabase project |
+| Content tooling: validate, build seed, upload to Supabase                                                                    | ✅                                          |
+| Sample content: 36 questions, 6 concept cards, 1 passage (clearly marked **sample**)                                         | ⚠️ replace with reviewed content            |
 
 ## Quick start (no build needed)
 

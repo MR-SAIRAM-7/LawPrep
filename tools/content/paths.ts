@@ -6,6 +6,7 @@ export const CONTENT_DIR = path.join(ROOT, 'content');
 export const paths = {
   examProfiles: path.join(CONTENT_DIR, 'exam-profiles.yaml'),
   sets: path.join(CONTENT_DIR, 'sets.csv'),
+  passages: path.join(CONTENT_DIR, 'passages.yaml'),
   questionsDir: path.join(CONTENT_DIR, 'questions'),
   cardsDir: path.join(CONTENT_DIR, 'cards'),
   buildDir: path.join(CONTENT_DIR, 'build'),

@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { useQuery } from '@/db/useQuery';
-import { localized } from '@/domain/content/schema';
+import { localized, primaryLanguage } from '@/domain/content/schema';
 import { isTopic, sectionOfTopic, TOPIC_LABELS, type TopicId } from '@/domain/content/taxonomy';
 import { t } from '@/i18n';
 import { cardProgressRepo } from '@/repositories/cardProgressRepo';
@@ -17,7 +17,7 @@ const TIER_TONE = { NONE: 'default', BRONZE: 'accent', SILVER: 'default', GOLD: 
 export function TopicScreen() {
   const { topic: raw } = useLocalSearchParams<{ topic: string }>();
   const router = useRouter();
-  const lang = useSettings((s) => s.contentLanguage);
+  const lang = primaryLanguage(useSettings((s) => s.contentLanguage));
   const topic = (isTopic(raw) ? raw : 'CONSTITUTION') as TopicId;
 
   const data = useQuery(() => {

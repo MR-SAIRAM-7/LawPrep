@@ -38,7 +38,9 @@ create table if not exists public.questions (
   subtopic         text,
   difficulty       text,
   question         jsonb not null,                 -- {"en": "...", "te": "..."}
-  options          jsonb not null,                 -- [{"key":"A","text":{"en":"...","te":"..."}}, ...]
+  passage          jsonb,                          -- {"id": "...", "title": "...", "text": {"en": "...", "te": "..."}}
+  match            jsonb,                          -- {"left": [{"en": ...}], "right": [{"en": ...}]}
+  options          jsonb not null,                 -- [{"key":"A","text":{"en":"...","te":"..."}}, ...] (shown as 1-4)
   correct_key      text not null,
   explanation      jsonb,                          -- {"en": "...", "te": "..."}
   source           text,

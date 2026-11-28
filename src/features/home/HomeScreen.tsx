@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Pressable } from 'react-native';
 
 import { useQuery } from '@/db/useQuery';
-import { localized } from '@/domain/content/schema';
 import { TOPIC_LABELS } from '@/domain/content/taxonomy';
 import { seededRandom } from '@/domain/practice/selection';
 import { t } from '@/i18n';
@@ -16,7 +15,19 @@ import { gamificationService } from '@/services/gamificationService';
 import { sessionService } from '@/services/sessionService';
 import { syncService } from '@/services/syncService';
 import { isBoardModeActive, useSettings } from '@/stores/settings';
-import { Button, Card, Icon, ListRow, Pill, ProgressBar, Row, Screen, SectionTitle, Text } from '@/ui';
+import {
+  Bilingual,
+  Button,
+  Card,
+  Icon,
+  ListRow,
+  Pill,
+  ProgressBar,
+  Row,
+  Screen,
+  SectionTitle,
+  Text,
+} from '@/ui';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -173,12 +184,8 @@ export function HomeScreen() {
         <>
           <SectionTitle title={t('home.maxim')} />
           <Card tone="accent" onPress={() => router.push(`/card/${data.maxim!.id}`)}>
-            <Text variant="bodyStrong" lang={settings.contentLanguage}>
-              {localized(data.maxim.title, settings.contentLanguage)}
-            </Text>
-            <Text lang={settings.contentLanguage}>
-              {localized(data.maxim.remember, settings.contentLanguage)}
-            </Text>
+            <Bilingual text={data.maxim.title} mode={settings.contentLanguage} variant="bodyStrong" />
+            <Bilingual text={data.maxim.remember} mode={settings.contentLanguage} />
           </Card>
         </>
       ) : null}

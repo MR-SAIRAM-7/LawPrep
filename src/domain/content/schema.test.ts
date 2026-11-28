@@ -1,4 +1,4 @@
-import { ExamProfileSchema, localized, QuestionSchema } from './schema';
+import { ExamProfileSchema, keyFromAnswer, localized, optionLabel, QuestionSchema } from './schema';
 
 const base = {
   id: 'AP-2025-5Y-S1-Q045',
@@ -65,5 +65,45 @@ describe('content schema', () => {
   it('falls back to English when Telugu is missing', () => {
     expect(localized({ en: 'Hello' }, 'te')).toBe('Hello');
     expect(localized({ en: 'Hello', te: 'నమస్కారం' }, 'te')).toBe('నమస్కారం');
+  });
+
+  it('labels options the way the exam does (TG: 1–4)', () => {
+    expect(['A', 'B', 'C', 'D'].map((k) => optionLabel(k, 'numeric'))).toEqual(['1', '2', '3', '4']);
+    expect(optionLabel('C', 'alpha')).toBe('C');
+  });
+
+  it('accepts official-key numbers or letters as the answer', () => {
+    expect(keyFromAnswer('3')).toBe('C');
+    expect(keyFromAnswer(' b ')).toBe('B');
+    expect(keyFromAnswer('9')).toBe('9');
+  });
+
+  it('accepts passage and matching questions', () => {
+    const q = QuestionSchema.parse({
+      ...base,
+      passage: { id: 'P-1', text: { en: 'A passage.' } },
+      match: {
+        left: [{ en: 'Res judicata' }, { en: 'Caveat emptor' }],
+        right: [{ en: 'Let the buyer beware' }, { en: 'A decided matter is final' }],
+      },
+    });
+    expect(q.passage?.id).toBe('P-1');
+    expect(q.match?.left).toHaveLength(2);
+    expect(QuestionSchema.safeParse({ ...base, match: { left: [{ en: 'x' }], right: [] } }).success).toBe(false);
+  });
+
+  it('defaults exam profiles to numbered options', () => {
+    const p = ExamProfileSchema.parse({
+      id: 'X',
+      name: 'X',
+      state: 'TG',
+      level: '5Y',
+      durationMin: 90,
+      optionsPerQuestion: 4,
+      negativeMarkPerWrong: 0,
+      sections: [{ id: 'GK_MA', questionCount: 30 }],
+      languages: ['en'],
+    });
+    expect(p.optionLabels).toBe('numeric');
   });
 });

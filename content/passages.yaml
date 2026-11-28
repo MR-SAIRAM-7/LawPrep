@@ -1,0 +1,16 @@
+# Legal comprehension passages. Questions refer to them with the `passage_id` column.
+# TG LAWCET: 10 of the 60 Part C questions are based on legal passages.
+# Write passages in original words, from primary sources and standard textbooks.
+
+# SAMPLE passage — replace or have it reviewed before relying on it.
+- id: SAMPLE-PASSAGE-VOLENTI
+  title: Consent as a defence (volenti non fit injuria)
+  text:
+    en: >-
+      A person who freely and voluntarily agrees to run a known risk cannot later complain of the
+      harm that results from it. This principle, expressed in the maxim volenti non fit injuria,
+      is a defence in the law of torts. The consent must be free: consent obtained by fraud or
+      under compulsion is not valid. Knowing about a risk is not the same as agreeing to it. A
+      worker who knows that a machine is dangerous has not, for that reason alone, agreed to bear
+      the risk of being injured by it. The defence also does not apply where the defendant's own
+      negligence created a danger beyond the risk the injured person agreed to.

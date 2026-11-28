@@ -5,16 +5,18 @@
 import {
   ConceptCardSchema,
   ExamProfileSchema,
+  PassageSchema,
   QuestionSchema,
   QuestionSetSchema,
   type ConceptCard,
   type ExamProfile,
+  type Passage,
   type Question,
   type QuestionSet,
 } from '../../src/domain/content/schema';
 import { SECTIONS_REQUIRING_EXPLANATION } from '../../src/domain/content/taxonomy';
 
-import { loadCards, loadExamProfiles, loadQuestions, loadSets } from './load';
+import { loadCards, loadExamProfiles, loadPassages, loadQuestions, loadSets } from './load';
 
 export interface Issue {
   level: 'error' | 'warning';
@@ -58,6 +60,20 @@ export function validateContent(): ContentBundle {
   }
   const profileById = new Map(profiles.map((p) => [p.id, p]));
 
+  // ── Passages ──
+  const passages = new Map<string, Passage>();
+  for (const { value, where } of loadPassages()) {
+    const r = PassageSchema.safeParse(value);
+    if (!r.success) {
+      issues.push(...zodIssues(where, r.error));
+      continue;
+    }
+    if (passages.has(r.data.id)) error(where, `Duplicate passage id ${r.data.id}`);
+    if (!r.data.text.te) warn(where, 'Telugu passage text missing');
+    passages.set(r.data.id, r.data);
+  }
+  const usedPassages = new Set<string>();
+
   // ── Questions ──
   const questionsBySet = new Map<string, { q: Question; where: string }[]>();
   const seenIds = new Map<string, string>();
@@ -68,7 +84,12 @@ export function validateContent(): ContentBundle {
     if (seenIds.has(raw.id)) error(where, `Duplicate question id ${raw.id} (also at ${seenIds.get(raw.id)})`);
     seenIds.set(raw.id, where);
 
-    const r = QuestionSchema.safeParse(raw);
+    const { passageId, ...fields } = raw;
+    const passage = passageId ? passages.get(passageId) : undefined;
+    if (passageId && !passage) error(where, `Unknown passage ${passageId} (add it to content/passages.yaml)`);
+    if (passageId) usedPassages.add(passageId);
+
+    const r = QuestionSchema.safeParse({ ...fields, passage });
     if (!r.success) {
       issues.push(...zodIssues(`${where} (${raw.id || 'no id'})`, r.error));
       continue;
@@ -87,6 +108,9 @@ export function validateContent(): ContentBundle {
     const optionTexts = q.options.map((o) => normalise(o.text.en));
     if (new Set(optionTexts).size !== optionTexts.length) error(tag, 'Two options have the same text');
     if (!q.question.te) warn(tag, 'Telugu question text missing');
+    if (q.match && q.match.left.length !== q.match.right.length) {
+      warn(tag, `List I has ${q.match.left.length} items but List II has ${q.match.right.length}`);
+    }
     if (q.reviewStatus === 'reviewed' && !raw.reviewer)
       error(tag, 'Marked reviewed but no reviewer recorded');
     if (raw.reviewer && raw.author && raw.reviewer === raw.author) {
@@ -153,6 +177,9 @@ export function validateContent(): ContentBundle {
 
   for (const [setId, members] of questionsBySet) {
     if (!setIds.has(setId)) for (const m of members) error(m.where, `Set ${setId} is not listed in sets.csv`);
+  }
+  for (const id of passages.keys()) {
+    if (!usedPassages.has(id)) warn('content/passages.yaml', `Passage ${id} is not used by any question`);
   }
 
   // ── Cards ──

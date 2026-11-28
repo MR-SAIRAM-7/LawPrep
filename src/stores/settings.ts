@@ -6,7 +6,7 @@ import Storage from 'expo-sqlite/kv-store';
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 
-import type { Language } from '@/domain/content/schema';
+import type { ContentLanguage } from '@/domain/content/schema';
 import { isWithin, toDayKey, type DayKey, type DayRange } from '@/lib/day';
 
 const kvStorage: StateStorage = {
@@ -21,7 +21,7 @@ export interface SettingsState {
   examProfileId: string;
   /** Expected exam day; update when the official notification is out. */
   examDate: DayKey;
-  contentLanguage: Language;
+  contentLanguage: ContentLanguage;
   targetScore: number;
   gamificationEnabled: boolean;
   askConfidence: boolean;

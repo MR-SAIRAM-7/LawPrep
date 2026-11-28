@@ -1,4 +1,5 @@
 export { Button } from './Button';
+export { Bilingual } from './Bilingual';
 export { Card } from './Card';
 export { accuracyColor, BarRow, LineChart, pct } from './charts';
 export { Chip, ChipGroup, Pill } from './Chip';

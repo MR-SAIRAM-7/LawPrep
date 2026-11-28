@@ -74,6 +74,8 @@ const questionRow = (q: QuestionSet['questions'][number], version: number) => ({
   subtopic: q.subtopic ?? null,
   difficulty: q.difficulty ?? null,
   question: q.question,
+  passage: q.passage ?? null,
+  match: q.match ?? null,
   options: q.options,
   correct_key: q.correct,
   explanation: q.explanation ?? null,

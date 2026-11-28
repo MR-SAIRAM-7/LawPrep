@@ -1,11 +1,34 @@
-# Exam patterns as data. Unofficial summaries — confirm against the official
-# notification and information bulletin before relying on them.
+# Exam patterns as data.
+- id: TG_LAWCET_5Y
+  name: TG LAWCET (5-year LLB)
+  state: TG
+  level: 5Y
+  durationMin: 90
+  optionsPerQuestion: 4
+  # Official: "Each question contains four alternative answers numbered as 1, 2, 3 and 4."
+  optionLabels: numeric
+  negativeMarkPerWrong: 0
+  sections:
+    - { id: GK_MA, questionCount: 30 }
+    - { id: CURRENT_AFFAIRS, questionCount: 30 }
+    - { id: LAW_APTITUDE, questionCount: 60 }
+  # The paper is set in English and Telugu together (or English and Urdu).
+  languages: [en, te, ur]
+  officialUrl: https://lawcet.tgche.ac.in
+  notes: >-
+    Confirmed from the TG LAWCET-2026 syllabus and instruction booklet: 120 questions, 90 minutes,
+    no negative marking; Part C has 10 questions on legal comprehension passages; question types
+    are multiple choice and matching items; Intermediate level for the 5-year course. The official
+    syllabus gives no topic list for Part A (General Knowledge and Mental Ability).
+  version: 2
+
 - id: AP_LAWCET_5Y
   name: AP LAWCET (5-year LLB)
   state: AP
   level: 5Y
   durationMin: 90
   optionsPerQuestion: 4
+  optionLabels: numeric
   negativeMarkPerWrong: 0
   sections:
     - { id: GK_MA, questionCount: 30 }
@@ -13,21 +36,5 @@
     - { id: LAW_APTITUDE, questionCount: 60 }
   languages: [en, te]
   officialUrl: https://cets.apsche.ap.gov.in/LAWCET
-  notes: Based on past information bulletins. Confirm with the 2027 bulletin.
-  version: 1
-
-- id: TG_LAWCET_5Y
-  name: TG LAWCET (5-year LLB)
-  state: TG
-  level: 5Y
-  durationMin: 90
-  optionsPerQuestion: 4
-  negativeMarkPerWrong: 0
-  sections:
-    - { id: GK_MA, questionCount: 30 }
-    - { id: CURRENT_AFFAIRS, questionCount: 30 }
-    - { id: LAW_APTITUDE, questionCount: 60 }
-  languages: [en, te, ur]
-  officialUrl: https://lawcet.tgche.ac.in
-  notes: Section split assumed to match AP. Confirm with the 2027 bulletin.
-  version: 1
+  notes: Not verified against the AP bulletin. Confirm the pattern and option numbering before relying on it.
+  version: 2

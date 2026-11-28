@@ -12,21 +12,69 @@ import { isTopicInSection, SECTIONS, type SectionId, type TopicId, ALL_TOPICS } 
 export const LANGUAGES = ['en', 'te'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
+/** How content is displayed: one language, or English and Telugu together like the real paper. */
+export type ContentLanguage = Language | 'both';
+
+/** The language to use where only one text fits (titles, list rows). */
+export const primaryLanguage = (mode: ContentLanguage): Language => (mode === 'te' ? 'te' : 'en');
+
 export const LocalizedTextSchema = z.object({
   en: z.string().trim().min(1, 'English text is required'),
   te: z.string().trim().min(1).optional(),
 });
 export type LocalizedText = z.infer<typeof LocalizedTextSchema>;
 
+/**
+ * Option keys are stored as letters (stable in data and history). They are *shown*
+ * according to the exam profile: TG LAWCET numbers options 1–4.
+ */
 export const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E'] as const;
 export const OptionKeySchema = z.enum(OPTION_KEYS);
 export type OptionKey = z.infer<typeof OptionKeySchema>;
+
+export const OptionLabelStyleSchema = z.enum(['numeric', 'alpha']);
+export type OptionLabelStyle = z.infer<typeof OptionLabelStyleSchema>;
+
+/** Display label for an option key: `C` → `3` (numeric) or `C` (alpha). */
+export function optionLabel(key: string, style: OptionLabelStyle): string {
+  if (style === 'alpha') return key;
+  const i = (OPTION_KEYS as readonly string[]).indexOf(key);
+  return i >= 0 ? String(i + 1) : key;
+}
+
+/** Accepts an answer written as a letter (`C`) or as an official-key number (`3`). */
+export function keyFromAnswer(value: string): string {
+  const v = value.trim().toUpperCase();
+  const n = Number(v);
+  if (Number.isInteger(n) && n >= 1 && n <= OPTION_KEYS.length) return OPTION_KEYS[n - 1];
+  return v;
+}
 
 export const OptionSchema = z.object({
   key: OptionKeySchema,
   text: LocalizedTextSchema,
 });
 export type Option = z.infer<typeof OptionSchema>;
+
+/** A legal comprehension passage shared by several questions (Part C has 10 such questions). */
+export const PassageSchema = z.object({
+  id: z.string().regex(/^[A-Z0-9][A-Z0-9-]*$/, 'IDs use A-Z, 0-9 and dashes'),
+  title: z.string().optional(),
+  text: LocalizedTextSchema,
+});
+export type Passage = z.infer<typeof PassageSchema>;
+
+/** A "matching items" question: List I is labelled a, b, c…; List II is labelled i, ii, iii…. */
+export const MatchListsSchema = z
+  .object({
+    left: z.array(LocalizedTextSchema).min(2),
+    right: z.array(LocalizedTextSchema).min(2),
+  })
+  .refine((m) => m.left.length <= 6 && m.right.length <= 6, { message: 'At most 6 items per list' });
+export type MatchLists = z.infer<typeof MatchListsSchema>;
+
+export const LIST_I_LABELS = ['a', 'b', 'c', 'd', 'e', 'f'] as const;
+export const LIST_II_LABELS = ['i', 'ii', 'iii', 'iv', 'v', 'vi'] as const;
 
 export const SectionSchema = z.enum(SECTIONS);
 export const TopicSchema = z.enum(ALL_TOPICS as unknown as [TopicId, ...TopicId[]]);
@@ -52,6 +100,10 @@ export const QuestionSchema = z
     subtopic: z.string().optional(),
     difficulty: DifficultySchema.optional(),
     question: LocalizedTextSchema,
+    /** Shared comprehension passage shown above the question. */
+    passage: PassageSchema.optional(),
+    /** List I / List II for matching-items questions. */
+    match: MatchListsSchema.optional(),
     options: z.array(OptionSchema).min(2),
     correct: OptionKeySchema,
     explanation: LocalizedTextSchema.optional(),
@@ -161,6 +213,8 @@ export const ExamProfileSchema = z
     level: z.enum(['5Y', '3Y']),
     durationMin: z.number().positive(),
     optionsPerQuestion: z.number().int().min(2).max(5),
+    /** How options are labelled in the real exam (TG: "numbered as 1, 2, 3 and 4"). */
+    optionLabels: OptionLabelStyleSchema.default('numeric'),
     negativeMarkPerWrong: z.number().min(0),
     sections: z.array(z.object({ id: SectionSchema, questionCount: z.number().int().positive() })),
     languages: z.array(z.string()).min(1),

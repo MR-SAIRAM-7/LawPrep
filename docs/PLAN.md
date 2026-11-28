@@ -1,6 +1,6 @@
 # LawPrep — Product and Engineering Plan (v2)
 
-> **What:** an offline-first Android app that coaches one learner through the **5-year LLB LAWCET** (AP or Telangana): learn concepts, practise, take realistic mocks, review mistakes, remember through spaced revision, and see honest progress.
+> **What:** an offline-first Android app that coaches one learner through the **5-year LLB TG LAWCET** (Telangana): learn concepts, practise, take realistic mocks, review mistakes, remember through spaced revision, and see honest progress.
 >
 > **Who:** first user is an Intermediate 2nd-year (CEC) student. Version 1 is for one learner, not a public launch.
 >
@@ -92,7 +92,8 @@ This document merges the original plan and the _Learning and Gamification Addend
 | Updates        | New APK for every fix               | **EAS Update** (over-the-air JavaScript updates), added once the EAS project exists                                               | Fix a bug in minutes without reinstalling                                                                                             |
 | Content schema | Described in prose                  | **One Zod schema** in `src/domain/content/schema.ts`, shared by the app, the seed loader, the sync parser and the content scripts | One source of truth; invalid content cannot reach the phone                                                                           |
 | Tooling        | Python scripts                      | **TypeScript scripts** (`npm run content:*`)                                                                                      | One toolchain, typed against the same schema                                                                                          |
-| Exam pattern   | Hard assumptions                    | **Exam profiles** (AP / TG) as data: sections, counts, duration, languages                                                        | State not confirmed yet; pattern can change                                                                                           |
+| Exam pattern   | Hard assumptions                    | **Exam profiles** (TG, plus AP) as data; TG checked against the official 2026 documents                                           | Pattern can change each year; data, not code                                                                                          |
+| Question types | Plain multiple choice               | **Options numbered 1–4**, **passage-based** questions, **matching items** (List I / List II), **English + Telugu together** mode  | These are the formats the official TG documents describe                                                                              |
 | Learning       | Question bank first                 | **Concept cards** in the MVP, linked many-to-many with questions                                                                  | From the addendum: learn before you drill                                                                                             |
 | Answer data    | Selected option                     | Selected option **plus confidence** (sure / unsure / guess) in practice                                                           | Finds misconceptions ("sure but wrong") and lucky guesses                                                                             |
 | Corrections    | "Answer corrected" label            | Response stores the key **at answer time**; the label appears automatically when the current key differs                          | No extra bookkeeping                                                                                                                  |
@@ -116,28 +117,31 @@ This document merges the original plan and the _Learning and Gamification Addend
 
 ## 4. Exam facts the app must match
 
-> Unofficial summaries. **Always confirm against the official notification and information bulletin** (AP: `cets.apsche.ap.gov.in/LAWCET`, Telangana: `lawcet.tgche.ac.in`). Her state decides which applies. Because this is not confirmed, the app models both as **exam profiles**.
+The target exam is **TG LAWCET (5-year LL.B.)**. The facts below marked _official_ come from the TG LAWCET-2026 syllabus and instruction booklet at `lawcet.tgche.ac.in`. Re-check them when the 2027 notification is published (expected around February 2027).
 
-| Item                            | Detail                                                                                            |
-| ------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Mode                            | Computer-based test (CBT), multiple choice                                                        |
-| Questions / marks               | 120 questions, 120 marks (1 mark each)                                                            |
-| Duration                        | 90 minutes                                                                                        |
-| Negative marking                | **None** — never leave a question blank                                                           |
-| Part A                          | General Knowledge and Mental Ability: **30**                                                      |
-| Part B                          | Current Affairs: **30**                                                                           |
-| Part C                          | Aptitude for the Study of Law: **60**                                                             |
-| Level                           | 5-year LLB paper is at Intermediate (10+2) level                                                  |
-| Languages                       | AP: English and Telugu. Telangana: English, Telugu and Urdu                                       |
-| Expected 2027 dates             | TG notification about Feb 2027, exam about May 2027; AP expected early May. **Not official yet.** |
-| Eligibility (AP, past booklets) | Intermediate with 45% (OC), relaxations for reserved categories; final-year students may apply    |
-| Competition (TG 2026, 5-year)   | About 14,000 registered, about 6,000 qualified, roughly 2,100–2,900 seats. Rank matters.          |
+| Item                          | Detail                                                                                                                        | Source             |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| Questions / marks             | 120 questions, 120 marks                                                                                                      | Official           |
+| Duration                      | 90 minutes                                                                                                                    | Official           |
+| Negative marking              | **None** ("There is no negative mark for incorrect answer") — never leave a question blank                                    | Official           |
+| Part A                        | General Knowledge and Mental Ability: **30**                                                                                  | Official           |
+| Part B                        | Current Affairs: **30**                                                                                                       | Official           |
+| Part C                        | Aptitude for the Study of Law: **60**, of which **10 are based on legal comprehension passages**                              | Official           |
+| Level                         | Intermediate (10+2) for the 5-year course; Part C assumes elementary knowledge of basic legal principles and the Constitution | Official           |
+| Question types                | Objective: **multiple choice and matching items**                                                                             | Official           |
+| Options                       | Four, **numbered 1, 2, 3 and 4**; exactly one correct                                                                         | Official           |
+| Medium                        | The paper is set **in English and Telugu together** (or English and Urdu)                                                     | Official           |
+| Mode                          | Online (computer-based)                                                                                                       | Official           |
+| 2026 exam day                 | 18 May 2026; the 5-year paper ran 4:00–5:30 PM                                                                                | Official (2026)    |
+| Competition (TG 2026, 5-year) | About 14,000 registered, about 6,000 qualified, roughly 2,100–2,900 seats. Rank matters.                                      | Unofficial reports |
 
-**Part C (law aptitude):** legal terms and maxims, the Constitution (structure, rights, DPSPs, organs, amendments), contracts, crimes and torts, public international law, labour law, IPR and other laws, and passage-based legal reasoning. Basic principles are enough.
+**What the official syllabus does _not_ say.** It gives **no topic list** for any part. In particular, "Mental Ability" is not broken down: number series, syllogisms, puzzles and similar lists found on coaching sites are unofficial. The real topic mix must come from **tagging past TG papers** (see [section 14](#14-content-plan)). Until then, the Part A reasoning tags in the taxonomy are provisional.
 
-**Mental ability:** logical reasoning, number series, directions, arrangements, analogies, syllogisms, puzzles. Not heavy maths.
+**Part C in practice:** legal terms and maxims, the Constitution, contracts, crimes and torts, and other basic laws appear in past papers; 10 questions are passage-based reasoning. Which criminal-law codes are expected is not stated (the IPC, CrPC and Evidence Act were replaced from 1 July 2024 by the Bharatiya Nyaya Sanhita, Bharatiya Nagarik Suraksha Sanhita and Bharatiya Sakshya Adhiniyam), so questions that depend on section numbers carry a law-version note.
 
-**To confirm from the official bulletin:** four options per question, section navigation rules in the real CBT, the TG section split, and which criminal-law codes the syllabus expects (the IPC, CrPC and Evidence Act were replaced from 1 July 2024 by the Bharatiya Nyaya Sanhita, Bharatiya Nagarik Suraksha Sanhita and Bharatiya Sakshya Adhiniyam).
+**How the app mirrors this:** options shown as 1–4; a passage card above passage questions; a List I / List II table for matching questions; an "English + Telugu" display mode like the printed paper; no negative marking in scoring; a 90-minute, 120-question mock.
+
+**AP LAWCET** is kept as a second exam profile but has **not** been checked against the AP bulletin.
 
 ---
 
@@ -203,7 +207,8 @@ Content work runs **in parallel from day one**. Adjust dates once her Inter boar
 - **Result** and **Review** screens (filters: wrong, skipped, correct, flagged, section, topic)
 - **Basic analytics**: section and topic accuracy, time per question, first-attempt toggle
 - **Learn**: concept card list by topic, card view with quick checks, "Learn this concept" links
-- English / Telugu content toggle; bundled Noto Sans Telugu
+- English / Telugu / **both together** content modes; bundled Noto Sans Telugu
+- Exam-style question formats: options numbered **1–4**, **passage-based** questions, **matching items**
 - Resume an unfinished test; works offline
 
 ### Phase 2 — should have
@@ -291,6 +296,9 @@ Bottom tabs: **Home · Learn · Practice · Mocks · Progress**. Settings, Revis
 - **Submit warning** shows answered, unanswered and marked counts, and reminds her that blanks score nothing.
 - **Time per question**: accumulated on-screen time.
 - **Order**: fixed for PYQ papers; option shuffle off for PYQs.
+- **Labels**: options are stored as A–D but shown as the exam profile says (TG: 1–4). Official keys written as 1–4 are accepted by the content tools.
+- **Passages**: a passage card (collapsible) is shown above each question that uses it.
+- **Matching items**: List I (a, b, c, d) and List II (i, ii, iii, iv) shown as a table; options are codes such as "a-iii, b-i, c-iv, d-ii".
 - **Pacing checkpoints** for mocks: question index reached at 30 and 60 minutes, compared with an even pace (40 and 80).
 
 ### Edge cases
@@ -495,6 +503,8 @@ Google Sheet (questions)      content/cards/*.yaml (concept cards)
 - **Part C — Aptitude for the Study of Law:** `CONSTITUTION`, `LEGAL_TERMS`, `LEGAL_MAXIMS`, `CONTRACT`, `CRIMINAL_LAW`, `TORTS`, `LEGAL_REASONING`, `INTERNATIONAL_LAW`, `LABOUR_LAW`, `IPR`, `OTHER_LAWS`, `LEGAL_GK`
 
 The taxonomy lives in `src/domain/content/taxonomy.ts`; the validator rejects unknown tags.
+
+**The Part A reasoning tags are provisional.** The official TG syllabus does not list mental-ability topics, so the first content task is to tag every Part A question in the available past TG papers and count them. Keep, merge or drop reasoning tags based on that count, and weight practice sets and any automatic question generation by the real mix, not by coaching-site lists.
 
 ### Quality checklist (enforced where possible)
 
@@ -747,9 +757,9 @@ Unique IDs · exactly one correct option that exists · non-empty options and En
 
 ## 23. Open questions
 
-1. **Andhra Pradesh or Telangana?** Decides the exam profile, languages, papers and official sources.
+1. ~~Andhra Pradesh or Telangana?~~ **Telangana** (TG LAWCET). The app defaults to the TG profile.
 2. Telugu for **questions only**, or the **whole UI**? (The UI is i18n-ready; English first.)
-3. How many **PYQ papers** can you get (AP and TG, which years, which shifts)?
+3. How many **past TG papers** with official keys can you get (which years)? They decide the real Part A topic mix.
 4. **Who reviews** the legal content (a teacher, a law student, a senior)?
 5. Which **phone** will she use (Android version, RAM, storage)?
 6. When are her **Inter board exams**? Sets board-exam mode and freeze dates.
@@ -762,8 +772,10 @@ Unique IDs · exactly one correct option that exists · non-empty options and En
 ## 24. Next steps checklist
 
 - [x] Create the repository and app skeleton (Expo, routes, database, domain logic, tooling, CI)
-- [ ] Answer the open questions above, starting with the state
-- [ ] Download every available PYQ paper and **official** final key; list them in a tracking sheet
+- [x] Confirm the state (Telangana) and check the official TG LAWCET-2026 syllabus and instruction booklet
+- [ ] Answer the remaining open questions above
+- [ ] Download every available past TG paper and **official** final key; list them in a tracking sheet
+- [ ] Tag every Part A question in those papers and count topics; adjust the reasoning tags to match
 - [ ] Ask her what she wants most (10 minutes, in person)
 - [ ] Create the Google Sheet with the columns in [CONTENT_GUIDE.md](CONTENT_GUIDE.md)
 - [ ] Enter and verify **50 questions** and **10 concept cards**; run `npm run content:build`

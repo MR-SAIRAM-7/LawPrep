@@ -8,7 +8,14 @@
  */
 import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
-import type { ConceptCard, ExamProfile, LocalizedText, Option } from '@/domain/content/schema';
+import type {
+  ConceptCard,
+  ExamProfile,
+  LocalizedText,
+  MatchLists,
+  Option,
+  Passage,
+} from '@/domain/content/schema';
 
 // ───────────────────────────── Content (synced) ─────────────────────────────
 
@@ -59,6 +66,10 @@ export const questions = sqliteTable(
     lawVersionNote: text('law_version_note'),
     reviewStatus: text('review_status').notNull(),
     version: integer('version').notNull(),
+    /** Shared comprehension passage (stored with each question that uses it). */
+    passage: text('passage', { mode: 'json' }).$type<Passage>(),
+    /** List I / List II for matching-items questions. */
+    match: text('match', { mode: 'json' }).$type<MatchLists>(),
   },
   (t) => [
     index('questions_set_idx').on(t.setId, t.position),

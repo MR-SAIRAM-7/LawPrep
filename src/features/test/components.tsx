@@ -2,12 +2,29 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import type { Language, Option } from '@/domain/content/schema';
-import { localized } from '@/domain/content/schema';
+import {
+  LIST_I_LABELS,
+  LIST_II_LABELS,
+  type ContentLanguage,
+  type MatchLists,
+  type Option,
+  type Passage,
+} from '@/domain/content/schema';
 import { PALETTE_STATES, paletteState, type PaletteState } from '@/domain/exam/palette';
 import { formatClock, remainingMs } from '@/domain/exam/timer';
 import { t } from '@/i18n';
-import { Button, Icon, Row, Text, radius, spacing, TOUCH_TARGET, useTheme, type Palette } from '@/ui';
+import {
+  Bilingual,
+  Button,
+  Icon,
+  Row,
+  Text,
+  radius,
+  spacing,
+  TOUCH_TARGET,
+  useTheme,
+  type Palette,
+} from '@/ui';
 
 import type { DraftResponse } from './useTestSession';
 
@@ -17,14 +34,17 @@ export type OptionState = 'idle' | 'selected' | 'correct' | 'wrong' | 'dimmed';
 
 export function OptionButton({
   option,
+  label,
   state,
-  lang,
+  mode,
   onPress,
   disabled,
 }: {
   option: Option;
+  /** Shown in the badge, e.g. "3" for TG LAWCET. */
+  label: string;
   state: OptionState;
-  lang: Language;
+  mode: ContentLanguage;
   onPress: () => void;
   disabled?: boolean;
 }) {
@@ -55,21 +75,75 @@ export function OptionButton({
       disabled={disabled}
       accessibilityRole="radio"
       accessibilityState={{ selected: state === 'selected', disabled }}
-      accessibilityLabel={`Option ${option.key}: ${localized(option.text, lang)}`}
+      accessibilityLabel={`Option ${label}: ${option.text.en}`}
       style={[styles.option, { backgroundColor: look.bg, borderColor: look.border }]}>
       <View style={[styles.optionKey, { backgroundColor: look.badge }]}>
         {icon ? (
           <Icon name={icon} size={18} color="onPrimary" />
         ) : (
           <Text variant="label" tone={badgeText}>
-            {option.key}
+            {label}
           </Text>
         )}
       </View>
-      <Text lang={lang} tone={look.fg} style={styles.flex}>
-        {localized(option.text, lang)}
-      </Text>
+      <View style={styles.flex}>
+        <Bilingual text={option.text} mode={mode} tone={look.fg} />
+      </View>
     </Pressable>
+  );
+}
+
+// ── Passage and matching lists ──
+
+/** A legal comprehension passage, collapsible so the question stays in view on small phones. */
+export function PassageBlock({ passage, mode }: { passage: Passage; mode: ContentLanguage }) {
+  const { colors } = useTheme();
+  const [open, setOpen] = useState(true);
+  return (
+    <View style={[styles.passage, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+      <Pressable
+        onPress={() => setOpen(!open)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={styles.passageHead}>
+        <Icon name="text-box-outline" size={18} color="primary" />
+        <Text variant="label" tone="primary" style={styles.flex}>
+          {t('test.passage')}
+          {passage.title ? ` · ${passage.title}` : ''}
+        </Text>
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} color="textMuted" />
+      </Pressable>
+      {open ? <Bilingual text={passage.text} mode={mode} /> : null}
+    </View>
+  );
+}
+
+/** List I (a, b, c…) and List II (i, ii, iii…) for matching-items questions. */
+export function MatchTable({ match, mode }: { match: MatchLists; mode: ContentLanguage }) {
+  const { colors } = useTheme();
+  const column = (title: string, items: MatchLists['left'], labels: readonly string[]) => (
+    <View style={styles.matchColumn}>
+      <Text variant="label" tone="muted">
+        {title}
+      </Text>
+      {items.map((item, i) => (
+        <Row key={i} gap={6}>
+          <Text variant="label" style={styles.matchLabel}>
+            {labels[i]})
+          </Text>
+          <View style={styles.flex}>
+            <Bilingual text={item} mode={mode} variant="body" />
+          </View>
+        </Row>
+      ))}
+    </View>
+  );
+  return (
+    <View style={[styles.match, { borderColor: colors.border }]}>
+      {column(t('test.listI'), match.left, LIST_I_LABELS)}
+      <View style={[styles.matchDivider, { backgroundColor: colors.border }]} />
+      {column(t('test.listII'), match.right, LIST_II_LABELS)}
+    </View>
   );
 }
 
@@ -247,6 +321,18 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   optionKey: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  passage: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
+  passageHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  match: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    gap: spacing.md,
+  },
+  matchColumn: { flex: 1, gap: spacing.sm },
+  matchLabel: { minWidth: 26 },
+  matchDivider: { width: StyleSheet.hairlineWidth },
   backdrop: { flex: 1 },
   sheet: {
     maxHeight: '75%',

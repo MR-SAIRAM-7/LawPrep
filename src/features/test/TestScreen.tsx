@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { localized } from '@/domain/content/schema';
 import { SECTION_LABELS, TOPIC_LABELS } from '@/domain/content/taxonomy';
 import { submitSummary } from '@/domain/exam/palette';
 import { isExpired } from '@/domain/exam/timer';
@@ -11,17 +10,27 @@ import { CONFIDENCE_LABELS, CONFIDENCE_LEVELS, MODE_BEHAVIOUR } from '@/domain/e
 import { t } from '@/i18n';
 import { contentRepo } from '@/repositories/contentRepo';
 import { useSettings } from '@/stores/settings';
-import { Button, Card, ChipGroup, Icon, Pill, Row, Text, spacing, useTheme } from '@/ui';
+import { Bilingual, Button, Card, ChipGroup, Icon, Pill, Row, Text, spacing, useTheme } from '@/ui';
 
-import { ConfirmDialog, OptionButton, PaletteSheet, TimerText, type OptionState } from './components';
+import { nextContentLanguage, useContentLanguage, useOptionLabel } from '../shared/display';
+import {
+  ConfirmDialog,
+  MatchTable,
+  OptionButton,
+  PaletteSheet,
+  PassageBlock,
+  TimerText,
+  type OptionState,
+} from './components';
 import { useTestSession } from './useTestSession';
 
 export function TestScreen() {
   const { attemptId } = useLocalSearchParams<{ attemptId: string }>();
   const router = useRouter();
   const { colors } = useTheme();
-  const lang = useSettings((s) => s.contentLanguage);
-  const setLang = useSettings((s) => s.update);
+  const { mode } = useContentLanguage();
+  const label = useOptionLabel();
+  const updateSettings = useSettings((s) => s.update);
   const askConfidence = useSettings((s) => s.askConfidence);
 
   const s = useTestSession();
@@ -81,7 +90,8 @@ export function TestScreen() {
   const checked = behaviour.instantFeedback && response?.selectedKey != null;
   const isLast = s.index === s.questions.length - 1;
   const summary = submitSummary(attempt.questionIds, new Map(Object.entries(s.responses)));
-  const hasTelugu = Boolean(q.question.te);
+  const hasTelugu = Boolean(q.question.te || q.passage?.text.te);
+  const modeLabel = { en: 'EN', te: 'తె', both: 'EN+తె' }[mode];
 
   const optionState = (key: string): OptionState => {
     if (checked) {
@@ -115,12 +125,12 @@ export function TestScreen() {
         ) : null}
         {hasTelugu ? (
           <Pressable
-            onPress={() => setLang({ contentLanguage: lang === 'en' ? 'te' : 'en' })}
+            onPress={() => updateSettings({ contentLanguage: nextContentLanguage(mode) })}
             hitSlop={8}
-            accessibilityLabel="Switch language"
+            accessibilityLabel={t('test.language')}
             style={[styles.langToggle, { borderColor: colors.border }]}>
-            <Text variant="label" lang={lang === 'en' ? 'te' : 'en'}>
-              {lang === 'en' ? 'తె' : 'EN'}
+            <Text variant="label" lang={mode === 'en' ? 'en' : 'te'}>
+              {modeLabel}
             </Text>
           </Pressable>
         ) : null}
@@ -137,16 +147,19 @@ export function TestScreen() {
           {response?.flagged ? <Pill label={t('palette.MARKED')} tone="accent" /> : null}
         </Row>
 
-        <Text variant="heading" lang={lang} style={styles.question}>
-          {localized(q.question, lang)}
-        </Text>
+        {q.passage ? <PassageBlock passage={q.passage} mode={mode} /> : null}
+
+        <Bilingual text={q.question} mode={mode} variant="heading" style={styles.question} />
+
+        {q.match ? <MatchTable match={q.match} mode={mode} /> : null}
 
         <View style={styles.options} accessibilityRole="radiogroup">
           {q.options.map((o) => (
             <OptionButton
               key={o.key}
               option={o}
-              lang={lang}
+              label={label(o.key)}
+              mode={mode}
               state={optionState(o.key)}
               disabled={checked}
               onPress={() => s.select(o.key)}
@@ -179,9 +192,9 @@ export function TestScreen() {
             <Text variant="bodyStrong">
               {response?.selectedKey === q.correctKey
                 ? t('test.correct')
-                : t('test.incorrect', { key: q.correctKey })}
+                : t('test.incorrect', { key: label(q.correctKey) })}
             </Text>
-            {q.explanation ? <Text lang={lang}>{localized(q.explanation, lang)}</Text> : null}
+            <Bilingual text={q.explanation} mode={mode} />
             {q.lawVersionNote ? (
               <Text variant="caption" tone="muted">
                 {q.lawVersionNote}

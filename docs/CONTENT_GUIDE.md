@@ -7,7 +7,8 @@ How to write, check and release questions and concept cards. **The quality of th
 ```
 Google Sheet  ──export CSV──►  content/questions/*.csv ─┐
 content/sets.csv  (one row per set)                     ├─► npm run content:validate
-content/cards/**/*.yaml  (one card per file)            │      (shared Zod schema + QA rules)
+content/passages.yaml  (legal comprehension passages)   │      (shared Zod schema + QA rules)
+content/cards/**/*.yaml  (one card per file)            │
 content/exam-profiles.yaml                              ┘
                                                               │
                                    npm run content:build ─────┼─► assets/seed/seed.json  (starter pack in the app)
@@ -34,23 +35,46 @@ content/exam-profiles.yaml                              ┘
 
 Keep the Google Sheet as the editing tool. Export each tab as CSV into `content/questions/` (any file name) and commit it.
 
-| Column                                        | Notes                                                                                                                                                                  |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                                          | Permanent: `{EXAM}-{YEAR}-{LEVEL}-S{SHIFT}-Q{NNN}` (e.g. `AP-2025-5Y-S1-Q045`), originals `CA-2026-12-03-Q05`. **Never reuse or delete an id**; retire the set instead |
-| `set_id`                                      | Must exist in `sets.csv`                                                                                                                                               |
-| `position`                                    | Order in the set (unique within the set)                                                                                                                               |
-| `section`, `topic`                            | Exact tags from the taxonomy below                                                                                                                                     |
-| `subtopic`                                    | Free text (optional)                                                                                                                                                   |
-| `difficulty`                                  | `easy`, `medium`, `hard`                                                                                                                                               |
-| `q_en`, `q_te`                                | Question text                                                                                                                                                          |
-| `opt_a_en` … `opt_d_en` (`opt_e_en` optional) | Options                                                                                                                                                                |
-| `opt_a_te` … `opt_d_te`                       | Telugu options                                                                                                                                                         |
-| `correct`                                     | `A`–`E`                                                                                                                                                                |
-| `expl_en`, `expl_te`                          | Explanation. **Required for Part C** — cite the Article, section or case                                                                                               |
-| `source`                                      | e.g. `AP LAWCET 2025 5Y shift 1, official final key`                                                                                                                   |
-| `law_version_note`                            | When the answer depends on a law that changed (IPC → BNS, etc.)                                                                                                        |
-| `review_status`                               | `draft`, `reviewed`, or `sample` (demo only)                                                                                                                           |
-| `author`, `reviewer`                          | Reviewer must be a different person; required when `reviewed`                                                                                                          |
+| Column                  | Notes                                                                                                                                                                  |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                    | Permanent: `{EXAM}-{YEAR}-{LEVEL}-S{SHIFT}-Q{NNN}` (e.g. `TG-2025-5Y-S1-Q045`), originals `CA-2026-12-03-Q05`. **Never reuse or delete an id**; retire the set instead |
+| `set_id`                | Must exist in `sets.csv`                                                                                                                                               |
+| `position`              | Order in the set (unique within the set)                                                                                                                               |
+| `section`, `topic`      | Exact tags from the taxonomy below                                                                                                                                     |
+| `subtopic`              | Free text (optional)                                                                                                                                                   |
+| `difficulty`            | `easy`, `medium`, `hard`                                                                                                                                               |
+| `passage_id`            | For passage-based questions: the id of a passage in `content/passages.yaml` (optional)                                                                                 |
+| `q_en`, `q_te`          | Question text                                                                                                                                                          |
+| `list1_en`, `list1_te`  | Matching questions only: List I items separated by `\|`, e.g. `Res judicata \| Caveat emptor \| …` (shown as a, b, c…)                                                 |
+| `list2_en`, `list2_te`  | Matching questions only: List II items separated by `\|` (shown as i, ii, iii…)                                                                                        |
+| `opt_1_en` … `opt_4_en` | Options, numbered as in the exam (`opt_a_en` … `opt_d_en` also work)                                                                                                   |
+| `opt_1_te` … `opt_4_te` | Telugu options                                                                                                                                                         |
+| `correct`               | `1`–`4` as in the official key (letters `A`–`D` also accepted)                                                                                                         |
+| `expl_en`, `expl_te`    | Explanation. **Required for Part C** — cite the Article, section or case                                                                                               |
+| `source`                | e.g. `TG LAWCET 2025 5Y, official final key`                                                                                                                           |
+| `law_version_note`      | When the answer depends on a law that changed (IPC → BNS, etc.)                                                                                                        |
+| `review_status`         | `draft`, `reviewed`, or `sample` (demo only)                                                                                                                           |
+| `author`, `reviewer`    | Reviewer must be a different person; required when `reviewed`                                                                                                          |
+
+### Passage-based questions
+
+TG LAWCET Part C has 10 questions on legal comprehension passages. Write each passage once in `content/passages.yaml`:
+
+```yaml
+- id: TG-2025-5Y-PASSAGE-1
+  title: Consent as a defence # optional
+  text:
+    en: >-
+      The passage text…
+    te: >-
+      Telugu text…
+```
+
+Then put its id in the `passage_id` column of every question that uses it. The app shows the passage above each of those questions.
+
+### Matching-items questions
+
+Fill `list1_en` and `list2_en` (and the Telugu versions), then write the options as codes, e.g. `a-iii, b-i, c-iv, d-ii`. See `SAMPLE-LAW-01-Q014` in `content/questions/sample.csv`.
 
 ## 3. Concept cards — `content/cards/<topic>/<slug>.yaml`
 
@@ -83,6 +107,8 @@ Write from primary sources (Constitution, bare Acts on India Code) and standard 
 
 ## 4. Topic taxonomy
 
+> The official TG syllabus gives no topic list. The Part A reasoning tags below are provisional: tag the past TG papers first, then keep only the tags that actually appear.
+
 - **GK_MA (Part A):** `HISTORY`, `GEOGRAPHY`, `ECONOMICS`, `POLITY`, `SCIENCE_TECH`, `ARTS_CULTURE`, `IMPORTANT_DAYS`, `LOGICAL_REASONING`, `NUMBER_SERIES`, `DIRECTION_DISTANCE`, `ARRANGEMENTS`, `ANALOGIES`, `SYLLOGISM`, `PUZZLES`, `BASIC_NUMERICAL`
 - **CURRENT_AFFAIRS (Part B):** `AWARDS`, `SPORTS`, `SCIENCE_TECH_CA`, `POLITY_CA`, `ECONOMY_CA`, `SCHEMES`, `INTERNATIONAL`, `LEGAL_NEWS`, `APPOINTMENTS`, `DAYS_EVENTS`
 - **LAW_APTITUDE (Part C):** `CONSTITUTION`, `LEGAL_TERMS`, `LEGAL_MAXIMS`, `CONTRACT`, `CRIMINAL_LAW`, `TORTS`, `LEGAL_REASONING`, `INTERNATIONAL_LAW`, `LABOUR_LAW`, `IPR`, `OTHER_LAWS`, `LEGAL_GK`
@@ -102,7 +128,7 @@ Use `--strict` to fail on warnings and `--verbose` to list every warning.
 - [ ] Wording matches the official paper (PYQs)
 - [ ] Answer matches the **official final key** for the correct shift
 - [ ] Exactly one correct option
-- [ ] Telugu proofread (extracted PDF Telugu is often garbled — retype if needed)
+- [ ] Telugu proofread (extracted PDF Telugu is often garbled — retype if needed). The TG paper prints English and Telugu together, so Telugu matters
 - [ ] Explanation verified against a primary source
 - [ ] Law-version note added where the law changed
 - [ ] Reviewed by someone other than the author

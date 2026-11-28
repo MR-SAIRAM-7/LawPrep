@@ -5,7 +5,7 @@ import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import type { QuestionView } from '@/db/mappers';
 import { notifyDataChanged } from '@/db/events';
 import { useQuery } from '@/db/useQuery';
-import { localized, type Language } from '@/domain/content/schema';
+import { localized, type ContentLanguage } from '@/domain/content/schema';
 import { TOPIC_LABELS } from '@/domain/content/taxonomy';
 import { isCorrect } from '@/domain/exam/scoring';
 import { formatDuration } from '@/domain/exam/timer';
@@ -14,8 +14,10 @@ import { t, type StringKey } from '@/i18n';
 import { attemptRepo, type SavedResponse } from '@/repositories/attemptRepo';
 import { contentRepo } from '@/repositories/contentRepo';
 import { metaRepo, type QuestionMeta } from '@/repositories/metaRepo';
-import { useSettings } from '@/stores/settings';
-import { Button, Card, ChipGroup, Icon, Pill, Row, Text, radius, spacing, useTheme } from '@/ui';
+import { Bilingual, Button, Card, ChipGroup, Icon, Pill, Row, Text, radius, spacing, useTheme } from '@/ui';
+
+import { useContentLanguage, useOptionLabel } from '../shared/display';
+import { MatchTable, PassageBlock } from '../test/components';
 
 type Filter = 'all' | 'wrong' | 'skipped' | 'correct' | 'flagged' | 'bookmarked';
 const FILTERS: Filter[] = ['all', 'wrong', 'skipped', 'correct', 'flagged', 'bookmarked'];
@@ -30,7 +32,8 @@ interface Item {
 
 export function ReviewScreen() {
   const { attemptId } = useLocalSearchParams<{ attemptId: string }>();
-  const lang = useSettings((s) => s.contentLanguage);
+  const { mode } = useContentLanguage();
+  const label = useOptionLabel();
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<string | null>(null);
 
@@ -107,7 +110,8 @@ export function ReviewScreen() {
         renderItem={({ item }) => (
           <ReviewItem
             item={item}
-            lang={lang}
+            mode={mode}
+            label={label}
             attemptId={attemptId}
             expanded={open === item.question.id}
             onToggle={() => setOpen(open === item.question.id ? null : item.question.id)}
@@ -120,13 +124,15 @@ export function ReviewScreen() {
 
 const ReviewItem = memo(function ReviewItem({
   item,
-  lang,
+  mode,
+  label,
   attemptId,
   expanded,
   onToggle,
 }: {
   item: Item;
-  lang: Language;
+  mode: ContentLanguage;
+  label: (key: string) => string;
   attemptId: string;
   expanded: boolean;
   onToggle: () => void;
@@ -153,9 +159,13 @@ const ReviewItem = memo(function ReviewItem({
             Q{item.index + 1} · {TOPIC_LABELS[q.topic]}
             {r?.timeSpentMs ? ` · ${formatDuration(r.timeSpentMs)}` : ''}
           </Text>
-          <Text lang={lang} numberOfLines={expanded ? undefined : 2}>
-            {localized(q.question, lang)}
-          </Text>
+          {expanded ? (
+            <Bilingual text={q.question} mode={mode} />
+          ) : (
+            <Text lang={mode === 'te' ? 'te' : 'en'} numberOfLines={2}>
+              {localized(q.question, mode === 'te' ? 'te' : 'en')}
+            </Text>
+          )}
         </View>
         <Icon name={expanded ? 'chevron-up' : 'chevron-down'} color="textMuted" />
       </Pressable>
@@ -163,6 +173,8 @@ const ReviewItem = memo(function ReviewItem({
       {expanded ? (
         <View style={styles.detail}>
           {corrected ? <Pill label={t('review.corrected')} tone="accent" /> : null}
+          {q.passage ? <PassageBlock passage={q.passage} mode={mode} /> : null}
+          {q.match ? <MatchTable match={q.match} mode={mode} /> : null}
           {q.options.map((o) => {
             const isAnswer = o.key === q.correctKey;
             const isMine = o.key === r?.selectedKey;
@@ -180,10 +192,10 @@ const ReviewItem = memo(function ReviewItem({
                         : 'transparent',
                   },
                 ]}>
-                <Text variant="label">{o.key}</Text>
-                <Text lang={lang} style={styles.flex}>
-                  {localized(o.text, lang)}
-                </Text>
+                <Text variant="label">{label(o.key)}</Text>
+                <View style={styles.flex}>
+                  <Bilingual text={o.text} mode={mode} />
+                </View>
                 {isMine ? (
                   <Text variant="caption" tone="muted">
                     {t('review.yourAnswer')}
@@ -198,7 +210,7 @@ const ReviewItem = memo(function ReviewItem({
             </Text>
           ) : null}
 
-          {q.explanation ? <Text lang={lang}>{localized(q.explanation, lang)}</Text> : null}
+          <Bilingual text={q.explanation} mode={mode} />
           {q.lawVersionNote ? (
             <Text variant="caption" tone="accent">
               {q.lawVersionNote}

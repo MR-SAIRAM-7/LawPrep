@@ -4,7 +4,14 @@
  */
 import type { InferSelectModel } from 'drizzle-orm';
 
-import type { ConceptCard, Question, QuestionSet, SetKind } from '@/domain/content/schema';
+import type {
+  ConceptCard,
+  MatchLists,
+  Passage,
+  Question,
+  QuestionSet,
+  SetKind,
+} from '@/domain/content/schema';
 import type { SectionId, TopicId } from '@/domain/content/taxonomy';
 
 import type { questions, questionSets } from './schema';
@@ -21,6 +28,8 @@ export interface QuestionView {
   topic: TopicId;
   difficulty: string | null;
   question: Question['question'];
+  passage: Passage | null;
+  match: MatchLists | null;
   options: Question['options'];
   correctKey: string;
   explanation: Question['explanation'] | null;
@@ -54,6 +63,8 @@ export function toQuestionView(row: QuestionRow): QuestionView {
     topic: row.topic as TopicId,
     difficulty: row.difficulty,
     question: row.question,
+    passage: row.passage ?? null,
+    match: row.match ?? null,
     options: row.options,
     correctKey: row.correctKey,
     explanation: row.explanation ?? null,
@@ -119,6 +130,8 @@ export function questionToRow(q: Question): QuestionRow {
     lawVersionNote: q.lawVersionNote ?? null,
     reviewStatus: q.reviewStatus,
     version: q.version,
+    passage: q.passage ?? null,
+    match: q.match ?? null,
   };
 }
 

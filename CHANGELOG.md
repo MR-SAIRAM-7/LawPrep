@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 — 2026-11-28
+
+Matched the app to the official TG LAWCET-2026 documents.
+
+- Options are shown numbered 1–4 (from the exam profile); content tools accept official keys written as 1–4.
+- Passage-based questions (`content/passages.yaml`, `passage_id`) with a collapsible passage card.
+- Matching-items questions (List I / List II) with a two-column table.
+- "English + Telugu together" content mode, like the printed paper; the in-test language button cycles EN → తె → both.
+- TG confirmed as the target exam; plan and content guide updated with the official facts. Part A reasoning tags marked provisional until past papers are tagged.
+- SQLite migration `0001_passages_and_matching`; Supabase `questions` gains `passage` and `match` columns.
+
 ## 0.1.0 — 2026-11-28
 
 Project setup (Phase 0).

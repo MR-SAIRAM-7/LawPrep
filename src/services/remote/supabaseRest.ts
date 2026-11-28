@@ -74,6 +74,8 @@ export interface RemoteQuestion {
   subtopic: string | null;
   difficulty: string | null;
   question: { en: string; te?: string };
+  passage: { id: string; title?: string; text: { en: string; te?: string } } | null;
+  match: { left: { en: string; te?: string }[]; right: { en: string; te?: string }[] } | null;
   options: { key: string; text: { en: string; te?: string } }[];
   correct_key: string;
   explanation: { en: string; te?: string } | null;
