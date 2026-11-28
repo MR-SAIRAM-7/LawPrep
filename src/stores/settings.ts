@@ -18,8 +18,7 @@ const kvStorage: StateStorage = {
 };
 
 export interface SettingsState {
-  examProfileId: string;
-  /** Expected exam day; update when the official notification is out. */
+  /** Expected TG LAWCET exam day; update when the official notification is out. */
   examDate: DayKey;
   contentLanguage: ContentLanguage;
   targetScore: number;
@@ -30,6 +29,9 @@ export interface SettingsState {
   reminderHour: number;
   reminderMinute: number;
   lastSyncAt: number | null;
+  /** "New content" push notifications from the backend. */
+  pushEnabled: boolean;
+  pushToken: string | null;
 }
 
 interface SettingsActions {
@@ -39,7 +41,6 @@ interface SettingsActions {
 }
 
 export const DEFAULT_SETTINGS: SettingsState = {
-  examProfileId: 'TG_LAWCET_5Y',
   examDate: '2027-05-18',
   contentLanguage: 'en',
   targetScore: 85,
@@ -50,6 +51,8 @@ export const DEFAULT_SETTINGS: SettingsState = {
   reminderHour: 19,
   reminderMinute: 0,
   lastSyncAt: null,
+  pushEnabled: false,
+  pushToken: null,
 };
 
 export const useSettings = create<SettingsState & SettingsActions>()(
@@ -68,7 +71,12 @@ export const useSettings = create<SettingsState & SettingsActions>()(
     }),
     {
       name: 'lawprep.settings',
-      version: 1,
+      version: 2,
+      // v2: the app is TG LAWCET only, so the exam-profile choice was removed.
+      migrate: (persisted) => {
+        const { examProfileId: _p, ...rest } = (persisted ?? {}) as Record<string, unknown>;
+        return rest as unknown as SettingsState & SettingsActions;
+      },
       storage: createJSONStorage(() => kvStorage),
       partialize: ({ update: _u, startBoardMode: _s, endBoardMode: _e, ...state }) => state,
     },

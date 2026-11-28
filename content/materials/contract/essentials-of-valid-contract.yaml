@@ -1,0 +1,73 @@
+# SAMPLE study material — replace or have it reviewed before relying on it.
+id: MAT-CONTRACT-ESSENTIALS
+section: LAW_APTITUDE
+topic: CONTRACT
+subtopic: Formation of contract
+title:
+  en: "Essentials of a valid contract (Indian Contract Act, 1872)"
+  te: "చెల్లుబాటు అయ్యే ఒప్పందానికి అవసరమైన అంశాలు (భారత ఒప్పంద చట్టం, 1872)"
+summary:
+  en: >-
+    Every contract is an agreement, but not every agreement is a contract. Section 10 of the
+    Indian Contract Act lists what turns an agreement into a contract enforceable by law.
+readMinutes: 5
+sections:
+  - heading: { en: "Agreement and contract" }
+    body:
+      en: >-
+        An agreement is a promise or a set of promises forming consideration for each other
+        (Section 2(e)). A contract is an agreement enforceable by law (Section 2(h)). An agreement
+        not enforceable by law is void (Section 2(g)); an agreement enforceable at the option of one
+        party but not the other is a voidable contract (Section 2(i)).
+  - heading: { en: "Section 10: what makes an agreement a contract" }
+    body:
+      en: >-
+        All agreements are contracts if they are made by the free consent of parties competent to
+        contract, for a lawful consideration and with a lawful object, and are not expressly
+        declared to be void.
+    bullets:
+      - { en: "Offer (proposal) and acceptance" }
+      - { en: "Free consent of the parties" }
+      - { en: "Parties competent to contract" }
+      - { en: "Lawful consideration and lawful object" }
+      - { en: "Not expressly declared void by the Act" }
+  - heading: { en: "Who is competent to contract (Section 11)" }
+    body:
+      en: >-
+        A person is competent if they have reached the age of majority, are of sound mind and are
+        not disqualified by any law. In Mohori Bibee v. Dharmodas Ghose (1903), the Privy Council
+        held that an agreement with a minor is void from the beginning (void ab initio).
+  - heading: { en: "Free consent (Section 14)" }
+    body:
+      en: >-
+        Consent is free when it is not caused by coercion, undue influence, fraud, misrepresentation
+        or mistake. Consent caused by coercion, undue influence, fraud or misrepresentation makes the
+        contract voidable at the option of the party whose consent was so caused.
+    bullets:
+      - { en: "Coercion — Section 15" }
+      - { en: "Undue influence — Section 16" }
+      - { en: "Fraud — Section 17; misrepresentation — Section 18" }
+      - { en: "Mistake — Sections 20 to 22" }
+  - heading: { en: "Consideration" }
+    body:
+      en: >-
+        Consideration is something in return — an act, abstinence or promise (Section 2(d)). An
+        agreement without consideration is void (Section 25), except in the cases listed there, such
+        as a registered written promise made out of natural love and affection between near relatives.
+keyPoints:
+  - { en: "Contract = agreement + enforceability by law (Section 2(h))." }
+  - { en: "Section 10 lists the essentials; Section 11 says who is competent." }
+  - { en: "A minor's agreement is void ab initio (Mohori Bibee v. Dharmodas Ghose, 1903)." }
+  - { en: "Lack of free consent usually makes a contract voidable, not void." }
+keyReferences:
+  - { label: "Section 2(h)", detail: "Contract defined" }
+  - { label: "Section 10", detail: "What agreements are contracts" }
+  - { label: "Section 11", detail: "Who are competent to contract" }
+  - { label: "Mohori Bibee v. Dharmodas Ghose (1903)", detail: "Minor's agreement void ab initio" }
+cardIds: [CARD-CONTRACT-MINOR]
+questionIds: [SAMPLE-LAW-01-Q007, SAMPLE-LAW-01-Q008]
+sources:
+  - Indian Contract Act, 1872, Sections 2, 10, 11, 14–22 and 25 (India Code)
+  - Mohori Bibee v. Dharmodas Ghose, (1903) ILR 30 Cal 539 (PC)
+reviewStatus: sample
+version: 1

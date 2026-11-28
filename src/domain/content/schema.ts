@@ -1,7 +1,7 @@
 /**
  * The single source of truth for content shape.
  *
- * Used by: the bundled seed importer, the Supabase sync parser, and the content
+ * Used by: the bundled seed importer, the app's sync parser, the backend (server/) and the content
  * tooling in `tools/` (validate, build, upload). If content passes these schemas,
  * the app can display it.
  */
@@ -79,8 +79,16 @@ export const LIST_II_LABELS = ['i', 'ii', 'iii', 'iv', 'v', 'vi'] as const;
 export const SectionSchema = z.enum(SECTIONS);
 export const TopicSchema = z.enum(ALL_TOPICS as unknown as [TopicId, ...TopicId[]]);
 
-/** `sample` = demo content shipped with the skeleton. It can be bundled but never uploaded. */
-export const ReviewStatusSchema = z.enum(['draft', 'reviewed', 'sample']);
+/**
+ * - `draft`: not ready; never built or uploaded.
+ * - `reviewed`: checked by a person other than the author.
+ * - `sample`: demo content shipped with the skeleton. It can be bundled but never uploaded.
+ * - `ai_verified`: written by the backend's content generator and passed its automatic checks
+ *   (schema, QA rules and an independent answer check). Shown with an "AI-generated" label
+ *   until a person reviews it.
+ */
+export const REVIEW_STATUSES = ['draft', 'reviewed', 'sample', 'ai_verified'] as const;
+export const ReviewStatusSchema = z.enum(REVIEW_STATUSES);
 export type ReviewStatus = z.infer<typeof ReviewStatusSchema>;
 
 export const DifficultySchema = z.enum(['easy', 'medium', 'hard']);
@@ -168,7 +176,8 @@ export const QuestionSetSchema = z.object({
 export type QuestionSet = z.infer<typeof QuestionSetSchema>;
 
 export const SyllabusMappingSchema = z.object({
-  board: z.enum(['BIEAP', 'TGBIE']),
+  /** Telangana Board of Intermediate Education. */
+  board: z.enum(['TGBIE']),
   year: z.enum(['INTER_1', 'INTER_2']),
   subject: z.enum(['CIVICS', 'ECONOMICS', 'COMMERCE', 'OTHER']),
   textbookEdition: z.string().min(1),
@@ -181,35 +190,89 @@ export const ReferenceSchema = z.object({
   detail: z.string().optional(),
 });
 
-export const ConceptCardSchema = z.object({
-  id: z.string().regex(/^[A-Z0-9][A-Z0-9-]*$/),
-  section: SectionSchema,
-  topic: TopicSchema,
-  subtopic: z.string().optional(),
-  title: LocalizedTextSchema,
-  explanation: LocalizedTextSchema,
-  example: LocalizedTextSchema.optional(),
-  /** Important Articles, sections, maxims, cases or definitions. */
-  keyReferences: z.array(ReferenceSchema).default([]),
-  remember: LocalizedTextSchema,
-  trap: LocalizedTextSchema.optional(),
-  /** Questions that practise this concept. */
-  questionIds: z.array(z.string()).default([]),
-  /** One or two quick-check questions shown on the card. */
-  quickCheckIds: z.array(z.string()).max(3).default([]),
-  syllabus: z.array(SyllabusMappingSchema).default([]),
-  sources: z.array(z.string()).min(1, 'Cite at least one source'),
-  lawVersionDate: z.string().optional(),
-  reviewStatus: ReviewStatusSchema,
-  version: z.number().int().positive().default(1),
-});
+export const ConceptCardSchema = z
+  .object({
+    id: z.string().regex(/^[A-Z0-9][A-Z0-9-]*$/),
+    section: SectionSchema,
+    topic: TopicSchema,
+    subtopic: z.string().optional(),
+    title: LocalizedTextSchema,
+    explanation: LocalizedTextSchema,
+    example: LocalizedTextSchema.optional(),
+    /** Important Articles, sections, maxims, cases or definitions. */
+    keyReferences: z.array(ReferenceSchema).default([]),
+    remember: LocalizedTextSchema,
+    trap: LocalizedTextSchema.optional(),
+    /** Questions that practise this concept. */
+    questionIds: z.array(z.string()).default([]),
+    /** One or two quick-check questions shown on the card. */
+    quickCheckIds: z.array(z.string()).max(3).default([]),
+    syllabus: z.array(SyllabusMappingSchema).default([]),
+    sources: z.array(z.string()).min(1, 'Cite at least one source'),
+    lawVersionDate: z.string().optional(),
+    reviewStatus: ReviewStatusSchema,
+    version: z.number().int().positive().default(1),
+  })
+  .superRefine((c, ctx) => {
+    if (!isTopicInSection(c.section, c.topic)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['topic'],
+        message: `Topic ${c.topic} does not belong to section ${c.section}`,
+      });
+    }
+  });
 export type ConceptCard = z.infer<typeof ConceptCardSchema>;
+
+/** One part of a study note: a heading, a paragraph and optional bullet points. */
+export const MaterialSectionSchema = z.object({
+  heading: LocalizedTextSchema,
+  body: LocalizedTextSchema,
+  bullets: z.array(LocalizedTextSchema).default([]),
+});
+export type MaterialSection = z.infer<typeof MaterialSectionSchema>;
+
+/**
+ * Study material: a longer, structured note on a topic (a few minutes of reading),
+ * linked to the concept cards and questions that go with it.
+ */
+export const StudyMaterialSchema = z
+  .object({
+    id: z.string().regex(/^[A-Z0-9][A-Z0-9-]*$/, 'IDs use A-Z, 0-9 and dashes'),
+    section: SectionSchema,
+    topic: TopicSchema,
+    subtopic: z.string().optional(),
+    title: LocalizedTextSchema,
+    summary: LocalizedTextSchema,
+    sections: z.array(MaterialSectionSchema).min(1).max(12),
+    keyPoints: z.array(LocalizedTextSchema).default([]),
+    keyReferences: z.array(ReferenceSchema).default([]),
+    /** Concept cards that cover the same ground. */
+    cardIds: z.array(z.string()).default([]),
+    /** Questions to practise after reading. */
+    questionIds: z.array(z.string()).default([]),
+    readMinutes: z.number().int().positive().max(60).optional(),
+    sources: z.array(z.string()).min(1, 'Cite at least one source'),
+    lawVersionDate: z.string().optional(),
+    reviewStatus: ReviewStatusSchema,
+    version: z.number().int().positive().default(1),
+  })
+  .superRefine((m, ctx) => {
+    if (!isTopicInSection(m.section, m.topic)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['topic'],
+        message: `Topic ${m.topic} does not belong to section ${m.section}`,
+      });
+    }
+  });
+export type StudyMaterial = z.infer<typeof StudyMaterialSchema>;
 
 export const ExamProfileSchema = z
   .object({
     id: z.string().min(1),
     name: z.string().min(1),
-    state: z.enum(['AP', 'TG']),
+    state: z.literal('TG'),
     level: z.enum(['5Y', '3Y']),
     durationMin: z.number().positive(),
     optionsPerQuestion: z.number().int().min(2).max(5),
@@ -236,6 +299,7 @@ export const SeedBundleSchema = z.object({
   examProfiles: z.array(ExamProfileSchema),
   sets: z.array(QuestionSetSchema),
   cards: z.array(ConceptCardSchema),
+  materials: z.array(StudyMaterialSchema).default([]),
 });
 export type SeedBundle = z.infer<typeof SeedBundleSchema>;
 

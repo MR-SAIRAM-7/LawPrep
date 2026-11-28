@@ -10,6 +10,8 @@ export const en = {
   'common.sample': 'Sample content',
   'common.questions': '{n} questions',
   'common.minutes': '{n} min',
+  'common.ai': 'AI-written · auto-checked',
+  'common.pyq': 'Previous-year question',
 
   'tab.home': 'Home',
   'tab.learn': 'Learn',
@@ -17,7 +19,7 @@ export const en = {
   'tab.mocks': 'Mocks',
   'tab.progress': 'Progress',
 
-  'home.daysLeft': '{n} days to LAWCET',
+  'home.daysLeft': '{n} days to TG LAWCET',
   'home.examPassed': 'Exam date passed — update it in Settings',
   'home.sampleBanner':
     'The app is showing sample content. Replace it with reviewed questions before relying on it.',
@@ -33,6 +35,7 @@ export const en = {
   'home.focusEmpty': 'Answer at least 10 questions in a topic to find your weak spots.',
   'home.newSets': 'New sets',
   'home.maxim': 'Maxim of the day',
+  'home.pyqDrill': 'PYQ drill · 10 previous-year TG LAWCET questions',
   'home.streak': '{n}-day streak',
   'home.tokens': '{n} rest tokens',
   'home.level': '{title} · {xp} XP',
@@ -40,10 +43,14 @@ export const en = {
   'learn.subtitle': 'Short concept cards, then practice',
   'learn.cards': '{read}/{total} cards read',
   'learn.noCards': 'No cards yet',
+  'learn.notes': '{n} study notes',
+  'learn.cardsAndNotes': '{read}/{total} cards read · {notes} study notes',
 
   'topic.practise': 'Practise 10 questions',
   'topic.noQuestions': 'No questions for this topic yet.',
   'topic.cards': 'Concept cards',
+  'topic.notes': 'Study notes',
+  'topic.practisePyq': 'Practise previous-year questions ({n})',
   'topic.stats': '{acc} accuracy over {n} fresh questions',
 
   'card.example': 'Example',
@@ -58,6 +65,13 @@ export const en = {
   'card.new': 'New to me',
   'card.practiseTopic': 'Practise this topic',
 
+  'material.keyPoints': 'Key points',
+  'material.keyRefs': 'Key references',
+  'material.cards': 'Concept cards on this',
+  'material.practise': 'Practise questions on this',
+  'material.minutes': '{n} min read',
+  'material.sources': 'Sources',
+
   'practice.subtitle': 'Pick a section and topic',
   'practice.section': 'Section',
   'practice.topic': 'Topic',
@@ -69,11 +83,22 @@ export const en = {
   'practice.nothing': 'Nothing to practise here yet.',
   'practice.currentAffairs': 'Current affairs by month',
   'practice.topicSets': 'Topic sets',
+  'practice.source': 'Questions from',
+  'practice.sourceAll': 'All questions',
+  'practice.sourcePyq': 'Previous-year papers only',
+  'practice.pyqNone': 'No previous-year questions yet. They appear once papers are added on the server.',
 
   'mocks.subtitle': 'Full papers under exam conditions',
   'mocks.best': 'Best first attempt: {score}/{total}',
   'mocks.notStarted': 'Not started',
   'mocks.empty': 'No papers yet. They will appear here when released.',
+  'mocks.pyq': 'Previous-year TG LAWCET papers',
+  'mocks.pyqHint':
+    'Real papers with official keys. Take each one as a timed mock first: your first attempt is your honest score.',
+  'mocks.noPyq': 'Previous-year papers appear here once they are added on the server.',
+  'mocks.model': 'TG LAWCET model papers',
+  'mocks.modelHint':
+    'Full 120-question papers in the TG LAWCET pattern (30 + 30 + 60, 90 minutes). A new one every week.',
 
   'instructions.title': 'Before you start',
   'instructions.noNegative': 'No negative marking — answer every question.',
@@ -139,6 +164,12 @@ export const en = {
   'review.bookmark': 'Bookmark',
   'review.bookmarked': 'Bookmarked',
   'review.source': 'Source: {source}',
+  'review.report': 'Report a problem',
+  'review.reportReason': 'What is wrong?',
+  'review.reportNote': 'Details (optional)',
+  'review.reportSend': 'Send report',
+  'review.reportSent': 'Thanks — your report was sent.',
+  'review.reportQueued': 'Saved — it will be sent when you are online.',
 
   'progress.subtitle': 'Honest numbers: first exposures by default',
   'progress.first': 'First exposures',
@@ -168,7 +199,9 @@ export const en = {
 
   'settings.title': 'Settings',
   'settings.exam': 'Exam',
-  'settings.examProfile': 'Exam profile',
+  'settings.examInfo': '120 questions · 90 minutes · no negative marking · conducted by {body}',
+  'settings.disclaimer':
+    'Practice tool only, not affiliated with TGCHE. Always confirm exam details on the official TG LAWCET website ({url}).',
   'settings.examDate': 'Exam date (YYYY-MM-DD)',
   'settings.target': 'Target score',
   'settings.content': 'Content language',
@@ -183,7 +216,11 @@ export const en = {
   'settings.reminderTime': 'Reminder time',
   'settings.sync': 'Content updates',
   'settings.syncNow': 'Check for new sets',
-  'settings.syncNotConfigured': 'Sync is not configured yet (see README: Supabase).',
+  'settings.syncNotConfigured':
+    'Content updates are not set up in this build (EXPO_PUBLIC_API_URL; see docs/DEPLOYMENT.md). The starter pack works offline.',
+  'settings.syncResult': '{sets} new sets, {updated} updated, {cards} cards, {notes} study notes',
+  'settings.push': 'Notify me when new practice is added',
+  'settings.pushHint': 'New TG LAWCET sets, concept cards and study notes are added every day.',
   'settings.lastSync': 'Last checked: {when}',
   'settings.never': 'never',
   'settings.about': 'About',

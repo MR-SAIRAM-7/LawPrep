@@ -11,6 +11,7 @@ import type {
   Question,
   QuestionSet,
   SetKind,
+  StudyMaterial,
 } from '@/domain/content/schema';
 import type { SectionId, TopicId } from '@/domain/content/taxonomy';
 
@@ -36,6 +37,10 @@ export interface QuestionView {
   source: string | null;
   lawVersionNote: string | null;
   isSample: boolean;
+  /** Written by the content generator and checked automatically, not yet by a person. */
+  isAi: boolean;
+  /** From a previous-year TG LAWCET paper. */
+  isPyq: boolean;
 }
 
 export interface QuestionSetView {
@@ -52,6 +57,7 @@ export interface QuestionSetView {
   status: string;
   releaseAt: number;
   isSample: boolean;
+  isAi: boolean;
 }
 
 export function toQuestionView(row: QuestionRow): QuestionView {
@@ -71,6 +77,8 @@ export function toQuestionView(row: QuestionRow): QuestionView {
     source: row.source,
     lawVersionNote: row.lawVersionNote,
     isSample: row.reviewStatus === 'sample',
+    isAi: row.reviewStatus === 'ai_verified',
+    isPyq: /^TG-\d{4}-/.test(row.setId),
   };
 }
 
@@ -89,6 +97,7 @@ export function toSetView(row: QuestionSetRow): QuestionSetView {
     status: row.status,
     releaseAt: row.releaseAt,
     isSample: row.isSample,
+    isAi: row.isAi,
   };
 }
 
@@ -109,6 +118,7 @@ export function setToRow(set: QuestionSet, syncedAt: number): QuestionSetRow {
     status: set.status,
     releaseAt: Date.parse(set.releaseAt),
     isSample: set.questions.length > 0 && set.questions.every((q) => q.reviewStatus === 'sample'),
+    isAi: set.questions.length > 0 && set.questions.some((q) => q.reviewStatus === 'ai_verified'),
     syncedAt,
   };
 }
@@ -135,8 +145,14 @@ export function questionToRow(q: Question): QuestionRow {
   };
 }
 
-export type CardView = ConceptCard & { isSample: boolean };
+export type CardView = ConceptCard & { isSample: boolean; isAi: boolean };
 
 export function toCardView(data: ConceptCard): CardView {
-  return { ...data, isSample: data.reviewStatus === 'sample' };
+  return { ...data, isSample: data.reviewStatus === 'sample', isAi: data.reviewStatus === 'ai_verified' };
+}
+
+export type MaterialView = StudyMaterial & { isSample: boolean; isAi: boolean };
+
+export function toMaterialView(data: StudyMaterial): MaterialView {
+  return { ...data, isSample: data.reviewStatus === 'sample', isAi: data.reviewStatus === 'ai_verified' };
 }

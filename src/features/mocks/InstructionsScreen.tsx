@@ -1,19 +1,18 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
 
+import { EXAM } from '@/config/exam';
 import { learningConfig } from '@/config/learning';
 import { useQuery } from '@/db/useQuery';
 import { SECTION_LABELS, type SectionId } from '@/domain/content/taxonomy';
 import { t } from '@/i18n';
 import { contentRepo } from '@/repositories/contentRepo';
 import { sessionService } from '@/services/sessionService';
-import { useSettings } from '@/stores/settings';
 import { Button, Card, Icon, Pill, Row, Screen, Text } from '@/ui';
 
 export function InstructionsScreen() {
   const { setId } = useLocalSearchParams<{ setId: string }>();
   const router = useRouter();
-  const profileId = useSettings((s) => s.examProfileId);
 
   const data = useQuery(() => {
     const set = contentRepo.getSet(setId);
@@ -21,8 +20,8 @@ export function InstructionsScreen() {
     const questions = contentRepo.questionsForSet(setId);
     const bySection = new Map<SectionId, number>();
     for (const q of questions) bySection.set(q.section, (bySection.get(q.section) ?? 0) + 1);
-    return { set, bySection, profile: contentRepo.examProfile(set.examProfileId ?? profileId) };
-  }, [setId, profileId]);
+    return { set, bySection, profile: contentRepo.examProfile(set.examProfileId ?? EXAM.profileId) };
+  }, [setId]);
 
   if (!data) return null;
   const { set, bySection, profile } = data;

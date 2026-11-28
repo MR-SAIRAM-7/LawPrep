@@ -1,9 +1,9 @@
 /**
- * Content sync: list → diff → download → upsert in one transaction.
+ * Content sync with the LawPrep backend: manifest → diff → download → upsert in one transaction.
  *
- * The set list is small, so it is fetched whole and compared with local versions.
- * This catches sets uploaded early with a future `release_at` (an "updated since"
- * query would miss them). History tables are never touched.
+ * The manifest lists every released set, card and study note with its version, so the phone
+ * downloads only what is new or changed (including corrections and retirements). History
+ * tables are never touched: fixing an answer key re-scores old results automatically.
  */
 import { isSyncConfigured } from '@/config/env';
 import { db } from '@/db/client';
@@ -12,72 +12,42 @@ import {
   ConceptCardSchema,
   ExamProfileSchema,
   QuestionSetSchema,
+  StudyMaterialSchema,
   type ConceptCard,
+  type ExamProfile,
   type QuestionSet,
+  type StudyMaterial,
 } from '@/domain/content/schema';
+import { diffHeaders } from '@/domain/content/sync';
 import { contentRepo, type AnnouncementRecord } from '@/repositories/contentRepo';
 import { getSettings } from '@/stores/settings';
 
-import { supabaseRest, type RemoteQuestion, type RemoteSet } from './remote/supabaseRest';
+import { reportService } from './reportService';
+import { api } from './remote/api';
 
 export interface SyncResult {
   status: 'OK' | 'SKIPPED' | 'ERROR';
   newSets: number;
   updatedSets: number;
   cards: number;
+  materials: number;
   invalid: string[];
   error?: string;
 }
 
-const MIN_INTERVAL_MS = 3 * 60 * 60 * 1000;
+/** Background syncs at most this often; pull-to-refresh and "Check now" force one. */
+const MIN_INTERVAL_MS = 60 * 60 * 1000;
 
-function toQuestionSet(set: RemoteSet, questions: RemoteQuestion[]): QuestionSet {
-  return QuestionSetSchema.parse({
-    id: set.id,
-    title: set.title,
-    kind: set.kind,
-    section: set.section,
-    exam: set.exam ?? undefined,
-    year: set.year ?? undefined,
-    level: set.level ?? undefined,
-    shift: set.shift ?? undefined,
-    examProfileId: set.exam_profile_id ?? undefined,
-    durationMin: set.duration_min ?? undefined,
-    releaseAt: set.release_at,
-    status: set.status,
-    version: set.version,
-    questions: questions.map((q) => ({
-      id: q.id,
-      setId: q.set_id,
-      position: q.position,
-      section: q.section,
-      topic: q.topic,
-      subtopic: q.subtopic ?? undefined,
-      difficulty: q.difficulty ?? undefined,
-      question: q.question,
-      passage: q.passage ?? undefined,
-      match: q.match ?? undefined,
-      options: q.options,
-      correct: q.correct_key,
-      explanation: q.explanation ?? undefined,
-      source: q.source ?? undefined,
-      lawVersionNote: q.law_version_note ?? undefined,
-      reviewStatus: q.review_status,
-      version: q.version,
-    })),
-  });
-}
+const EMPTY: Omit<SyncResult, 'status'> = { newSets: 0, updatedSets: 0, cards: 0, materials: 0, invalid: [] };
 
 let running: Promise<SyncResult> | null = null;
 
 export const syncService = {
-  /** Runs a sync unless one ran recently (pass `force` for pull-to-refresh). */
   sync(opts: { force?: boolean } = {}): Promise<SyncResult> {
-    const empty = { newSets: 0, updatedSets: 0, cards: 0, invalid: [] };
-    if (!isSyncConfigured()) return Promise.resolve({ status: 'SKIPPED', ...empty });
+    if (!isSyncConfigured()) return Promise.resolve({ status: 'SKIPPED', ...EMPTY });
     const last = getSettings().lastSyncAt ?? 0;
     if (!opts.force && Date.now() - last < MIN_INTERVAL_MS) {
-      return Promise.resolve({ status: 'SKIPPED', ...empty });
+      return Promise.resolve({ status: 'SKIPPED', ...EMPTY });
     }
     running ??= run().finally(() => {
       running = null;
@@ -86,70 +56,82 @@ export const syncService = {
   },
 };
 
+function parseEach<T>(items: unknown[], parse: (v: unknown) => T | null, invalid: string[]): T[] {
+  const out: T[] = [];
+  for (const item of items) {
+    const parsed = parse(item);
+    if (parsed) out.push(parsed);
+    else invalid.push(String((item as { id?: unknown })?.id ?? 'unknown'));
+  }
+  return out;
+}
+
 async function run(): Promise<SyncResult> {
   const invalid: string[] = [];
   try {
-    const localSets = contentRepo.localSetVersions();
-    const headers = await supabaseRest.setHeaders();
-    const changed = headers.filter((h) => (localSets.get(h.id) ?? 0) < h.version);
-    const newSets = changed.filter((h) => !localSets.has(h.id)).length;
+    const manifest = await api.manifest();
 
-    const sets: QuestionSet[] = [];
-    if (changed.length) {
-      for (const set of await supabaseRest.sets(changed.map((c) => c.id))) {
-        try {
-          sets.push(toQuestionSet(set, await supabaseRest.questionsForSet(set.id)));
-        } catch {
-          invalid.push(set.id);
-        }
-      }
-    }
+    const setDiff = diffHeaders(manifest.sets, contentRepo.localSetVersions());
+    const cardDiff = diffHeaders(manifest.cards, contentRepo.localCardVersions());
+    const materialDiff = diffHeaders(manifest.materials, contentRepo.localMaterialVersions());
 
-    const localCards = contentRepo.localCardVersions();
-    const cardHeaders = await supabaseRest.cardHeaders();
-    const changedCards = cardHeaders.filter((h) => (localCards.get(h.id) ?? 0) < h.version);
-    const cards: ConceptCard[] = [];
-    if (changedCards.length) {
-      for (const c of await supabaseRest.cards(changedCards.map((h) => h.id))) {
-        const parsed = ConceptCardSchema.safeParse(c.data);
-        if (parsed.success) cards.push({ ...parsed.data, version: c.version });
-        else invalid.push(c.id);
-      }
-    }
+    const [rawSets, rawCards, rawMaterials] = await Promise.all([
+      setDiff.download.length ? api.sets(setDiff.download) : Promise.resolve([]),
+      cardDiff.download.length ? api.cards(cardDiff.download) : Promise.resolve([]),
+      materialDiff.download.length ? api.materials(materialDiff.download) : Promise.resolve([]),
+    ]);
 
-    const profiles = (await supabaseRest.examProfiles())
-      .map((p) => ExamProfileSchema.safeParse(p.data))
-      .filter((p) => p.success)
-      .map((p) => p.data);
-
-    const announcements: AnnouncementRecord[] = (await supabaseRest.announcements()).map((a) => ({
-      id: String(a.id),
+    const sets = parseEach<QuestionSet>(rawSets, (v) => QuestionSetSchema.safeParse(v).data ?? null, invalid);
+    const cards = parseEach<ConceptCard>(
+      rawCards,
+      (v) => ConceptCardSchema.safeParse(v).data ?? null,
+      invalid,
+    );
+    const materials = parseEach<StudyMaterial>(
+      rawMaterials,
+      (v) => StudyMaterialSchema.safeParse(v).data ?? null,
+      invalid,
+    );
+    const profiles = parseEach<ExamProfile>(
+      manifest.examProfiles,
+      (v) => ExamProfileSchema.safeParse(v).data ?? null,
+      invalid,
+    );
+    const cardStatus = new Map(manifest.cards.map((h) => [h.id, h.status]));
+    const materialStatus = new Map(manifest.materials.map((h) => [h.id, h.status]));
+    const announcements: AnnouncementRecord[] = manifest.announcements.map((a) => ({
+      id: a.id,
       title: a.title,
       body: a.body,
       link: a.link,
-      publishAt: Date.parse(a.publish_at),
-      expiresAt: a.expires_at ? Date.parse(a.expires_at) : null,
+      publishAt: Date.parse(a.publishAt),
+      expiresAt: a.expiresAt ? Date.parse(a.expiresAt) : null,
     }));
 
     const now = Date.now();
     db.transaction((tx) => {
       contentRepo.upsertExamProfiles(tx, profiles);
       contentRepo.upsertSets(tx, sets, now);
-      contentRepo.upsertCards(tx, cards);
+      contentRepo.upsertCards(tx, cards, cardStatus);
+      contentRepo.upsertMaterials(tx, materials, materialStatus);
       contentRepo.replaceAnnouncements(tx, announcements);
     });
     getSettings().update({ lastSyncAt: now });
     notifyDataChanged();
 
-    return { status: 'OK', newSets, updatedSets: sets.length - newSets, cards: cards.length, invalid };
-  } catch (e) {
+    // Problem reports written while offline go out with the next successful sync.
+    await reportService.flush().catch(() => undefined);
+
+    const newSets = sets.filter((s) => setDiff.newIds.includes(s.id) && s.kind !== 'card_check').length;
     return {
-      status: 'ERROR',
-      newSets: 0,
-      updatedSets: 0,
-      cards: 0,
+      status: 'OK',
+      newSets,
+      updatedSets: sets.length - sets.filter((s) => setDiff.newIds.includes(s.id)).length,
+      cards: cards.length,
+      materials: materials.length,
       invalid,
-      error: e instanceof Error ? e.message : String(e),
     };
+  } catch (e) {
+    return { status: 'ERROR', ...EMPTY, invalid, error: e instanceof Error ? e.message : String(e) };
   }
 }

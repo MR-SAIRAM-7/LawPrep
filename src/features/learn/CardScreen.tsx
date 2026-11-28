@@ -75,6 +75,7 @@ export function CardScreen() {
         <Row wrap>
           {card.subtopic ? <Pill label={card.subtopic} /> : null}
           {card.isSample ? <Pill label={t('common.sample')} tone="accent" /> : null}
+          {card.isAi ? <Pill label={t('common.ai')} /> : null}
           {card.lawVersionDate ? <Pill label={`Law as of ${card.lawVersionDate}`} /> : null}
         </Row>
       </View>

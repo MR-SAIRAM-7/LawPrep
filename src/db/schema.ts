@@ -15,6 +15,7 @@ import type {
   MatchLists,
   Option,
   Passage,
+  StudyMaterial,
 } from '@/domain/content/schema';
 
 // ───────────────────────────── Content (synced) ─────────────────────────────
@@ -43,6 +44,8 @@ export const questionSets = sqliteTable(
     status: text('status').notNull(),
     releaseAt: integer('release_at').notNull(),
     isSample: integer('is_sample', { mode: 'boolean' }).notNull().default(false),
+    /** Written by the backend's content generator (shown with an "AI-generated" label). */
+    isAi: integer('is_ai', { mode: 'boolean' }).notNull().default(false),
     syncedAt: integer('synced_at').notNull(),
   },
   (t) => [index('question_sets_kind_idx').on(t.kind, t.status)],
@@ -90,6 +93,22 @@ export const conceptCards = sqliteTable(
     version: integer('version').notNull(),
   },
   (t) => [index('concept_cards_topic_idx').on(t.topic)],
+);
+
+/** Longer study notes per topic (synced like cards). */
+export const studyMaterials = sqliteTable(
+  'study_materials',
+  {
+    id: text('id').primaryKey(),
+    section: text('section').notNull(),
+    topic: text('topic').notNull(),
+    titleEn: text('title_en').notNull(),
+    data: text('data', { mode: 'json' }).$type<StudyMaterial>().notNull(),
+    reviewStatus: text('review_status').notNull(),
+    status: text('status').notNull().default('published'),
+    version: integer('version').notNull(),
+  },
+  (t) => [index('study_materials_topic_idx').on(t.topic)],
 );
 
 export const cardQuestionLinks = sqliteTable(

@@ -7,4 +7,4 @@ src/db/migrations
 content/build
 assets/seed
 package-lock.json
-content
+/content/

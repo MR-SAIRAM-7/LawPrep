@@ -5,6 +5,7 @@ import {
 } from '@expo-google-fonts/noto-sans-telugu';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
@@ -51,6 +52,23 @@ export default function RootLayout() {
       cancelled = true;
     };
   }, [migration.success]);
+
+  // A "new content" push from the backend: fetch it now, whether the app is open or the
+  // notification was tapped.
+  useEffect(() => {
+    if (!seeded) return;
+    const isNewContent = (data: unknown) => (data as { type?: string } | null)?.type === 'new-content';
+    const received = Notifications.addNotificationReceivedListener((n) => {
+      if (isNewContent(n.request.content.data)) void syncService.sync({ force: true });
+    });
+    const tapped = Notifications.addNotificationResponseReceivedListener((r) => {
+      if (isNewContent(r.notification.request.content.data)) void syncService.sync({ force: true });
+    });
+    return () => {
+      received.remove();
+      tapped.remove();
+    };
+  }, [seeded]);
 
   // Sync again when the app returns to the foreground (rate-limited inside the service).
   useEffect(() => {

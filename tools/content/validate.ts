@@ -8,15 +8,17 @@ import {
   PassageSchema,
   QuestionSchema,
   QuestionSetSchema,
+  StudyMaterialSchema,
   type ConceptCard,
   type ExamProfile,
   type Passage,
   type Question,
   type QuestionSet,
+  type StudyMaterial,
 } from '../../src/domain/content/schema';
 import { SECTIONS_REQUIRING_EXPLANATION } from '../../src/domain/content/taxonomy';
 
-import { loadCards, loadExamProfiles, loadPassages, loadQuestions, loadSets } from './load';
+import { loadCards, loadExamProfiles, loadMaterials, loadPassages, loadQuestions, loadSets } from './load';
 
 export interface Issue {
   level: 'error' | 'warning';
@@ -28,6 +30,7 @@ export interface ContentBundle {
   profiles: ExamProfile[];
   sets: QuestionSet[];
   cards: ConceptCard[];
+  materials: StudyMaterial[];
   bundleSetIds: Set<string>;
   issues: Issue[];
 }
@@ -110,6 +113,9 @@ export function validateContent(): ContentBundle {
     if (!q.question.te) warn(tag, 'Telugu question text missing');
     if (q.match && q.match.left.length !== q.match.right.length) {
       warn(tag, `List I has ${q.match.left.length} items but List II has ${q.match.right.length}`);
+    }
+    if (q.reviewStatus === 'ai_verified') {
+      error(tag, 'ai_verified is reserved for content written by the backend generator');
     }
     if (q.reviewStatus === 'reviewed' && !raw.reviewer)
       error(tag, 'Marked reviewed but no reviewer recorded');
@@ -201,10 +207,41 @@ export function validateContent(): ContentBundle {
     if (card.reviewStatus === 'reviewed' && !(value as { reviewer?: string }).reviewer) {
       error(where, 'Marked reviewed but no reviewer recorded');
     }
+    if (card.reviewStatus === 'ai_verified') {
+      error(where, 'ai_verified is reserved for content written by the backend generator');
+    }
     cards.push(card);
   }
 
-  return { profiles, sets, cards, bundleSetIds, issues };
+  // ── Study materials ──
+  const materials: StudyMaterial[] = [];
+  const materialIds = new Set<string>();
+  for (const { value, where } of loadMaterials()) {
+    const r = StudyMaterialSchema.safeParse(value);
+    if (!r.success) {
+      issues.push(...zodIssues(where, r.error));
+      continue;
+    }
+    const material = r.data;
+    if (materialIds.has(material.id)) error(where, `Duplicate material id ${material.id}`);
+    materialIds.add(material.id);
+    for (const id of material.questionIds) {
+      if (!seenIds.has(id)) error(where, `Links to unknown question ${id}`);
+    }
+    for (const id of material.cardIds) {
+      if (!cardIds.has(id)) error(where, `Links to unknown card ${id}`);
+    }
+    if (!material.title.te) warn(where, 'Telugu title missing');
+    if (material.reviewStatus === 'reviewed' && !(value as { reviewer?: string }).reviewer) {
+      error(where, 'Marked reviewed but no reviewer recorded');
+    }
+    if (material.reviewStatus === 'ai_verified') {
+      error(where, 'ai_verified is reserved for content written by the backend generator');
+    }
+    materials.push(material);
+  }
+
+  return { profiles, sets, cards, materials, bundleSetIds, issues };
 }
 
 /** Prints issues. Repeated warnings are summarised unless `verbose` is set. */

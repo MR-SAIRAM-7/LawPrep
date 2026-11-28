@@ -4,7 +4,11 @@ How the code is organised and the rules that keep it maintainable. Product decis
 
 ## Stack at a glance
 
-Expo SDK 58 · React Native 0.88 · React 19 (React Compiler on) · TypeScript strict · expo-router (native tabs) · expo-sqlite + Drizzle ORM · Zod · Zustand · react-native-svg · Jest (`jest-expo`) · EAS Build.
+**App:** Expo SDK 58 · React Native 0.88 · React 19 (React Compiler on) · TypeScript strict · expo-router (native tabs) · expo-sqlite + Drizzle ORM · Zod · Zustand · react-native-svg · Jest (`jest-expo`) · EAS Build.
+
+**Backend (`server/`):** Node 22 · Fastify 5 · Postgres 16 + Drizzle ORM · Zod · Anthropic SDK (Claude) · pino · croner · esbuild · Vitest. Deployed on Render from `render.yaml`.
+
+LawPrep is for one exam, TG LAWCET (5-year LL.B.): `src/config/exam.ts` names it and the exam profile in `content/exam-profiles.yaml` holds its pattern.
 
 Everything runs in **Expo Go**, so day-to-day testing needs no build: `npm start`, scan the QR code with Expo Go on the phone.
 
@@ -23,6 +27,7 @@ src/stores/          Zustand stores for app-wide state (settings).
 src/i18n/            UI strings (English first; Telugu falls back to English).
 src/lib/             Tiny pure helpers (day keys, ids).
 tools/content/       Node scripts for validating, building and uploading content.
+server/              The backend (its own package; see "Backend" below).
 ```
 
 ### Dependency rules
@@ -30,13 +35,13 @@ tools/content/       Node scripts for validating, building and uploading content
 1. `domain/` imports only `domain/` and `lib/`. ESLint enforces this (see `eslint.config.js`).
 2. Screens never import `db/` directly; they call repositories (via `useQuery`) or services.
 3. Only repositories build SQL. Only services combine several repositories or write in transactions.
-4. The content shape is defined once, in `src/domain/content/schema.ts`, and reused by the seed importer, the sync parser and `tools/content`.
+4. The content shape is defined once, in `src/domain/content/schema.ts`, and reused by the seed importer, the sync parser, `tools/content` and the backend (esbuild inlines `src/domain/content` into the server bundle).
 
 ## Data flow
 
 ```
 assets/seed/seed.json ──► seedService ──┐
-Supabase REST ──────────► syncService ──┼──► SQLite (content tables)
+LawPrep backend /v1 ────► syncService ──┼──► SQLite (content tables)
                                         │
 Test screen ─► useTestSession ─► attemptRepo (autosave every change)
             └► submitService (one transaction):
@@ -46,6 +51,7 @@ Test screen ─► useTestSession ─► attemptRepo (autosave every change)
 Screens ─► useQuery(() => repo.query()) ─► re-runs after notifyDataChanged()
 ```
 
+- **Sync** (`services/syncService.ts`): `GET /v1/manifest` lists every released set, card and study note with its version; `domain/content/sync.ts` diffs it against local versions; changed items come from `POST /v1/{sets,cards,materials}/batch` and are validated with the shared schema before one upsert transaction. A "new content" push triggers a sync.
 - **SQLite is synchronous** (expo-sqlite). Repository functions return values directly. Keep queries cheap; the dataset is thousands of rows, not millions.
 - **`useQuery`** (`src/db/useQuery.ts`) memoises a query and re-runs it when a dependency changes or any service calls `notifyDataChanged()`.
 - **Correctness is never stored.** Responses store the selected option and the key at answer time; scores use the current key. Fixing a key corrects every old result and shows "Answer corrected" in review.
@@ -108,3 +114,32 @@ Write a pure function in `src/domain/…` with a sibling `*.test.ts`. Keep input
 - Comments explain _why_, not _what_.
 - Colours and spacing only from `src/ui/theme.ts`.
 - Touch targets ≥ 48 dp; every icon-only button has an `accessibilityLabel`.
+
+## Backend (`server/`)
+
+```
+server/src/
+  index.ts / cli.ts      entry points (HTTP server; migrate / generate / news commands)
+  app.ts                 Fastify: helmet, CORS, rate limits, compression, JSON errors
+  config.ts              environment variables, validated with Zod
+  routes/public.ts       /health, /v1/manifest, /v1/*/batch, /v1/reports, /v1/devices
+  routes/admin.ts        /admin/api/* (Bearer ADMIN_TOKEN): overview, coverage, generate, runs,
+                         review/approve/retire, fix a question, reports, announcements, imports, push
+  admin/page.ts          the admin page served at /admin (no build step)
+  content/               repo.ts (all content SQL, versioning), importBundle.ts, pyqImport.ts, bootstrap.ts
+  generation/            planner → generator → assemble (QA) → verify; prompts, drafts (output schemas),
+                         blueprint (TG paper + topic mix), news (RSS), runs, service (lock + idempotency)
+  generation/llm/        anthropic.ts (Claude, structured outputs, streaming, fallbacks), mock.ts (offline)
+  push/expo.ts           Expo push notifications
+  db/                    Postgres schema; migrations in server/drizzle (run on startup)
+```
+
+**Rules that keep content trustworthy**
+
+1. **Versioned, never deleted.** Any change to a set (content, status or release time) bumps its version, so phones re-download it. Published questions are never removed from a set; retire the set instead.
+2. **Visibility.** The public API returns only published or retired content whose `release_at` has passed. Drafts and future sets never leave the server.
+3. **Idempotent generation.** Every planned task has a slot key (`2026-11-28:set:0`). A slot that already produced content is skipped, and a Postgres advisory lock allows one run at a time. The scheduler, the Render instance waking up, GitHub Actions and the admin page can all trigger the daily plan safely.
+4. **Every generated question** passes the shared `QuestionSchema`, the QA rules in `generation/assemble.ts`, a duplicate check, and a blind check in which a second model call must reach the same answer without seeing the key. Current affairs must cite a fetched news item.
+5. **TG LAWCET mix.** `generation/blueprint.ts` holds the official part sizes and an estimated topic mix; `topicWeights` switches to the mix of uploaded previous-year papers once there are enough. `generation/planner.ts` fills the topics furthest below their share.
+
+**Tests:** `cd server && npm test` runs unit tests and end-to-end API tests against a real Postgres (`TEST_DATABASE_URL`) with the offline mock model. CI runs them with a Postgres service container.

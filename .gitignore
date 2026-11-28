@@ -42,7 +42,7 @@ example
 /ios
 /android
 
-# env files (Supabase keys live in EAS environment variables, never in Git)
+# env files (API URLs live in EAS environment variables; tokens and keys never go in Git)
 .env
 .env.*
 !.env.example

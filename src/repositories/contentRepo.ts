@@ -6,9 +6,11 @@ import {
   questionToRow,
   setToRow,
   toCardView,
+  toMaterialView,
   toQuestionView,
   toSetView,
   type CardView,
+  type MaterialView,
   type QuestionSetView,
   type QuestionView,
 } from '@/db/mappers';
@@ -20,8 +22,9 @@ import {
   examProfiles,
   questions,
   questionSets,
+  studyMaterials,
 } from '@/db/schema';
-import type { ConceptCard, ExamProfile, QuestionSet, SetKind } from '@/domain/content/schema';
+import type { ConceptCard, ExamProfile, QuestionSet, SetKind, StudyMaterial } from '@/domain/content/schema';
 import type { SectionId, TopicId } from '@/domain/content/taxonomy';
 
 const CHUNK = 500;
@@ -92,8 +95,11 @@ export const contentRepo = {
     return ids.map((id) => byId.get(id)).filter((q): q is QuestionView => Boolean(q));
   },
 
-  /** Candidate questions for practice from visible sets. */
-  questionPool(filter: { section?: SectionId; topic?: TopicId } = {}, now = Date.now()): PoolItem[] {
+  /** Candidate questions for practice from visible sets (optionally previous-year papers only). */
+  questionPool(
+    filter: { section?: SectionId; topic?: TopicId; pyqOnly?: boolean } = {},
+    now = Date.now(),
+  ): PoolItem[] {
     return db
       .select({ id: questions.id, section: questions.section, topic: questions.topic })
       .from(questions)
@@ -101,6 +107,7 @@ export const contentRepo = {
       .where(
         and(
           visibleSet(now),
+          filter.pyqOnly ? eq(questionSets.kind, 'pyq_paper') : undefined,
           filter.section ? eq(questions.section, filter.section) : undefined,
           filter.topic ? eq(questions.topic, filter.topic) : undefined,
         ),
@@ -108,14 +115,33 @@ export const contentRepo = {
       .all() as PoolItem[];
   },
 
-  topicCounts(now = Date.now()): { section: SectionId; topic: TopicId; count: number }[] {
+  topicCounts(
+    opts: { pyqOnly?: boolean; now?: number } = {},
+  ): { section: SectionId; topic: TopicId; count: number }[] {
     return db
       .select({ section: questions.section, topic: questions.topic, count: count() })
       .from(questions)
       .innerJoin(questionSets, eq(questionSets.id, questions.setId))
-      .where(visibleSet(now))
+      .where(
+        and(
+          visibleSet(opts.now ?? Date.now()),
+          opts.pyqOnly ? eq(questionSets.kind, 'pyq_paper') : undefined,
+        ),
+      )
       .groupBy(questions.section, questions.topic)
       .all() as { section: SectionId; topic: TopicId; count: number }[];
+  },
+
+  /** Number of released previous-year TG LAWCET questions. */
+  pyqQuestionCount(now = Date.now()): number {
+    return (
+      db
+        .select({ n: count() })
+        .from(questions)
+        .innerJoin(questionSets, eq(questionSets.id, questions.setId))
+        .where(and(visibleSet(now), eq(questionSets.kind, 'pyq_paper')))
+        .get()?.n ?? 0
+    );
   },
 
   // ── Exam profiles ──
@@ -162,6 +188,27 @@ export const contentRepo = {
       .map((r) => toCardView(r.data));
   },
 
+  // ── Study materials ──
+  listMaterials(filter: { topic?: TopicId } = {}): MaterialView[] {
+    return db
+      .select()
+      .from(studyMaterials)
+      .where(
+        and(
+          eq(studyMaterials.status, 'published'),
+          filter.topic ? eq(studyMaterials.topic, filter.topic) : undefined,
+        ),
+      )
+      .orderBy(asc(studyMaterials.section), asc(studyMaterials.topic), asc(studyMaterials.titleEn))
+      .all()
+      .map((r) => toMaterialView(r.data));
+  },
+
+  getMaterial(id: string): MaterialView | undefined {
+    const row = db.select().from(studyMaterials).where(eq(studyMaterials.id, id)).get();
+    return row ? toMaterialView(row.data) : undefined;
+  },
+
   // ── Versions for seed/sync diffs ──
   localSetVersions(): Map<string, number> {
     return new Map(
@@ -178,6 +225,16 @@ export const contentRepo = {
       db
         .select({ id: conceptCards.id, version: conceptCards.version })
         .from(conceptCards)
+        .all()
+        .map((r) => [r.id, r.version]),
+    );
+  },
+
+  localMaterialVersions(): Map<string, number> {
+    return new Map(
+      db
+        .select({ id: studyMaterials.id, version: studyMaterials.version })
+        .from(studyMaterials)
         .all()
         .map((r) => [r.id, r.version]),
     );
@@ -205,7 +262,23 @@ export const contentRepo = {
     }
   },
 
-  upsertCards(tx: Executor, cards: readonly ConceptCard[]) {
+  upsertMaterials(tx: Executor, materials: readonly StudyMaterial[], statusById = new Map<string, string>()) {
+    for (const m of materials) {
+      const row = {
+        id: m.id,
+        section: m.section,
+        topic: m.topic,
+        titleEn: m.title.en,
+        data: m,
+        reviewStatus: m.reviewStatus,
+        status: statusById.get(m.id) ?? 'published',
+        version: m.version,
+      };
+      tx.insert(studyMaterials).values(row).onConflictDoUpdate({ target: studyMaterials.id, set: row }).run();
+    }
+  },
+
+  upsertCards(tx: Executor, cards: readonly ConceptCard[], statusById = new Map<string, string>()) {
     for (const card of cards) {
       const row = {
         id: card.id,
@@ -214,7 +287,7 @@ export const contentRepo = {
         titleEn: card.title.en,
         data: card,
         reviewStatus: card.reviewStatus,
-        status: 'published',
+        status: statusById.get(card.id) ?? 'published',
         version: card.version,
       };
       tx.insert(conceptCards).values(row).onConflictDoUpdate({ target: conceptCards.id, set: row }).run();

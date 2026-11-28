@@ -1,0 +1,78 @@
+# SAMPLE study material — replace or have it reviewed before relying on it.
+id: MAT-CONST-FR-OVERVIEW
+section: LAW_APTITUDE
+topic: CONSTITUTION
+subtopic: Fundamental Rights
+title:
+  en: "Fundamental Rights at a glance (Part III, Articles 12–35)"
+  te: "ప్రాథమిక హక్కులు ఒక్క చూపులో (మూడో భాగం, అధికరణాలు 12–35)"
+summary:
+  en: >-
+    Part III of the Constitution lists the Fundamental Rights. They limit what the State can do,
+    courts can enforce them, and a few belong only to citizens. This note groups them the way
+    exam questions usually do.
+readMinutes: 6
+sections:
+  - heading: { en: "What Part III does" }
+    body:
+      en: >-
+        Fundamental Rights are set out in Articles 12 to 35. Article 12 defines "the State" — the
+        Union and State governments, Parliament, State legislatures and local and other authorities —
+        because these rights mainly protect people against the State. Article 13 makes any law that
+        takes away or abridges these rights void to that extent. The rights are justiciable: a person
+        whose right is violated can go to court.
+    bullets:
+      - { en: "Article 12: meaning of \"the State\"" }
+      - { en: "Article 13: laws inconsistent with Fundamental Rights are void to that extent" }
+  - heading: { en: "The six groups" }
+    body:
+      en: >-
+        The Constitution originally had seven groups. The right to property was removed from Part III
+        by the 44th Amendment (1978); it is now a constitutional (legal) right under Article 300A.
+    bullets:
+      - { en: "Right to equality — Articles 14 to 18" }
+      - { en: "Right to freedom — Articles 19 to 22" }
+      - { en: "Right against exploitation — Articles 23 and 24" }
+      - { en: "Right to freedom of religion — Articles 25 to 28" }
+      - { en: "Cultural and educational rights — Articles 29 and 30" }
+      - { en: "Right to constitutional remedies — Article 32" }
+  - heading: { en: "Citizens only, or every person?" }
+    body:
+      en: >-
+        Some rights belong only to citizens of India; others protect every person, including
+        foreigners. This is a favourite exam trap.
+    bullets:
+      - { en: "Citizens only: Articles 15, 16, 19, 29 and 30" }
+      - { en: "Every person: for example Articles 14, 20, 21, 22, 23 and 25" }
+  - heading: { en: "Enforcing the rights" }
+    body:
+      en: >-
+        Article 32 lets a person move the Supreme Court directly to enforce a Fundamental Right; Dr
+        B.R. Ambedkar called it the heart and soul of the Constitution. High Courts can issue writs
+        under Article 226, for Fundamental Rights and for other legal rights too.
+    bullets:
+      - { en: "Habeas corpus — produce a detained person before the court" }
+      - { en: "Mandamus — order a public authority to perform its duty" }
+      - { en: "Prohibition and certiorari — control lower courts and tribunals" }
+      - { en: "Quo warranto — ask by what authority a person holds a public office" }
+  - heading: { en: "During an Emergency" }
+    body:
+      en: >-
+        Even during a national Emergency, the enforcement of Articles 20 and 21 cannot be suspended
+        (a safeguard added by the 44th Amendment).
+keyPoints:
+  - { en: "Part III = Articles 12–35; Article 13 voids laws that violate it." }
+  - { en: "Property is no longer a Fundamental Right; it is a legal right under Article 300A." }
+  - { en: "Articles 15, 16, 19, 29 and 30 are for citizens only." }
+  - { en: "Article 32 (Supreme Court) and Article 226 (High Courts) enforce the rights through writs." }
+keyReferences:
+  - { label: "Articles 12–35", detail: "Fundamental Rights (Part III)" }
+  - { label: "Article 32", detail: "Right to constitutional remedies" }
+  - { label: "Article 300A", detail: "Right to property (legal right since 1978)" }
+cardIds: [CARD-CONST-ART21, CARD-CONST-ART32]
+questionIds: [SAMPLE-LAW-01-Q001, SAMPLE-LAW-01-Q002, SAMPLE-LAW-01-Q003, SAMPLE-LAW-01-Q004]
+sources:
+  - Constitution of India, Part III and Article 300A (India Code)
+  - The Constitution (Forty-fourth Amendment) Act, 1978
+reviewStatus: sample
+version: 1

@@ -10,12 +10,19 @@ export function Row({
   children,
   gap = spacing.sm,
   wrap,
+  align,
 }: {
   children: ReactNode;
   gap?: number;
   wrap?: boolean;
+  /** Cross-axis alignment; defaults to centred. Use `flex-start` for bullet lists. */
+  align?: 'center' | 'flex-start';
 }) {
-  return <View style={[styles.row, { gap }, wrap && styles.wrap]}>{children}</View>;
+  return (
+    <View style={[styles.row, { gap }, wrap && styles.wrap, align ? { alignItems: align } : null]}>
+      {children}
+    </View>
+  );
 }
 
 export function SectionTitle({ title, action }: { title: string; action?: ReactNode }) {

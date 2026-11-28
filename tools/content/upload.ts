@@ -1,156 +1,80 @@
 /**
- * Upserts validated content into Supabase with the service-role key.
+ * Uploads validated, human-reviewed content to the LawPrep backend.
  *
- * - Reads SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY from the environment (never commit them).
- * - Bumps a set's or card's `version` when its content hash changed, so phones re-download it.
- * - Refuses to publish a set unless every question is `reviewed`, and never uploads samples.
- * - `--dry-run` prints what would change without writing.
+ * - Reads LAWPREP_API_URL and LAWPREP_ADMIN_TOKEN from the environment (never commit them).
+ * - The backend compares content hashes and bumps a set's, card's or material's `version`
+ *   when its content changed, so phones re-download it on their next sync.
+ * - Only `reviewed` content is sent; drafts and samples never leave this machine.
+ *   The backend enforces the same rule.
+ * - `--dry-run` asks the backend what would change without writing anything.
  */
-import type { ConceptCard, ExamProfile, QuestionSet } from '../../src/domain/content/schema';
+import type { ConceptCard, QuestionSet, StudyMaterial } from '../../src/domain/content/schema';
 
-import { cardHash, setHash } from './build';
 import type { ContentBundle } from './validate';
 
-interface RemoteVersion {
+interface ImportItem {
   id: string;
-  version: number;
-  content_hash: string | null;
+  action: 'create' | 'update' | 'unchanged' | 'skipped';
+  version?: number;
+  reason?: string;
 }
 
-function client() {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
-    throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in your shell (see .env.example).');
+interface ImportResult {
+  dryRun: boolean;
+  profiles: ImportItem[];
+  sets: ImportItem[];
+  cards: ImportItem[];
+  materials: ImportItem[];
+}
+
+function config() {
+  const url = process.env.LAWPREP_API_URL?.replace(/\/+$/, '');
+  const token = process.env.LAWPREP_ADMIN_TOKEN;
+  if (!url || !token) {
+    throw new Error(
+      'Set LAWPREP_API_URL (e.g. https://lawprep-api.onrender.com) and LAWPREP_ADMIN_TOKEN in your shell (see .env.example).',
+    );
   }
-  const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
-
-  return {
-    async select<T>(path: string): Promise<T[]> {
-      const res = await fetch(`${url}/rest/v1/${path}`, { headers });
-      if (!res.ok) throw new Error(`GET ${path} → ${res.status} ${await res.text()}`);
-      return (await res.json()) as T[];
-    },
-    async upsert(table: string, rows: unknown[]) {
-      for (let i = 0; i < rows.length; i += 500) {
-        const res = await fetch(`${url}/rest/v1/${table}`, {
-          method: 'POST',
-          headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=minimal' },
-          body: JSON.stringify(rows.slice(i, i + 500)),
-        });
-        if (!res.ok) throw new Error(`UPSERT ${table} → ${res.status} ${await res.text()}`);
-      }
-    },
-  };
+  return { url, token };
 }
 
-const nextVersion = (remote: RemoteVersion | undefined, hash: string) =>
-  !remote ? 1 : remote.content_hash === hash ? remote.version : remote.version + 1;
+const isReviewedSet = (s: QuestionSet) =>
+  s.status !== 'draft' && s.questions.length > 0 && s.questions.every((q) => q.reviewStatus === 'reviewed');
+const isReviewed = (c: ConceptCard | StudyMaterial) => c.reviewStatus === 'reviewed';
 
-const setRow = (s: QuestionSet, version: number, hash: string) => ({
-  id: s.id,
-  title: s.title,
-  kind: s.kind,
-  section: s.section,
-  exam: s.exam ?? null,
-  year: s.year ?? null,
-  level: s.level ?? null,
-  shift: s.shift ?? null,
-  exam_profile_id: s.examProfileId ?? null,
-  duration_min: s.durationMin ?? null,
-  question_count: s.questions.length,
-  version,
-  content_hash: hash,
-  status: s.status,
-  release_at: s.releaseAt,
-});
-
-const questionRow = (q: QuestionSet['questions'][number], version: number) => ({
-  id: q.id,
-  set_id: q.setId,
-  position: q.position,
-  section: q.section,
-  topic: q.topic,
-  subtopic: q.subtopic ?? null,
-  difficulty: q.difficulty ?? null,
-  question: q.question,
-  passage: q.passage ?? null,
-  match: q.match ?? null,
-  options: q.options,
-  correct_key: q.correct,
-  explanation: q.explanation ?? null,
-  source: q.source ?? null,
-  law_version_note: q.lawVersionNote ?? null,
-  review_status: q.reviewStatus,
-  version,
-});
+function summarise(label: string, items: ImportItem[]) {
+  const changed = items.filter((i) => i.action === 'create' || i.action === 'update');
+  const skipped = items.filter((i) => i.action === 'skipped');
+  console.log(
+    `${label}: ${changed.map((i) => `${i.id}@v${i.version} (${i.action})`).join(', ') || 'no changes'}`,
+  );
+  for (const s of skipped) console.warn(`  skipped ${s.id}: ${s.reason ?? 'not accepted'}`);
+}
 
 export async function uploadContent(bundle: ContentBundle, opts: { dryRun: boolean }) {
-  const api = client();
-  const remoteSets = new Map(
-    (await api.select<RemoteVersion>('question_sets?select=id,version,content_hash')).map((r) => [r.id, r]),
-  );
-  const remoteCards = new Map(
-    (await api.select<RemoteVersion>('concept_cards?select=id,version,content_hash')).map((r) => [r.id, r]),
-  );
+  const { url, token } = config();
 
-  const skipped: string[] = [];
-  const setsToUpload: { set: QuestionSet; version: number; hash: string }[] = [];
-  for (const set of bundle.sets) {
-    if (set.status === 'draft') continue;
-    const unreviewed = set.questions.filter((q) => q.reviewStatus !== 'reviewed');
-    if (unreviewed.length) {
-      skipped.push(`${set.id} (${unreviewed.length} questions not reviewed)`);
-      continue;
-    }
-    const hash = setHash(set);
-    const version = nextVersion(remoteSets.get(set.id), hash);
-    if (remoteSets.get(set.id)?.content_hash !== hash) setsToUpload.push({ set, version, hash });
-  }
+  const sets = bundle.sets.filter(isReviewedSet);
+  const cards = bundle.cards.filter(isReviewed);
+  const materials = bundle.materials.filter(isReviewed);
+  const left = [
+    ...bundle.sets.filter((s) => !isReviewedSet(s)).map((s) => `${s.id} (set not fully reviewed)`),
+    ...bundle.cards.filter((c) => !isReviewed(c)).map((c) => `${c.id} (card not reviewed)`),
+    ...bundle.materials.filter((m) => !isReviewed(m)).map((m) => `${m.id} (material not reviewed)`),
+  ];
+  if (left.length) console.warn(`Not uploaded:\n  ${left.join('\n  ')}`);
 
-  const cardsToUpload: { card: ConceptCard; version: number; hash: string }[] = [];
-  for (const card of bundle.cards) {
-    if (card.reviewStatus !== 'reviewed') {
-      skipped.push(`${card.id} (card not reviewed)`);
-      continue;
-    }
-    const hash = cardHash(card);
-    const version = nextVersion(remoteCards.get(card.id), hash);
-    if (remoteCards.get(card.id)?.content_hash !== hash) cardsToUpload.push({ card, version, hash });
-  }
+  const res = await fetch(`${url}/admin/content/import${opts.dryRun ? '?dryRun=true' : ''}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ profiles: bundle.profiles, sets, cards, materials }),
+  });
+  if (!res.ok) throw new Error(`Upload failed: ${res.status} ${await res.text()}`);
+  const result = (await res.json()) as ImportResult;
 
-  console.log(`Sets to upload: ${setsToUpload.map((s) => `${s.set.id}@v${s.version}`).join(', ') || 'none'}`);
-  console.log(
-    `Cards to upload: ${cardsToUpload.map((c) => `${c.card.id}@v${c.version}`).join(', ') || 'none'}`,
-  );
-  if (skipped.length) console.warn(`Skipped:\n  ${skipped.join('\n  ')}`);
-  if (opts.dryRun) {
-    console.log('Dry run: nothing written.');
-    return;
-  }
-
-  await api.upsert(
-    'exam_profiles',
-    bundle.profiles.map((p: ExamProfile) => ({ id: p.id, version: p.version, data: p })),
-  );
-  for (const { set, version, hash } of setsToUpload) {
-    // Questions first, then the set row, so a set never points at missing questions.
-    await api.upsert('question_sets', [{ ...setRow(set, version, hash), status: 'draft' }]);
-    await api.upsert(
-      'questions',
-      set.questions.map((q) => questionRow(q, version)),
-    );
-    await api.upsert('question_sets', [setRow(set, version, hash)]);
-  }
-  await api.upsert(
-    'concept_cards',
-    cardsToUpload.map(({ card, version, hash }) => ({
-      id: card.id,
-      version,
-      content_hash: hash,
-      status: 'published',
-      data: { ...card, version },
-    })),
-  );
-  console.log('Upload complete.');
+  summarise('Exam profiles', result.profiles);
+  summarise('Sets', result.sets);
+  summarise('Cards', result.cards);
+  summarise('Materials', result.materials);
+  console.log(result.dryRun ? 'Dry run: nothing written.' : 'Upload complete.');
 }
