@@ -58,7 +58,16 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: server/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+      # The tests compile the app's shared content schema (src/domain/content), and vitest reads
+      # the root tsconfig.json for it, which extends expo/tsconfig.base: install the root
+      # packages too. (The production build uses esbuild, which does not need them, so Render
+      # still installs server/ only.)
+      - name: Install app dependencies (for the root tsconfig)
+        run: npm ci
+        working-directory: .
       - run: npm ci
       - name: Type check
         run: npm run typecheck
