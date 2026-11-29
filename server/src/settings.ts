@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { PROVIDERS, type Config, type ProviderId } from './config';
 import type { Db } from './db/client';
 import { appSettings } from './db/schema';
+import { isTimeZone } from './lib/time';
 
 const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'] as const;
 export type WeekdayCode = (typeof WEEKDAYS)[number];
@@ -20,7 +21,12 @@ export const GenerationSettingsSchema = z.object({
   /** Run the plan automatically every day at `dailyTime`. Manual runs work either way. */
   enabled: z.boolean(),
   dailyTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM (24-hour)'),
-  timezone: z.string().min(1),
+  /** An unknown zone would stop the scheduler and every run, so it is rejected on save. */
+  timezone: z
+    .string()
+    .trim()
+    .min(1)
+    .refine(isTimeZone, 'Unknown time zone (use an IANA name such as Asia/Kolkata)'),
   daily: z.object({
     /** Concept cards per day (each with two quick-check questions). */
     cards: z.number().int().min(0).max(20),

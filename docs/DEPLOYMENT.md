@@ -144,6 +144,16 @@ npm run content:upload
 
 Only `reviewed` content is sent; samples and drafts never leave your computer.
 
+## Before the first release
+
+- [ ] `npx eas-cli@latest init` has run and `app.json` has `expo.extra.eas.projectId` (and `expo.owner`). Commit that change. Without it, push notifications cannot be turned on in the app.
+- [ ] `EXPO_PUBLIC_API_URL` is set in the EAS **production** environment (and **preview** if you build APKs). A build made without it never syncs; check with `npx eas-cli@latest env:list --environment production`.
+- [ ] `https://<your-service>.onrender.com/health/ready` returns `{"ok":true,"database":"up"}` and `/health` reports the version you just deployed.
+- [ ] The database is on a paid plan (free Render databases are deleted after a time limit) and backups are on.
+- [ ] Admin page → Settings: the time zone, schedule and models are what you want; run today's plan once and read a few items on the Review tab.
+- [ ] For Google Play: `npm run build:aab`, then `npx eas-cli@latest submit --platform android --profile production` (the first upload to a new Play app must be done by hand in the Play Console). The store listing needs a privacy policy URL: the app collects no personal data; it sends only anonymous problem reports and, if enabled, an Expo push token.
+- [ ] CI is green on `main` (the backend tests run there against Postgres).
+
 ## Security checklist
 
 - [ ] `ADMIN_TOKEN` is the generated value (or any random string of 32+ characters) and lives only in Render and GitHub secrets.

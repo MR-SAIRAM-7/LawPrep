@@ -16,6 +16,11 @@ import { api } from './remote/api';
 const CHANNEL_ID = 'study';
 const REMINDER_ID = 'daily-reminder';
 
+/** Written into app.json by `eas init`; push tokens cannot be issued without it. */
+const easProjectId = (): string | undefined =>
+  (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId ??
+  Constants.easConfig?.projectId;
+
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
@@ -68,9 +73,7 @@ export const notificationService = {
   async enablePush(): Promise<{ ok: true; token: string } | { ok: false; reason: string }> {
     if (!isSyncConfigured())
       return { ok: false, reason: 'Content updates are not set up (EXPO_PUBLIC_API_URL).' };
-    const projectId =
-      (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId ??
-      Constants.easConfig?.projectId;
+    const projectId = easProjectId();
     if (!projectId) {
       return {
         ok: false,
@@ -96,6 +99,28 @@ export const notificationService = {
           ? 'Push notifications need the installed app (an EAS build), not Expo Go.'
           : `Could not register for notifications: ${message}`,
       };
+    }
+  },
+
+  /**
+   * Re-registers on app start when push is on, so the server keeps a live token even if
+   * Expo rotated it or the server's device list was reset. Never asks for permission: if it
+   * was revoked in Android settings, nothing happens. Resolves to the current token, or null.
+   */
+  async refreshPush(): Promise<string | null> {
+    const projectId = easProjectId();
+    if (!isSyncConfigured() || !projectId || Platform.OS === 'web') return null;
+    try {
+      if (!(await Notifications.getPermissionsAsync()).granted) return null;
+      const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
+      await api.registerDevice({
+        token,
+        platform: Platform.OS === 'ios' ? 'ios' : 'android',
+        appVersion: Constants.expoConfig?.version,
+      });
+      return token;
+    } catch {
+      return null;
     }
   },
 

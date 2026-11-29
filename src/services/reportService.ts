@@ -7,7 +7,15 @@ import Storage from 'expo-sqlite/kv-store';
 
 import { isSyncConfigured } from '@/config/env';
 
-import { api } from './remote/api';
+import { api, RemoteError } from './remote/api';
+
+/**
+ * The server read the report and refused its content for good (invalid, too large). Retrying
+ * would only fail again and keep the queue full, so such a report is dropped. Everything else
+ * (no connection, timeouts, rate limits, a wrong URL, server errors) is retried with the next sync.
+ */
+const isPermanentRejection = (e: unknown) =>
+  e instanceof RemoteError && (e.status === 400 || e.status === 413 || e.status === 422);
 
 export const REPORT_REASONS = ['wrong_answer', 'typo', 'unclear', 'outdated', 'telugu', 'other'] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
@@ -74,8 +82,8 @@ export const reportService = {
       try {
         await api.report(r);
         sent += 1;
-      } catch {
-        left.push(r);
+      } catch (e) {
+        if (!isPermanentRejection(e)) left.push(r);
       }
     }
     writeQueue(left);

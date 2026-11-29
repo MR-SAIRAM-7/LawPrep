@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.1 — 2026-11-29
+
+Production hardening before the first public release.
+
+- **App:** a crash while rendering now shows a "Something went wrong · Try again" screen instead of a blank screen or a stuck splash; saved progress is untouched.
+- **App:** the Android build no longer asks for storage or draw-over-other-apps permissions it never used (`android.blockedPermissions`).
+- **App:** with push turned on, the phone re-registers its push token on every start, so notifications keep working after Expo rotates a token or the server's device list is reset. It never prompts for permission.
+- **App:** a problem report the server rejects for good (e.g. invalid) is dropped instead of being retried on every sync; offline, timed-out and rate-limited reports are still retried.
+- **Backend:** an unknown time zone is rejected on the Settings tab and in `GENERATION_TIMEZONE`. Before, a typo saved fine and then stopped the scheduler and every run.
+- **Backend:** `/health/ready` is exempt from rate limiting, so Render's health checks never see a 429; logs redact every model API key, the Expo token and the database URL.
+- **Admin page:** validation errors name the field and the problem instead of only "Invalid request".
+- Backend version 1.2.1.
+
 ## 1.2.0 — 2026-11-28
 
 Learning that feels rewarding, without rewarding time spent.

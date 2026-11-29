@@ -104,7 +104,10 @@ export const ADMIN_JS = String.raw`(() => {
     });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) { logout(); throw new Error('Signed out: the token was not accepted'); }
-    if (!res.ok && res.status !== 422) throw new Error(data.message || ('Request failed (' + res.status + ')'));
+    if (!res.ok && res.status !== 422) {
+      const issues = (data.issues || []).slice(0, 3).map((i) => (i.path ? i.path + ': ' : '') + i.message).join('; ');
+      throw new Error((data.message || ('Request failed (' + res.status + ')')) + (issues ? ' — ' + issues : ''));
+    }
     return data;
   }
 

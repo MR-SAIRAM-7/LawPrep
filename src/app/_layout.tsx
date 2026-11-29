@@ -4,7 +4,7 @@ import {
   useFonts,
 } from '@expo-google-fonts/noto-sans-telugu';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -18,15 +18,46 @@ import { registerBackgroundSync } from '@/services/backgroundSync';
 import { importBundledSeed } from '@/services/seedService';
 import { refreshTaxonomy } from '@/services/taxonomyService';
 import { syncService } from '@/services/syncService';
-import { spacing, Text, useTheme } from '@/ui';
+import { getSettings } from '@/stores/settings';
+import { Button, spacing, Text, useTheme } from '@/ui';
 
 SplashScreen.preventAutoHideAsync();
+
+/**
+ * Last line of defence for a crash while rendering: instead of a blank screen (or a stuck
+ * splash), show what happened and offer a retry. Saved progress lives in SQLite and is
+ * untouched. Rendered outside the navigation theme, so it only uses the base UI kit.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const theme = useTheme();
+  useEffect(() => {
+    void SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
+  return (
+    <ScrollView
+      style={{ backgroundColor: theme.colors.bg }}
+      contentContainerStyle={styles.error}
+      accessibilityRole="alert">
+      <Text variant="title">Something went wrong</Text>
+      <Text tone="muted">{error.message}</Text>
+      <Text tone="muted">Your saved progress has not been deleted.</Text>
+      <Button label="Try again" icon="refresh" onPress={() => void retry()} />
+    </ScrollView>
+  );
+}
 
 function backgroundSync() {
   syncService
     .sync()
     .then((r) => notificationService.notifyNewSets(r.newSets))
     .catch(() => undefined);
+}
+
+function refreshPushToken() {
+  if (!getSettings().pushEnabled) return;
+  void notificationService.refreshPush().then((token) => {
+    if (token && token !== getSettings().pushToken) getSettings().update({ pushToken: token });
+  });
 }
 
 /** Waits for the database (immediate on Android; the web preview opens it asynchronously). */
@@ -60,6 +91,7 @@ function AppRoot() {
         setSeeded(true);
         backgroundSync();
         void registerBackgroundSync();
+        refreshPushToken();
       })
       .catch((e: unknown) => {
         if (!cancelled) setBootError(e instanceof Error ? e.message : String(e));

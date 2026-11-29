@@ -20,6 +20,16 @@ function parts(date: Date, timeZone: string) {
 export const dayKey = (date: Date, timeZone: string): DayKey => parts(date, timeZone).day;
 export const weekdayOf = (date: Date, timeZone: string): Weekday => parts(date, timeZone).weekday;
 
+/** True for an IANA time zone this runtime knows (e.g. `Asia/Kolkata`). */
+export function isTimeZone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function isDayKey(value: string): value is DayKey {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
 }

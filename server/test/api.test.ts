@@ -444,6 +444,20 @@ describe('settings and exam blueprint (no hardcoded schedule or pattern)', () =>
     expect(res.statusCode).toBe(400);
   });
 
+  it('rejects an unknown time zone instead of breaking the scheduler', async () => {
+    const current = json<{ settings: Record<string, unknown> }>(
+      await ctx.app.inject({ url: '/admin/api/settings', headers: ctx.auth }),
+    ).settings;
+    const res = await ctx.app.inject({
+      method: 'PUT',
+      url: '/admin/api/settings',
+      headers: ctx.auth,
+      payload: { ...current, timezone: 'Asia/Kolkatta' },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(json(res).issues[0].path).toBe('timezone');
+  });
+
   it('changes the paper pattern and topics, and phones receive them through sync', async () => {
     const { profile } = json<{ profile: Record<string, any> }>(
       await ctx.app.inject({ url: '/admin/api/exam-profile', headers: ctx.auth }),

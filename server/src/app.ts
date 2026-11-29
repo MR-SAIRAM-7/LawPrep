@@ -17,7 +17,7 @@ import type { Scheduler } from './scheduler';
 import { adminRoutes } from './routes/admin';
 import { publicRoutes } from './routes/public';
 
-export const SERVER_VERSION = '1.2.0';
+export const SERVER_VERSION = '1.2.1';
 
 export interface AppDeps {
   config: Config;
@@ -59,7 +59,8 @@ export async function buildApp(deps: AppDeps) {
     global: true,
     max: 300,
     timeWindow: '1 minute',
-    allowList: (req) => req.url === '/health',
+    // Never rate-limit the platform's health checks: a 429 there would restart the service.
+    allowList: (req) => req.url === '/health' || req.url === '/health/ready',
   });
 
   app.setErrorHandler((error, req, reply) => {

@@ -74,6 +74,14 @@ describe('config', () => {
     expect(onlyGroq.writers).toEqual(['groq']);
     expect(onlyGroq.warnings[0]).toMatch(/gemini.*no API key/);
   });
+  it('rejects an unknown generation time zone', () => {
+    expect(() =>
+      loadConfig({ DATABASE_URL: 'postgres://x/y', GENERATION_TIMEZONE: 'Asia/Kolkatta' }),
+    ).toThrow(/GENERATION_TIMEZONE/);
+    expect(
+      loadConfig({ DATABASE_URL: 'postgres://x/y', GENERATION_TIMEZONE: 'Asia/Kolkata' }).GENERATION_TIMEZONE,
+    ).toBe('Asia/Kolkata');
+  });
   it('turns on TLS for external Render database URLs', () => {
     expect(
       loadConfig({ DATABASE_URL: 'postgres://u:p@dpg-abc-a.oregon-postgres.render.com/db' }).databaseSsl,

@@ -230,7 +230,7 @@ export function SettingsScreen() {
             compact
             icon="shield-account-outline"
             label={t('settings.admin')}
-            onPress={() => Linking.openURL(`${env.apiUrl}/admin`)}
+            onPress={() => void Linking.openURL(`${env.apiUrl}/admin`).catch(() => undefined)}
           />
         ) : null}
       </Card>

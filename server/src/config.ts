@@ -4,6 +4,8 @@
  */
 import { z } from 'zod';
 
+import { isTimeZone } from './lib/time';
+
 const bool = (fallback: boolean) =>
   z
     .string()
@@ -129,7 +131,10 @@ const EnvSchema = z.object({
     .string()
     .regex(/^\d{1,2}:\d{2}$/, 'Use HH:MM')
     .default('05:10'),
-  GENERATION_TIMEZONE: z.string().default('Asia/Kolkata'),
+  GENERATION_TIMEZONE: z
+    .string()
+    .default('Asia/Kolkata')
+    .refine(isTimeZone, 'Unknown time zone (use an IANA name such as Asia/Kolkata)'),
 
   NEWS_FEEDS: list(DEFAULT_NEWS_FEEDS),
   NEWS_MAX_AGE_DAYS: int(10, 1, 60),
