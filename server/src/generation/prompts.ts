@@ -197,15 +197,40 @@ export interface VerifyItem {
   newsItem: NewsContext | null;
 }
 
+/**
+ * Each comprehension passage once, with an id the questions refer to. Several questions share
+ * a passage, and repeating it in every question can make a request too large for a free tier.
+ */
+function sharedPassages(items: readonly { passage: string | null }[]) {
+  const ids = new Map<string, string>();
+  for (const i of items) if (i.passage && !ids.has(i.passage)) ids.set(i.passage, `P${ids.size + 1}`);
+  const block = ids.size
+    ? [
+        'Questions with a passageId are about that passage, and must be answered from it:',
+        '<passages>',
+        JSON.stringify(
+          [...ids].map(([text, id]) => ({ id, text })),
+          null,
+          2,
+        ),
+        '</passages>',
+        '',
+      ]
+    : [];
+  return { block, idOf: (passage: string | null) => (passage ? (ids.get(passage) ?? null) : null) };
+}
+
 export function verifyPrompt(items: readonly VerifyItem[]): string {
+  const passages = sharedPassages(items);
   return [
     `Check these ${items.length} questions. Return one result per question, using its index.`,
     '',
+    ...passages.block,
     '<questions>',
     JSON.stringify(
       items.map((i) => ({
         index: i.index,
-        passage: i.passage,
+        passageId: passages.idOf(i.passage),
         question: i.question,
         listI: i.listI,
         listII: i.listII,
@@ -294,16 +319,18 @@ export interface ExplainItem {
 }
 
 export function explainPrompt(items: readonly ExplainItem[]): string {
+  const passages = sharedPassages(items);
   return [
     `These ${items.length} questions are from previous TG LAWCET papers, with the official answer key.`,
     'For each, write the explanation a student should read after answering: one to three sentences on why the official answer is right (for law questions, name the Article, section, maxim or case). If the law has changed since the paper (for example IPC to BNS), say so in lawVersionNote.',
     'If you believe the official answer is wrong, set agreesWithKey to false and explain why in the explanation instead.',
     '',
+    ...passages.block,
     '<questions>',
     JSON.stringify(
       items.map((i) => ({
         index: i.index,
-        passage: i.passage,
+        passageId: passages.idOf(i.passage),
         question: i.question,
         listI: i.listI,
         listII: i.listII,

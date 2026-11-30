@@ -154,6 +154,47 @@ describe('Groq / OpenAI-compatible', () => {
     expect(t.calls[1].body.messages[1].content).toContain('<schema>');
   });
 
+  // Groq's free tier: 8,000 tokens per minute, counting the requested max_completion_tokens.
+  const tooLarge = (requested: number) =>
+    json(
+      {
+        error: {
+          message: `Request too large for model \`openai/gpt-oss-120b\` in organization \`org_x\` service tier \`on_demand\` on tokens per minute (TPM): Limit 8000, Requested ${requested}, please reduce your message size and try again.`,
+          type: 'tokens',
+          code: 'rate_limit_exceeded',
+        },
+      },
+      413,
+    );
+
+  it('fits a request inside a per-request token limit, then sizes later requests from the start', async () => {
+    const t = transport([tooLarge(32768 + 400), json(ok), json(ok)]);
+    const provider = groq(t.fetchImpl);
+    const res = await provider.complete(request);
+    expect(res.json).toEqual({ a: 2 });
+    expect(t.calls.map((c) => c.body.max_completion_tokens)).toEqual([32768, 8000 - 400 - 32]);
+
+    await provider.complete(request);
+    expect(t.calls).toHaveLength(3);
+    const third = t.calls[2].body.max_completion_tokens;
+    expect(third).toBeGreaterThanOrEqual(1024);
+    expect(third).toBeLessThan(8000);
+  });
+
+  it('stops without retrying when the prompt alone nearly fills the limit', async () => {
+    const t = transport([tooLarge(32768 + 7500)]);
+    await expect(groq(t.fetchImpl).complete(request)).rejects.toThrow(/too large.*Questions per model call/s);
+    expect(t.calls).toHaveLength(1);
+  });
+
+  it('explains a truncated reply when the output budget was cut to fit the limit', async () => {
+    const truncated = { choices: [{ message: { content: '{' }, finish_reason: 'length' }] };
+    const t = transport([tooLarge(32768 + 400), json(truncated)]);
+    await expect(groq(t.fetchImpl).complete(request)).rejects.toThrow(
+      /output budget.*Questions per model call/s,
+    );
+  });
+
   it('reports truncation and refusals', async () => {
     const run = (body: unknown) => groq(transport([json(body)]).fetchImpl).complete(request);
     await expect(run({ choices: [{ message: { content: '{' }, finish_reason: 'length' }] })).rejects.toThrow(
@@ -162,6 +203,94 @@ describe('Groq / OpenAI-compatible', () => {
     await expect(
       run({ choices: [{ message: { content: null, refusal: 'no' }, finish_reason: 'stop' }] }),
     ).rejects.toThrow(/declined/);
+  });
+});
+
+describe('quotas and retries', () => {
+  const gemini = (fetchImpl: typeof fetch, retries = 2) =>
+    geminiProvider({ apiKey: 'g', model: 'gemini-2.5-flash' }, { fetch: fetchImpl, retries });
+  const groq = (fetchImpl: typeof fetch, retries = 2) =>
+    openAiCompatibleProvider(
+      {
+        id: 'groq',
+        name: 'Groq',
+        apiKey: 'q',
+        model: 'm',
+        baseUrl: 'https://api.groq.com/openai/v1',
+        jsonMode: 'schema',
+      },
+      { fetch: fetchImpl, retries },
+    );
+  const geminiQuota = (quotaId: string, retryDelay = '0.01s') =>
+    json(
+      {
+        error: {
+          code: 429,
+          message: 'You exceeded your current quota, please check your plan and billing details.',
+          status: 'RESOURCE_EXHAUSTED',
+          details: [
+            { '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaId }] },
+            { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay },
+          ],
+        },
+      },
+      429,
+    );
+  const geminiOk = json({
+    candidates: [{ content: { parts: [{ text: '{"a":1}' }] }, finishReason: 'STOP' }],
+    usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1 },
+  });
+
+  it('skips a provider for the rest of the run once its daily quota is used up, without retrying', async () => {
+    const t = transport([geminiQuota('GenerateRequestsPerDayPerProjectPerModel-FreeTier')]);
+    const err = await gemini(t.fetchImpl)
+      .complete(request)
+      .catch((e: unknown) => e);
+    expect((err as LlmError).fatal).toBe(true);
+    expect((err as LlmError).message).toMatch(/daily quota/);
+    expect(t.calls).toHaveLength(1);
+
+    const g = transport([
+      json(
+        {
+          error: {
+            message:
+              'Rate limit reached for model `m` on tokens per day (TPD): Limit 200000, Used 199000, Requested 5000.',
+          },
+        },
+        429,
+      ),
+    ]);
+    expect(
+      (
+        (await groq(g.fetchImpl)
+          .complete(request)
+          .catch((e: unknown) => e)) as LlmError
+      ).fatal,
+    ).toBe(true);
+    expect(g.calls).toHaveLength(1);
+  });
+
+  it("waits for Gemini's per-minute limit using the delay in the reply", async () => {
+    const t = transport([geminiQuota('GenerateRequestsPerMinutePerProjectPerModel-FreeTier'), geminiOk]);
+    const res = await gemini(t.fetchImpl).complete(request);
+    expect(res.json).toEqual({ a: 1 });
+    expect(t.calls).toHaveLength(2);
+  });
+
+  it('does not wait out a long Retry-After; the next provider takes over instead', async () => {
+    const t = transport([
+      () =>
+        new Response('{"error":{"message":"slow down"}}', {
+          status: 429,
+          headers: { 'retry-after': '3600' },
+        }),
+    ]);
+    const err = await groq(t.fetchImpl)
+      .complete(request)
+      .catch((e: unknown) => e);
+    expect((err as LlmError).fatal).toBe(false);
+    expect(t.calls).toHaveLength(1);
   });
 });
 

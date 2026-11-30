@@ -131,6 +131,14 @@ interface QuestionSpec {
   label: string;
 }
 
+/** Splits `count` questions into calls of at most `perCall` (0 = one call): 18 by 5 → 5, 5, 5, 3. */
+export function splitBatch(count: number, perCall: number): number[] {
+  if (perCall <= 0 || count <= perCall) return [count];
+  const parts: number[] = [];
+  for (let left = count; left > 0; left -= perCall) parts.push(Math.min(perCall, left));
+  return parts;
+}
+
 const SECTION_CODE: Record<SectionId, string> = { LAW_APTITUDE: 'LAW', GK_MA: 'GKMA', CURRENT_AFFAIRS: 'CA' };
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const bilingual = (t: { en: string; te?: string }) => (t.te ? `${t.en}\n[Telugu] ${t.te}` : t.en);
@@ -159,6 +167,11 @@ export class ContentGenerator {
 
   private now() {
     return this.deps.now?.() ?? new Date();
+  }
+
+  /** Most questions per model call (0 = no limit), from the admin-page settings. */
+  private get questionsPerCall() {
+    return this.deps.settings.content.questionsPerCall;
   }
 
   private async call<T>(
@@ -215,57 +228,76 @@ export class ContentGenerator {
       const keptPassage = kept.filter((c) => c.passageRef).length;
       const passageNeed = Math.max(0, spec.passageQuestions - keptPassage);
       const ask = attempt === 0 ? need + Math.min(3, Math.ceil(need * 0.2)) : need + 1;
-      const task: QuestionTask = {
-        section: spec.section,
-        topics: spec.topics,
-        count: ask,
-        passageQuestions: Math.min(passageNeed, ask),
-        matchingQuestions: attempt === 0 ? spec.matchingQuestions : 0,
-        avoid: [...avoid, ...kept.map((c) => c.question.question.en)],
-        news: spec.news,
-        focus: spec.focus,
-        styleExamples,
-      };
+      // Drafted in parts of at most "questions per model call", passage questions first so a
+      // passage and its questions share a call. Later parts (the spares) run only while short.
+      const parts = splitBatch(ask, this.questionsPerCall);
+      let passageLeft = Math.min(passageNeed, ask);
+      let matchingLeft = attempt === 0 ? spec.matchingQuestions : 0;
+      const draftedEarlier: string[] = [];
 
-      const batch = await this.call(
-        'writer',
-        {
-          purpose: 'questions',
-          system: writerSystemPrompt(this.prompt),
-          prompt: questionPrompt(task),
-          schema: SCHEMAS.questions,
-          mockInput: { ...task, telugu: this.telugu },
-        },
-        (json) => DraftQuestionBatchSchema.parse(json),
-      );
+      for (const [part, size] of parts.entries()) {
+        if (part > 0 && kept.length >= spec.count) break;
+        const passageQuestions = Math.min(passageLeft, size);
+        const matchingQuestions = Math.min(matchingLeft, size - passageQuestions);
+        passageLeft -= passageQuestions;
+        matchingLeft -= matchingQuestions;
+        const task: QuestionTask = {
+          section: spec.section,
+          topics: spec.topics,
+          count: size,
+          passageQuestions,
+          matchingQuestions,
+          avoid: [...avoid, ...kept.map((c) => c.question.question.en), ...draftedEarlier],
+          news: spec.news,
+          focus: spec.focus,
+          styleExamples,
+        };
 
-      const { candidates, rejected: invalid } = assembleQuestions(batch, {
-        section: spec.section,
-        allowedTopics: spec.topics,
-        news: newsById,
-        telugu: this.telugu,
-      });
-      for (const r of invalid) log.warn(`${spec.label}: dropped "${r.text}" (${r.reason})`);
-      rejected += invalid.length;
+        const batch = await this.call(
+          'writer',
+          {
+            purpose: 'questions',
+            system: writerSystemPrompt(this.prompt),
+            prompt: questionPrompt(task),
+            schema: SCHEMAS.questions,
+            mockInput: { ...task, telugu: this.telugu },
+          },
+          (json) => DraftQuestionBatchSchema.parse(json),
+        );
 
-      const existing = await existingStemHashes(
-        db,
-        candidates.map((c) => c.stem),
-      );
-      const fresh = candidates.filter((c) => {
-        const dup = existing.has(c.stem) || seenStems.has(c.stem);
-        if (dup) log.warn(`${spec.label}: dropped duplicate "${c.question.question.en.slice(0, 100)}"`);
-        seenStems.add(c.stem);
-        return !dup;
-      });
-      rejected += candidates.length - fresh.length;
+        const { candidates, rejected: invalid } = assembleQuestions(batch, {
+          section: spec.section,
+          allowedTopics: spec.topics,
+          news: newsById,
+          telugu: this.telugu,
+        });
+        for (const r of invalid) log.warn(`${spec.label}: dropped "${r.text}" (${r.reason})`);
+        rejected += invalid.length;
+        draftedEarlier.push(...candidates.map((c) => c.question.question.en));
 
-      const passed = await this.verify(fresh, spec.label);
-      rejected += fresh.length - passed.length;
-      kept.push(...passed);
-      log.info(
-        `${spec.label}: ${passed.length}/${batch.questions.length} drafted questions passed (attempt ${attempt + 1})`,
-      );
+        const existing = await existingStemHashes(
+          db,
+          candidates.map((c) => c.stem),
+        );
+        const fresh = candidates.filter((c) => {
+          const dup = existing.has(c.stem) || seenStems.has(c.stem);
+          if (dup) log.warn(`${spec.label}: dropped duplicate "${c.question.question.en.slice(0, 100)}"`);
+          seenStems.add(c.stem);
+          return !dup;
+        });
+        rejected += candidates.length - fresh.length;
+
+        const passed = await this.verify(fresh, spec.label);
+        rejected += fresh.length - passed.length;
+        kept.push(...passed);
+        const where =
+          parts.length > 1
+            ? `attempt ${attempt + 1}, part ${part + 1}/${parts.length}`
+            : `attempt ${attempt + 1}`;
+        log.info(
+          `${spec.label}: ${passed.length}/${batch.questions.length} drafted questions passed (${where})`,
+        );
+      }
     }
 
     // Keep up to the passage target first (whole passages stay together), then fill.
@@ -278,8 +310,9 @@ export class ContentGenerator {
   private async verify(candidates: Candidate[], label: string): Promise<Candidate[]> {
     const { log } = this.deps;
     const passed: Candidate[] = [];
-    for (let i = 0; i < candidates.length; i += 20) {
-      const chunk = candidates.slice(i, i + 20);
+    const size = Math.min(20, this.questionsPerCall || 20);
+    for (let i = 0; i < candidates.length; i += size) {
+      const chunk = candidates.slice(i, i + size);
       const items: VerifyItem[] = chunk.map((c, j) => ({
         index: j,
         passage: c.question.passage ? bilingual(c.question.passage.text) : null,
@@ -513,8 +546,9 @@ export class ContentGenerator {
     }
     const updates = new Map<string, Pick<Question, 'explanation' | 'lawVersionNote'>>();
     let disputed = 0;
-    for (let i = 0; i < missing.length; i += 15) {
-      const chunk = missing.slice(i, i + 15);
+    const size = Math.min(15, this.questionsPerCall || 15);
+    for (let i = 0; i < missing.length; i += size) {
+      const chunk = missing.slice(i, i + size);
       const items: ExplainItem[] = chunk.map((q, j) => ({
         index: j,
         passage: q.passage ? bilingual(q.passage.text) : null,

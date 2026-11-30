@@ -52,6 +52,25 @@ export function parseJsonText(text: string, purpose: string): unknown {
   }
 }
 
+/** Longest wait worth retrying after; per-minute limits clear within it, daily quotas don't. */
+const MAX_RETRY_WAIT_MS = 60_000;
+
+/**
+ * A 429 that won't clear during this run: a daily quota (Gemini's `…PerDay…` quota ids,
+ * Groq's "tokens per day (TPD)" / "requests per day (RPD)") or no credit left (OpenAI).
+ */
+export function isDailyQuota(body: string): boolean {
+  return /PerDay|per day|insufficient_quota/i.test(body);
+}
+
+/** How long a 429 asks us to wait: the Retry-After header, or Gemini's RetryInfo in the body. */
+function retryDelayMs(res: Response, body: string): number | null {
+  const header = Number(res.headers.get('retry-after'));
+  if (Number.isFinite(header) && header > 0) return header * 1000;
+  const m = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(body);
+  return m ? Number(m[1]) * 1000 : null;
+}
+
 /** Retries transient HTTP failures (429, 5xx, network) with backoff; returns the last response. */
 export async function fetchWithRetry(
   fetchImpl: typeof fetch,
@@ -68,10 +87,19 @@ export async function fetchWithRetry(
         signal: AbortSignal.timeout(opts.timeoutMs ?? 10 * 60_000),
       });
       if ((res.status === 429 || res.status >= 500) && attempt < retries) {
-        const after = Number(res.headers.get('retry-after'));
-        await sleep(
-          Number.isFinite(after) && after > 0 ? Math.min(after * 1000, 30_000) : 1000 * 2 ** attempt,
-        );
+        const body =
+          res.status === 429
+            ? await res
+                .clone()
+                .text()
+                .catch(() => '')
+            : '';
+        const wait = res.status === 429 ? retryDelayMs(res, body) : null;
+        // Waiting can't help a used-up daily quota, a long wait or a request that is too large:
+        // report it at once (the caller resizes it, or the next provider takes over).
+        const hopeless = isDailyQuota(body) || /request too large/i.test(body);
+        if (hopeless || (wait !== null && wait > MAX_RETRY_WAIT_MS)) return res;
+        await sleep(wait ?? 1000 * 2 ** attempt);
         continue;
       }
       return res;
@@ -87,18 +115,28 @@ export async function fetchWithRetry(
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Turns a non-OK HTTP response into an LlmError; bad keys and missing models are fatal. */
+/**
+ * Turns a non-OK HTTP response into an LlmError. Bad keys, missing models and used-up daily
+ * quotas are fatal: the provider is skipped for the rest of the run.
+ */
 export async function httpError(res: Response, label: string): Promise<LlmError> {
-  let detail = '';
+  let body = '';
   try {
-    detail = (await res.text()).slice(0, 300);
+    body = await res.text();
   } catch {
     // ignore
   }
+  const detail = body.slice(0, 300);
   if (res.status === 401 || res.status === 403) {
     return new LlmError(`${label} rejected the API key (${res.status}). Check its API key.`, true);
   }
   if (res.status === 404) return new LlmError(`${label}: model not found (404). Check the model name.`, true);
+  if (res.status === 429 && isDailyQuota(body)) {
+    return new LlmError(
+      `${label}: daily quota used up (429), skipped for the rest of this run. ${detail}`,
+      true,
+    );
+  }
   if (res.status === 429) return new LlmError(`${label}: rate limit or quota reached (429) ${detail}`);
   return new LlmError(`${label} error ${res.status}: ${detail}`);
 }

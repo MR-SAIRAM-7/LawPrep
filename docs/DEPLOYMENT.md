@@ -5,7 +5,8 @@ This guide takes you from the repository to a working setup: the backend running
 | You need                      | Used for                                 | Where                       |
 | ----------------------------- | ---------------------------------------- | --------------------------- |
 | This repository on GitHub     | Render deploys from it                   | github.com                  |
-| A Render account              | Backend + Postgres                       | render.com                  |
+| A Render account              | Backend (free web service)               | render.com                  |
+| A Neon account (or Supabase)  | Free Postgres database                   | neon.com (or supabase.com)  |
 | At least one model API key    | Writing and checking new content         | see the table in step 1     |
 | An Expo account               | Cloud Android builds, push notifications | expo.dev                    |
 | A Firebase project (optional) | Android push notifications (FCM)         | console.firebase.google.com |
@@ -16,26 +17,28 @@ Keep API keys and the admin token secret. Never commit them.
 
 ## 1. Deploy the backend on Render
 
-1. In the Render dashboard choose **New → Blueprint**, connect GitHub and pick this repository. Render reads [`render.yaml`](../render.yaml) and proposes:
-   - **lawprep-db**: Postgres 16 (`basic-256mb`, Singapore);
-   - **lawprep-api**: the Node web service (`starter`, Singapore).
-2. Render asks for the secret values (`sync: false`). Paste the keys you have and leave the rest empty; you can add them later under the service's _Environment_ tab:
+1. **Create the database.** Render's free Postgres is deleted 30 days after it is created, so use a free Postgres from another provider:
+   - **Neon (recommended):** create a project in the Singapore region (closest to Render's Singapore service). Copy the **direct** connection string (host without `-pooler`). The server holds Postgres advisory locks during migrations and generation, which a transaction pooler breaks.
+   - **Supabase:** create a project, then copy the **Session pooler** connection string (port 5432) from _Connect_. Not the transaction pooler (port 6543).
+2. In the Render dashboard choose **New → Blueprint**, connect GitHub and pick this repository. Render reads [`render.yaml`](../render.yaml) and proposes **lawprep-api**, the Node web service (`free`, Singapore).
+3. Render asks for the secret values (`sync: false`). Paste `DATABASE_URL` from step 1 and the keys you have, and leave the rest empty; you can add them later under the service's _Environment_ tab:
 
    | Key                 | Provider                                                     | Get it at                     |
    | ------------------- | ------------------------------------------------------------ | ----------------------------- |
-   | `ANTHROPIC_API_KEY` | Claude                                                       | console.anthropic.com         |
-   | `GEMINI_API_KEY`    | Google Gemini                                                | aistudio.google.com → API key |
-   | `GROQ_API_KEY`      | Groq                                                         | console.groq.com → API keys   |
+   | `DATABASE_URL`      | Neon or Supabase (step 1); required                          | that provider's dashboard     |
+   | `GEMINI_API_KEY`    | Google Gemini (free tier)                                    | aistudio.google.com → API key |
+   | `GROQ_API_KEY`      | Groq (free tier)                                             | console.groq.com → API keys   |
+   | `ANTHROPIC_API_KEY` | Claude (paid)                                                | console.anthropic.com         |
    | `OPENAI_API_KEY`    | OpenAI, or any OpenAI-compatible API (OpenRouter, DeepSeek…) | that provider's console       |
    | `EXPO_ACCESS_TOKEN` | Only if "Enhanced push security" is on in Expo               | expo.dev                      |
 
-   With no key at all, the API still runs and serves content, but nothing new is generated.
+   With no model key at all, the API still runs and serves content, but nothing new is generated.
 
-3. Click **Apply**. The first deploy installs, builds and starts the API. Migrations run automatically on every start, and the exam profile is loaded from `content/exam-profiles.yaml`.
-4. Check it works. Open `https://<your-service>.onrender.com/health/ready` and you should see `{"ok":true,"database":"up"}`.
-5. Open the admin page at `https://<your-service>.onrender.com/admin` and sign in with the **ADMIN_TOKEN** from the service's _Environment_ tab (Render generated it).
+4. Click **Apply**. The first deploy installs, builds and starts the API. Migrations run automatically on every start, and the exam profile is loaded from `content/exam-profiles.yaml`.
+5. Check it works. Open `https://<your-service>.onrender.com/health/ready` and you should see `{"ok":true,"database":"up"}`.
+6. Open the admin page at `https://<your-service>.onrender.com/admin` and sign in with the **ADMIN_TOKEN** from the service's _Environment_ tab (Render generated it).
 
-**Plans and cost.** `starter` keeps the API awake, so its own morning schedule runs every day. To try everything for free, change the web service plan to `free`: it sleeps when idle, and the GitHub Actions workflow in step 5 wakes it and runs the plan. Use a paid database plan for real use, because Render removes free databases after a time limit. Check current prices at render.com/pricing.
+**Plans and cost.** The Blueprint uses free plans throughout. The free web service sleeps after 15 minutes without requests, so its own morning schedule may not fire; set up the GitHub Actions workflow in step 5, which wakes it and runs the plan. The first app sync after it has slept can time out while it wakes; the next sync works. For an always-on API, change the web service plan to `starter` in `render.yaml`. Free tiers change often: check render.com/pricing, your database provider's pricing page, and each model provider's rate limits.
 
 ## 2. Choose what is generated (admin page → Settings)
 
@@ -50,12 +53,20 @@ Nothing about the content is fixed in code or needs a redeploy. Everything is sa
 | Full model papers           | 1 on SUN                                         | Pick any weekdays and how many papers on each                         |
 | Auto-publish                | on                                               | Off = everything waits for your approval on the Review tab            |
 | Telugu                      | on                                               | Off roughly halves output tokens                                      |
+| Questions per model call    | 5 (render.yaml; 0 = no limit elsewhere)          | Smaller calls fit free-tier token limits; 0 suits paid plans          |
 | News feeds                  | PIB, The Hindu (incl. Telangana), Indian Express | RSS feeds that current-affairs questions are written from             |
 | Writer guidance             | TG focus, BNS/IPC note                           | Free text sent to every model: style, focus areas, recent law changes |
 | Writers / checkers          | every provider with a key                        | Order of providers; the next takes over if one fails                  |
 | Model names                 | see below                                        | One per provider, plus Claude's effort level                          |
 
 **Models.** The writer drafts content; the checker answers every question without seeing the key, and anything it disagrees with is dropped. A checker from a different provider than the writer is the stronger check, and that is the default. Starting model names: Claude `claude-opus-5-5`, Gemini `gemini-2.5-flash`, Groq `openai/gpt-oss-120b`, OpenAI `gpt-5-mini`. **Check each provider's current model list** and change the names on the Settings tab if a model is renamed or retired. A wrong name shows up as "model not found" in the run log, and the chain moves to the next provider. The run page shows which model wrote and checked each item, with calls and tokens per model.
+
+**Free model tiers (Gemini and Groq).** Free tiers limit tokens per minute and requests per day, and those limits change often, so check each provider's console. The backend works within them:
+
+- **Small calls.** "Questions per model call" (Settings → Content) drafts, checks and explains at most that many questions per request. The free Blueprint starts at 5. If the run log says a request is "too large", lower it to 3 or 4, or turn Telugu off.
+- **Groq's per-minute token limit.** Groq's free tier allows about 8,000 tokens per minute and counts the requested output budget against it. When Groq refuses a request as too large, the backend learns the limit, resends the request with an output budget that fits, and sizes later requests to fit from the start. When the minute's tokens are used, the backend waits as long as Groq asks before the next call, so expect roughly one Groq call a minute and a slow Sunday paper.
+- **Daily quotas.** When a provider's daily quota runs out, it is skipped for the rest of the run and the next provider takes over. If every provider is out, the run stops, and the unfinished tasks run on the next day's plan.
+- **Plan size.** Free quotas run out fast on a 120-question paper. Start with 2–3 cards a day and no practice sets, and watch a few runs on the Runs tab before raising the counts.
 
 **API cost.** The run page shows exact tokens. As a rough guide, five cards and a note use far fewer tokens than a model paper (120 questions plus checks). To spend less: lower the counts, turn Telugu off, lower Claude's effort, or put a cheaper provider first. Look at a few days of output before keeping a cheaper setting.
 

@@ -9,8 +9,11 @@ import type { DraftQuestion } from '../src/generation/drafts';
 import { toStructuredSchema } from '../src/generation/llm/types';
 import { DraftQuestionBatchSchema } from '../src/generation/drafts';
 import { parseFeed } from '../src/generation/news';
+import { splitBatch } from '../src/generation/generator';
 import { dailyPlan, rankTopics, sectionRotation } from '../src/generation/planner';
+import { verifyPrompt } from '../src/generation/prompts';
 import { seeded } from '../src/lib/hash';
+import { defaultSettings } from '../src/settings';
 import { rssFeed } from './helpers';
 
 const draft = (over: Partial<DraftQuestion> = {}): DraftQuestion => ({
@@ -342,5 +345,40 @@ describe('news feeds', () => {
     expect(parseFeed(xml)).toEqual([
       { url: 'https://a.test/1', title: 'A', summary: 'S', publishedAt: new Date('2026-11-01T00:00:00Z') },
     ]);
+  });
+});
+
+describe('small model calls (free tiers)', () => {
+  it('splits a batch into calls of at most "questions per model call"', () => {
+    expect(splitBatch(18, 0)).toEqual([18]);
+    expect(splitBatch(18, 20)).toEqual([18]);
+    expect(splitBatch(18, 5)).toEqual([5, 5, 5, 3]);
+    expect(splitBatch(6, 5)).toEqual([5, 1]);
+  });
+
+  it('defaults to no limit, and reads a first-start value from the environment', () => {
+    const base = { DATABASE_URL: 'postgres://x/y' };
+    expect(defaultSettings(loadConfig(base)).content.questionsPerCall).toBe(0);
+    expect(defaultSettings(loadConfig({ ...base, QUESTIONS_PER_CALL: '5' })).content.questionsPerCall).toBe(
+      5,
+    );
+  });
+
+  it('sends a shared comprehension passage once, not with every question', () => {
+    const item = (index: number, passage: string | null) => ({
+      index,
+      passage,
+      question: `Question ${index}`,
+      listI: null,
+      listII: null,
+      options: ['a', 'b', 'c', 'd'],
+      newsItem: null,
+    });
+    const passage = 'A long legal comprehension passage about consideration.';
+    const prompt = verifyPrompt([item(0, passage), item(1, passage), item(2, null)]);
+    expect(prompt.split(passage)).toHaveLength(2);
+    expect(prompt).toContain('"passageId": "P1"');
+    expect(prompt).toContain('"passageId": null');
+    expect(verifyPrompt([item(0, null)])).not.toContain('<passages>');
   });
 });

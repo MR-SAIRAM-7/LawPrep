@@ -47,6 +47,11 @@ export const GenerationSettingsSchema = z.object({
     telugu: z.boolean(),
     /** Share of drafted questions that must pass the independent check for a set to be kept. */
     minVerifiedRatio: z.number().min(0.1).max(1),
+    /**
+     * Most questions drafted, checked or explained in one model call (0 = no limit). Lower it
+     * when a free tier refuses large requests (Groq's free tier: about 5).
+     */
+    questionsPerCall: z.number().int().min(0).max(40),
     newsFeeds: z.array(z.url()).max(30),
     newsMaxAgeDays: z.number().int().min(1).max(60),
     /** Extra instructions for the writer (style, focus areas, things to avoid). */
@@ -89,6 +94,7 @@ export function defaultSettings(config: Config): GenerationSettings {
       autoPublish: config.CONTENT_AUTO_PUBLISH,
       telugu: config.GENERATE_TELUGU,
       minVerifiedRatio: config.MIN_VERIFIED_RATIO,
+      questionsPerCall: config.QUESTIONS_PER_CALL,
       newsFeeds: config.NEWS_FEEDS,
       newsMaxAgeDays: config.NEWS_MAX_AGE_DAYS,
       guidance: DEFAULT_GUIDANCE,

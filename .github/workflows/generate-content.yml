@@ -7,6 +7,9 @@
 # Setup: repository Settings → Secrets and variables → Actions → New repository secret:
 #   LAWPREP_API_URL      e.g. https://lawprep-api.onrender.com
 #   LAWPREP_ADMIN_TOKEN  the ADMIN_TOKEN from the Render service's Environment tab
+#
+# The polling also keeps a free Render service awake while the plan runs (it sleeps after 15
+# minutes without requests). Free model tiers are slow, so it waits up to about 105 minutes.
 name: Generate daily content
 
 on:
@@ -21,7 +24,7 @@ concurrency:
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 120
     steps:
       - name: Run today's plan
         env:
@@ -52,7 +55,7 @@ jobs:
           echo "Run $RUN_ID started"
 
           STATUS=running
-          for i in $(seq 1 90); do
+          for i in $(seq 1 210); do
             sleep 30
             RUN=$(curl -fsS --max-time 30 "$API_URL/admin/api/runs/$RUN_ID" -H "Authorization: Bearer $ADMIN_TOKEN" || echo '{}')
             STATUS=$(echo "$RUN" | jq -r '.run.status // "running"')

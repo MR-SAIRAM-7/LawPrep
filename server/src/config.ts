@@ -113,6 +113,11 @@ const EnvSchema = z.object({
     .default('SUN')
     .transform((v) => v.trim().toUpperCase())
     .pipe(z.enum(['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'OFF'])),
+  /**
+   * Most questions drafted, checked or explained in one model call (0 = no limit). Small
+   * batches keep each request inside free-tier token limits (Groq: 8,000 tokens per minute).
+   */
+  QUESTIONS_PER_CALL: int(0, 0, 40),
   /** Fraction of generated questions that must pass verification for a set to be kept. */
   MIN_VERIFIED_RATIO: z
     .string()

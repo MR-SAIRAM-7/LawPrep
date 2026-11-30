@@ -416,7 +416,12 @@ describe('settings and exam blueprint (no hardcoded schedule or pattern)', () =>
       dailyTime: '06:45',
       daily: { ...current.daily, cards: 2, notes: 0, practiceSets: 1, questionsPerSet: 6 },
       papers: { days: ['MON'], perDay: 1 },
-      content: { ...current.content, guidance: 'Focus on Telangana schemes this month.' },
+      // Free-tier sized calls: the paper is drafted and checked five questions at a time.
+      content: {
+        ...current.content,
+        guidance: 'Focus on Telangana schemes this month.',
+        questionsPerCall: 5,
+      },
     };
     const res = await ctx.app.inject({
       method: 'PUT',
@@ -432,6 +437,8 @@ describe('settings and exam blueprint (no hardcoded schedule or pattern)', () =>
     expect(r.stats.cards).toBe(2);
     expect(r.stats.materials).toBe(0);
     expect(r.stats.questions).toBe(120 + 2 * 2 + 6);
+    // At most 5 questions per call: at least 24 drafting and 24 checking calls for the paper alone.
+    expect(r.stats.models?.['mock:offline']?.calls).toBeGreaterThanOrEqual(48);
   });
 
   it('rejects invalid settings', async () => {

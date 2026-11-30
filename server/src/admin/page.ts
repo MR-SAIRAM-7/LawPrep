@@ -375,7 +375,8 @@ export const ADMIN_JS = String.raw`(() => {
       '<div class="card"><h3>Content</h3>' + check('autoPublish', 'Publish automatically when every check passes (otherwise wait for review)', st.content.autoPublish) +
       check('telugu', 'Write Telugu alongside English', st.content.telugu) +
       '<div class="grid">' + field('minVerifiedRatio', 'Minimum share of questions that must pass checks', st.content.minVerifiedRatio, 'number', 'min="0.1" max="1" step="0.05"') +
-      field('newsMaxAgeDays', 'Current affairs: news up to (days old)', st.content.newsMaxAgeDays, 'number', 'min="1" max="60"') + '</div>' +
+      field('newsMaxAgeDays', 'Current affairs: news up to (days old)', st.content.newsMaxAgeDays, 'number', 'min="1" max="60"') +
+      field('questionsPerCall', 'Questions per model call (0 = no limit; about 5 on free tiers such as Groq)', st.content.questionsPerCall, 'number', 'min="0" max="40"') + '</div>' +
       '<label for="newsFeeds">News feeds (RSS/Atom, one per line)</label><textarea id="newsFeeds" spellcheck="false">' + esc(st.content.newsFeeds.join('\n')) + '</textarea>' +
       '<label for="guidance">Writer guidance (style, focus, recent law changes; sent to every model)</label><textarea id="guidance">' + esc(st.content.guidance) + '</textarea></div>' +
       '<div class="card"><h3>Models</h3><p class="small">Keys set on the server: ' + (available.length ? available.map((p) => '<span class="pill ok">' + esc(p) + '</span>').join(' ') : '<span class="pill bad">none</span>') +
@@ -392,7 +393,7 @@ export const ADMIN_JS = String.raw`(() => {
         enabled: $('#enabled').checked, dailyTime: $('#dailyTime').value, timezone: $('#timezone').value.trim(),
         daily: { cards: num('cards'), notes: num('notes'), practiceSets: num('practiceSets'), questionsPerSet: num('questionsPerSet') },
         papers: { days: [...document.querySelectorAll('[data-day]')].filter((c) => c.checked).map((c) => c.dataset.day), perDay: num('perDay') },
-        content: { autoPublish: $('#autoPublish').checked, telugu: $('#telugu').checked, minVerifiedRatio: num('minVerifiedRatio'), newsMaxAgeDays: num('newsMaxAgeDays'),
+        content: { autoPublish: $('#autoPublish').checked, telugu: $('#telugu').checked, minVerifiedRatio: num('minVerifiedRatio'), newsMaxAgeDays: num('newsMaxAgeDays'), questionsPerCall: num('questionsPerCall'),
           newsFeeds: $('#newsFeeds').value.split('\n').map((x) => x.trim()).filter(Boolean), guidance: $('#guidance').value },
         models: { writers: list('writers'), checkers: list('checkers'), anthropicModel: $('#anthropicModel').value.trim(), anthropicCheckerModel: $('#anthropicCheckerModel').value.trim(),
           anthropicEffort: $('#anthropicEffort').value, geminiModel: $('#geminiModel').value.trim(), groqModel: $('#groqModel').value.trim(), openaiModel: $('#openaiModel').value.trim(), openaiBaseUrl: $('#openaiBaseUrl').value.trim() },

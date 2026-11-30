@@ -1,29 +1,24 @@
-# Render Blueprint for the LawPrep backend (TG LAWCET).
+# Render Blueprint for the LawPrep backend (TG LAWCET), set up to run on free plans.
 # Deploy: Render dashboard → New → Blueprint → pick this repository. Render creates the
-# database and the web service, generates ADMIN_TOKEN, and asks you for the model API keys.
+# web service, generates ADMIN_TOKEN, and asks you for DATABASE_URL and the model API keys.
 # What is generated and when (cards per day, paper days, models, Telugu…) is NOT set here:
 # it lives in the database and is edited on the admin page (/admin → Settings). The values
 # below only seed those settings on the very first start.
 # Full guide: docs/DEPLOYMENT.md
 #
-# Plans: `starter` keeps the API awake so the in-process scheduler runs every morning.
-# To try it for free, set the web service plan to `free` (it sleeps when idle; the
-# "Generate daily content" GitHub Actions workflow wakes it and runs the daily plan).
-# Avoid the free database plan for real use: Render deletes free databases after a time limit.
-
-databases:
-  - name: lawprep-db
-    databaseName: lawprep
-    user: lawprep
-    plan: basic-256mb
-    region: singapore
-    postgresMajorVersion: '16'
+# Free web service: it sleeps after 15 minutes without requests, so its own morning schedule
+# may not fire. The "Generate daily content" GitHub Actions workflow wakes it and runs the
+# daily plan (set its two repository secrets). For an always-on API, change `plan` to `starter`.
+#
+# Database: Render's free Postgres is deleted 30 days after it is created, so this Blueprint
+# uses a free Postgres from another provider (Neon recommended, or Supabase). Paste its
+# connection string as DATABASE_URL when Render asks (see docs/DEPLOYMENT.md, step 1).
 
 services:
   - type: web
     name: lawprep-api
     runtime: node
-    plan: starter
+    plan: free
     region: singapore
     # The server bundles the app's shared content schema (src/domain/content), so it builds
     # from the repository root rather than a root directory.
@@ -42,20 +37,24 @@ services:
         value: '22'
       - key: NODE_ENV
         value: production
+      # Free Postgres from Neon (use the direct connection string, not the "-pooler" one) or
+      # Supabase (use the Session pooler string). Secret: never in Git.
       - key: DATABASE_URL
-        fromDatabase:
-          name: lawprep-db
-          property: connectionString
+        sync: false
+      # External databases need TLS.
+      - key: DATABASE_SSL
+        value: 'true'
       - key: ADMIN_TOKEN
         generateValue: true
       # Language models: set one or more keys (secrets; never in Git). Without any key the API
       # still serves existing content, but nothing new is generated. Which provider writes and
       # which checks, and the model names, are chosen on the admin page.
-      - key: ANTHROPIC_API_KEY # console.anthropic.com
-        sync: false
+      # Gemini and Groq have free tiers; Claude and OpenAI are paid.
       - key: GEMINI_API_KEY # aistudio.google.com
         sync: false
       - key: GROQ_API_KEY # console.groq.com
+        sync: false
+      - key: ANTHROPIC_API_KEY # console.anthropic.com (paid)
         sync: false
       - key: OPENAI_API_KEY # OpenAI, or any OpenAI-compatible API (set OPENAI_BASE_URL on the admin page)
         sync: false
@@ -72,6 +71,9 @@ services:
         value: '05:10'
       - key: GENERATION_TIMEZONE
         value: Asia/Kolkata
+      # Small model calls fit free-tier token limits (Groq: 8,000 tokens per minute). 0 = no limit.
+      - key: QUESTIONS_PER_CALL
+        value: '5'
       # Only needed if "Enhanced push security" is on in your Expo project.
       - key: EXPO_ACCESS_TOKEN
         sync: false
