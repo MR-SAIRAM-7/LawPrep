@@ -21,8 +21,9 @@ services:
     plan: free
     region: singapore
     # The server bundles the app's shared content schema (src/domain/content), so it builds
-    # from the repository root rather than a root directory.
-    buildCommand: cd server && npm ci && npm run build
+    # from the repository root rather than a root directory. NODE_ENV=production is visible
+    # during the build too, which makes npm skip dev dependencies; esbuild is one, so include them.
+    buildCommand: cd server && npm ci --include=dev && npm run build
     startCommand: cd server && npm start
     healthCheckPath: /health/ready
     autoDeploy: true
