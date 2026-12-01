@@ -50,6 +50,12 @@
     },
     "web": {
       "output": "single"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "322ca4e3-d0e0-43e6-afbd-4ffad5a3e373"
+      }
+    },
+    "owner": "sairam777"
   }
 }
