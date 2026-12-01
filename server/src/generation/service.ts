@@ -102,7 +102,8 @@ export class GenerationService {
 
   private async prepare(req: RunRequest, trigger: string): Promise<Prepared> {
     const { database } = this.deps;
-    const lock = await database.pool.connect();
+    // The lock is session state, so it lives on a direct connection (see db/client.ts).
+    const lock = await database.sessionPool.connect();
     let locked = false;
     try {
       const { rows } = await lock.query<{ ok: boolean }>('select pg_try_advisory_lock($1) as ok', [

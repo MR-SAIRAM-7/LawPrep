@@ -56,3 +56,4 @@ content/private/
 
 # test coverage
 coverage/
+.neon

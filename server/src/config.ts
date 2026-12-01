@@ -51,6 +51,12 @@ const EnvSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  /**
+   * Direct (non-pooled) connection to the same database, for migrations and the advisory locks
+   * that keep runs apart: a transaction-mode pooler such as Neon's `-pooler` endpoint doesn't
+   * keep session state. `neon env pull` writes it. Empty = use DATABASE_URL for everything.
+   */
+  DATABASE_URL_UNPOOLED: z.string().default(''),
   /** `true` forces TLS; `false` disables it; empty = auto (TLS for external Render hosts). */
   DATABASE_SSL: z.string().optional(),
   DATABASE_POOL_MAX: int(10, 1, 100),
@@ -206,6 +212,15 @@ function resolveProviders(env: Env, warnings: string[]): { writers: ProviderId[]
   return { writers, checkers };
 }
 
+/** Neon's PgBouncer endpoints carry `-pooler` in the hostname. */
+function isPooled(url: string): boolean {
+  try {
+    return new URL(url).hostname.includes('-pooler');
+  } catch {
+    return false;
+  }
+}
+
 function resolveSsl(url: string, flag: string | undefined): boolean {
   if (flag && /^(1|true|yes|require)$/i.test(flag)) return true;
   if (flag && /^(0|false|no|disable)$/i.test(flag)) return false;
@@ -232,6 +247,12 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   }
 
   const warnings: string[] = [];
+  if (!env.DATABASE_URL_UNPOOLED && isPooled(env.DATABASE_URL)) {
+    warnings.push(
+      'DATABASE_URL is a pooled ("-pooler") connection and DATABASE_URL_UNPOOLED is not set: migrations and ' +
+        'the generation lock need a direct connection. Set DATABASE_URL_UNPOOLED to the direct connection string.',
+    );
+  }
   const { writers, checkers } = resolveProviders(env, warnings);
   if ([...writers, ...checkers].includes('mock') && isProduction && !env.ALLOW_MOCK_LLM) {
     throw new Error('The mock model is for development. Set ALLOW_MOCK_LLM=true to use it in production.');

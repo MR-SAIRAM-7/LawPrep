@@ -37,9 +37,13 @@ services:
         value: '22'
       - key: NODE_ENV
         value: production
-      # Free Postgres from Neon (use the direct connection string, not the "-pooler" one) or
-      # Supabase (use the Session pooler string). Secret: never in Git.
+      # Free Postgres from Neon: `neon env pull` writes both strings. DATABASE_URL is the pooled
+      # ("-pooler") one for everyday queries; DATABASE_URL_UNPOOLED is the direct one, used for
+      # migrations and the generation lock. Supabase: put the Session pooler string in
+      # DATABASE_URL and leave DATABASE_URL_UNPOOLED empty. Secrets: never in Git.
       - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
         sync: false
       # External databases need TLS.
       - key: DATABASE_SSL

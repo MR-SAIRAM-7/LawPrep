@@ -18,19 +18,20 @@ Keep API keys and the admin token secret. Never commit them.
 ## 1. Deploy the backend on Render
 
 1. **Create the database.** Render's free Postgres is deleted 30 days after it is created, so use a free Postgres from another provider:
-   - **Neon (recommended):** create a project in the Singapore region (closest to Render's Singapore service). Copy the **direct** connection string (host without `-pooler`). The server holds Postgres advisory locks during migrations and generation, which a transaction pooler breaks.
+   - **Neon (recommended):** create a project in the Singapore region (closest to Render's Singapore service). The repository is already set up for the Neon CLI ([`neon.ts`](../neon.ts)): `npm i -g neon`, `neon login`, `neon link`, then `neon env pull` writes both connection strings to `.env.local`. Use the **pooled** string (host with `-pooler`) as `DATABASE_URL` and the **direct** string as `DATABASE_URL_UNPOOLED`. The server holds Postgres advisory locks during migrations and generation, and those need the direct connection. If you set only one, use the direct string as `DATABASE_URL`.
    - **Supabase:** create a project, then copy the **Session pooler** connection string (port 5432) from _Connect_. Not the transaction pooler (port 6543).
 2. In the Render dashboard choose **New → Blueprint**, connect GitHub and pick this repository. Render reads [`render.yaml`](../render.yaml) and proposes **lawprep-api**, the Node web service (`free`, Singapore).
-3. Render asks for the secret values (`sync: false`). Paste `DATABASE_URL` from step 1 and the keys you have, and leave the rest empty; you can add them later under the service's _Environment_ tab:
+3. Render asks for the secret values (`sync: false`). Paste the database strings from step 1 and the keys you have, and leave the rest empty; you can add them later under the service's _Environment_ tab:
 
-   | Key                 | Provider                                                     | Get it at                     |
-   | ------------------- | ------------------------------------------------------------ | ----------------------------- |
-   | `DATABASE_URL`      | Neon or Supabase (step 1); required                          | that provider's dashboard     |
-   | `GEMINI_API_KEY`    | Google Gemini (free tier)                                    | aistudio.google.com → API key |
-   | `GROQ_API_KEY`      | Groq (free tier)                                             | console.groq.com → API keys   |
-   | `ANTHROPIC_API_KEY` | Claude (paid)                                                | console.anthropic.com         |
-   | `OPENAI_API_KEY`    | OpenAI, or any OpenAI-compatible API (OpenRouter, DeepSeek…) | that provider's console       |
-   | `EXPO_ACCESS_TOKEN` | Only if "Enhanced push security" is on in Expo               | expo.dev                      |
+   | Key                     | Provider                                                     | Get it at                     |
+   | ----------------------- | ------------------------------------------------------------ | ----------------------------- |
+   | `DATABASE_URL`          | Neon pooled string or Supabase Session pooler; required      | that provider's dashboard     |
+   | `DATABASE_URL_UNPOOLED` | Neon direct string (leave empty for Supabase)                | `neon env pull`               |
+   | `GEMINI_API_KEY`        | Google Gemini (free tier)                                    | aistudio.google.com → API key |
+   | `GROQ_API_KEY`          | Groq (free tier)                                             | console.groq.com → API keys   |
+   | `ANTHROPIC_API_KEY`     | Claude (paid)                                                | console.anthropic.com         |
+   | `OPENAI_API_KEY`        | OpenAI, or any OpenAI-compatible API (OpenRouter, DeepSeek…) | that provider's console       |
+   | `EXPO_ACCESS_TOKEN`     | Only if "Enhanced push security" is on in Expo               | expo.dev                      |
 
    With no model key at all, the API still runs and serves content, but nothing new is generated.
 

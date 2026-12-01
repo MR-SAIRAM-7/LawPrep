@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config';
 import { loadRepoProfiles } from '../src/content/bootstrap';
 import { type TopicId } from '../src/content/shared';
+import { createDatabase } from '../src/db/client';
 import { assembleQuestions, finalise, shuffleOptions } from '../src/generation/assemble';
 import { allocate, paperPattern, topicWeights } from '../src/generation/blueprint';
 import type { DraftQuestion } from '../src/generation/drafts';
@@ -380,5 +381,28 @@ describe('small model calls (free tiers)', () => {
     expect(prompt).toContain('"passageId": "P1"');
     expect(prompt).toContain('"passageId": null');
     expect(verifyPrompt([item(0, null)])).not.toContain('<passages>');
+  });
+});
+
+describe('database connections (Neon pooled + direct)', () => {
+  const pooled = 'postgresql://u:p@ep-x-pooler.c-2.ap-southeast-2.aws.neon.tech/neondb?sslmode=require';
+  const direct = 'postgresql://u:p@ep-x.c-2.ap-southeast-2.aws.neon.tech/neondb?sslmode=require';
+
+  it('keeps session state (migrations, advisory locks) on the direct connection', async () => {
+    const both = createDatabase({ ...loadConfig({ DATABASE_URL: pooled, DATABASE_URL_UNPOOLED: direct }) });
+    expect(both.sessionPool).not.toBe(both.pool);
+    expect(both.sessionPool.options.connectionString).toBe(direct);
+    expect(both.pool.options.connectionString).toBe(pooled);
+    await both.close();
+
+    const one = createDatabase(loadConfig({ DATABASE_URL: direct }));
+    expect(one.sessionPool).toBe(one.pool);
+    await one.close();
+  });
+
+  it('warns when only a pooled connection is configured', () => {
+    expect(loadConfig({ DATABASE_URL: pooled }).warnings.join(' ')).toMatch(/DATABASE_URL_UNPOOLED/);
+    expect(loadConfig({ DATABASE_URL: pooled, DATABASE_URL_UNPOOLED: direct }).warnings).toEqual([]);
+    expect(loadConfig({ DATABASE_URL: direct }).warnings).toEqual([]);
   });
 });
