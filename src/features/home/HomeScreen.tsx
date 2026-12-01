@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useQuery } from '@/db/useQuery';
+import { localized } from '@/domain/content/schema';
 import { topicLabel } from '@/domain/content/taxonomy';
 import { seededRandom } from '@/domain/practice/selection';
 import { t } from '@/i18n';
@@ -20,24 +21,41 @@ import {
   Bilingual,
   Button,
   Card,
+  Divider,
   Icon,
   ICON_SIZE,
   ListRow,
+  PlanStep,
   Row,
   Screen,
   SectionTitle,
   SquareRow,
   spacing,
   Text,
+  type IconName,
 } from '@/ui';
 
+import { useContentLanguage } from '../shared/display';
 import { LevelBar, StreakWeek } from '../shared/gamification';
+import { nextUnread } from '../learn/reading';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+interface Step {
+  key: string;
+  title: string;
+  detail?: string;
+  done: boolean;
+  /** The primary button's words when this is the next step. */
+  cta: string;
+  icon: IconName;
+  run: () => void;
+}
 
 export function HomeScreen() {
   const router = useRouter();
   const settings = useSettings();
+  const { primary } = useContentLanguage();
   const [refreshing, setRefreshing] = useState(false);
   const today = toDayKey();
   const game = settings.gamificationEnabled;
@@ -61,12 +79,14 @@ export function HomeScreen() {
       focus: analyticsService.focusTopics(1)[0],
       newPaper,
       newSets: recent.filter((s) => s.id !== newPaper?.id).slice(0, 3),
+      nextCard: nextUnread(cards, progress),
       unreadCards: cards.filter((c) => (progress.get(c.id)?.status ?? 'NEW') === 'NEW').length,
-      notes: contentRepo.listMaterials().length,
-      hasSample: sets.some((s) => s.isSample),
+      readToday: cardProgressRepo.readOn(today),
+      wrong: attemptRepo.wrongQuestionIds().length,
       maxim,
       announcement: contentRepo.activeAnnouncement(),
       pyqCount: contentRepo.pyqQuestionCount(),
+      hasSample: sets.some((s) => s.isSample),
     };
   }, [today]);
 
@@ -87,39 +107,76 @@ export function HomeScreen() {
           : t('home.countdown', { n: daysLeft });
   const boardMode = isBoardModeActive(settings.boardModeRanges, today);
   const g = data.game;
-  const goalLeft = Math.max(g.dailyTarget - g.practicedToday, 0);
+  const goalDone = g.practicedToday >= g.dailyTarget;
 
   const open = (attemptId: string | null) => {
     if (attemptId) router.push(`/test/${attemptId}`);
   };
+  const practiseFocus = () =>
+    open(
+      sessionService.startPractice({
+        count: 10,
+        topic: data.focus,
+        title: data.focus ? topicLabel(data.focus) : t('tab.practice'),
+      }),
+    );
 
-  // One clear next step: revision due → today's challenge → practice (weakest topic first).
-  const next = data.due
-    ? {
-        label: t('home.startRevision', { n: data.due }),
-        icon: 'cards-outline' as const,
-        run: () => router.push('/revision'),
-      }
-    : data.challenge !== 'DONE'
-      ? {
-          label: t('home.startChallenge'),
-          icon: 'lightning-bolt-outline' as const,
-          run: () => open(sessionService.startDailyChallenge(today)),
-        }
-      : {
-          label: data.focus
-            ? `${t('home.startPractice')} · ${topicLabel(data.focus)}`
-            : t('home.startPractice'),
-          icon: 'pencil-outline' as const,
-          run: () =>
-            open(
-              sessionService.startPractice({
-                count: 10,
-                topic: data.focus,
-                title: data.focus ? topicLabel(data.focus) : t('tab.practice'),
-              }),
-            ),
-        };
+  // Today's plan, in the order that teaches best: what is due to be forgotten, the mixed
+  // challenge, one new concept, then enough questions to meet the goal.
+  const steps: Step[] = [];
+  if (data.due) {
+    steps.push({
+      key: 'revise',
+      title: t('plan.revise', { n: data.due }),
+      detail: t('plan.reviseHint'),
+      done: false,
+      cta: t('home.startRevision', { n: data.due }),
+      icon: 'cards-outline',
+      run: () => router.push('/revision'),
+    });
+  }
+  steps.push({
+    key: 'challenge',
+    title: data.challenge === 'IN_PROGRESS' ? t('plan.challengeResume') : t('plan.challenge'),
+    detail: t('plan.challengeHint'),
+    done: data.challenge === 'DONE',
+    cta: data.challenge === 'IN_PROGRESS' ? t('plan.challengeResume') : t('home.startChallenge'),
+    icon: 'lightning-bolt-outline',
+    run: () => open(sessionService.startDailyChallenge(today)),
+  });
+  if (data.nextCard || data.readToday) {
+    steps.push({
+      key: 'read',
+      title: t('plan.read'),
+      detail: data.readToday
+        ? t('plan.readDone', { n: data.readToday })
+        : data.nextCard
+          ? localized(data.nextCard.title, primary)
+          : undefined,
+      done: data.readToday > 0,
+      cta: t('plan.readCta'),
+      icon: 'book-open-page-variant-outline',
+      run: () => data.nextCard && router.push(`/card/${data.nextCard.id}`),
+    });
+  }
+  steps.push({
+    key: 'goal',
+    title: t('plan.goal', { n: g.dailyTarget }),
+    detail: data.focus
+      ? t('plan.goalFocus', {
+          done: Math.min(g.practicedToday, g.dailyTarget),
+          target: g.dailyTarget,
+          topic: topicLabel(data.focus),
+        })
+      : t('plan.goalCount', { done: Math.min(g.practicedToday, g.dailyTarget), target: g.dailyTarget }),
+    done: goalDone,
+    cta: data.focus ? `${t('home.startPractice')} · ${topicLabel(data.focus)}` : t('home.startPractice'),
+    icon: 'pencil-outline',
+    run: practiseFocus,
+  });
+  const nextIndex = steps.findIndex((s) => !s.done);
+  const next = nextIndex >= 0 ? steps[nextIndex] : undefined;
+  const doneCount = steps.filter((s) => s.done).length;
 
   const refresh = async () => {
     setRefreshing(true);
@@ -139,6 +196,7 @@ export function HomeScreen() {
           onPress={() => router.push('/settings')}
           hitSlop={12}
           style={styles.settings}
+          accessibilityRole="button"
           accessibilityLabel={t('settings.title')}>
           <Icon name="cog-outline" size={ICON_SIZE.action} />
         </Pressable>
@@ -164,53 +222,82 @@ export function HomeScreen() {
         </Card>
       ) : null}
 
-      {/* Today: the goal as one square per question, the streak week, and the one next step */}
+      {/* Today's plan: each step is an answer-sheet square, ticked when done. */}
       <Card style={styles.today}>
-        <View style={styles.group}>
-          <Row>
-            <View style={styles.flex}>
-              <Text variant="caption" tone="muted">
-                {t('home.goal')}
-              </Text>
-              <Text variant="heading">
-                {goalLeft === 0 ? t('home.goalDone') : t('home.goalLeft', { n: goalLeft })}
-              </Text>
-            </View>
-            <Text variant="label" tone="secondary" tabular>
-              {Math.min(g.practicedToday, g.dailyTarget)} / {g.dailyTarget}
-            </Text>
-          </Row>
-          <SquareRow
-            total={g.dailyTarget}
-            done={g.practicedToday}
-            color={goalLeft === 0 ? 'success' : 'accent'}
-            accessibilityLabel={t('home.practiceTarget', { done: g.practicedToday, target: g.dailyTarget })}
-          />
-          {boardMode ? (
-            <Text variant="caption" tone="warning">
-              {t('home.boardMode')}
-            </Text>
-          ) : null}
+        <Row>
+          <Text variant="heading" accessibilityRole="header" style={styles.flex}>
+            {t('plan.title')}
+          </Text>
+          <Text variant="label" tone="muted" tabular>
+            {t('plan.progress', { done: doneCount, total: steps.length })}
+          </Text>
+        </Row>
+
+        <View>
+          {steps.map((s, i) => (
+            <PlanStep
+              key={s.key}
+              title={s.title}
+              detail={s.detail}
+              state={s.done ? 'done' : i === nextIndex ? 'next' : 'todo'}
+              onPress={s.run}>
+              {s.key === 'goal' ? (
+                <View style={styles.goalSquares}>
+                  <SquareRow
+                    total={g.dailyTarget}
+                    done={g.practicedToday}
+                    color={goalDone ? 'success' : 'accent'}
+                    height={8}
+                    accessibilityLabel={t('home.practiceTarget', {
+                      done: g.practicedToday,
+                      target: g.dailyTarget,
+                    })}
+                  />
+                </View>
+              ) : null}
+            </PlanStep>
+          ))}
         </View>
 
-        {game ? (
-          <View style={styles.group}>
-            <Row>
-              <Icon name="fire" color="textMuted" />
-              <Text tone="secondary" style={styles.flex}>
-                {g.streak.current ? t('home.streak', { n: g.streak.current }) : t('game.startStreak')}
-              </Text>
-              {g.xpToday ? (
-                <Text variant="label" tone="secondary" tabular>
-                  {t('game.gained', { n: g.xpToday })}
-                </Text>
-              ) : null}
-            </Row>
-            <StreakWeek days={data.week} />
-          </View>
+        {boardMode ? (
+          <Text variant="caption" tone="warning">
+            {t('home.boardMode')}
+          </Text>
         ) : null}
 
-        <Button label={next.label} icon={next.icon} onPress={next.run} />
+        {next ? (
+          <Button label={next.cta} icon={next.icon} onPress={next.run} />
+        ) : (
+          <View style={styles.allDone}>
+            <Text tone="secondary">{t('plan.allDone')}</Text>
+            <Button
+              label={t('plan.more')}
+              variant="secondary"
+              icon="pencil-outline"
+              onPress={practiseFocus}
+            />
+          </View>
+        )}
+
+        {game ? (
+          <>
+            <Divider />
+            <View style={styles.group}>
+              <Row>
+                <Icon name="fire" color="textMuted" />
+                <Text tone="secondary" style={styles.flex}>
+                  {g.streak.current ? t('home.streak', { n: g.streak.current }) : t('game.startStreak')}
+                </Text>
+                {g.xpToday ? (
+                  <Text variant="label" tone="secondary" tabular>
+                    {t('game.gained', { n: g.xpToday })}
+                  </Text>
+                ) : null}
+              </Row>
+              <StreakWeek days={data.week} />
+            </View>
+          </>
+        ) : null}
       </Card>
 
       {data.newPaper || data.unreadCards || data.newSets.length ? (
@@ -229,7 +316,6 @@ export function HomeScreen() {
               <ListRow
                 icon="cards-outline"
                 title={t('home.newCards', { n: data.unreadCards })}
-                subtitle={data.notes ? t('home.plusNotes', { n: data.notes }) : undefined}
                 onPress={() => router.push('/learn')}
               />
             ) : null}
@@ -246,29 +332,37 @@ export function HomeScreen() {
         </>
       ) : null}
 
-      <SectionTitle title={t('home.today')} />
+      <SectionTitle title={t('home.morePractice')} />
       <Card list>
-        <ListRow
-          icon="cards-outline"
-          title={data.due ? t('home.revisionDue', { n: data.due }) : t('home.revisionNone')}
-          onPress={data.due ? () => router.push('/revision') : undefined}
-        />
-        <ListRow
-          icon={data.challenge === 'DONE' ? 'check-circle-outline' : 'lightning-bolt-outline'}
-          iconColor={data.challenge === 'DONE' ? 'success' : 'textMuted'}
-          title={data.challenge === 'DONE' ? t('home.challengeDone') : t('home.challenge')}
-          onPress={
-            data.challenge === 'DONE' ? undefined : () => open(sessionService.startDailyChallenge(today))
-          }
-        />
+        {data.focus ? (
+          <ListRow
+            icon="target"
+            title={t('home.focusRow', { topic: topicLabel(data.focus) })}
+            subtitle={t('home.focusHint')}
+            onPress={() => router.push(`/topic/${data.focus}`)}
+          />
+        ) : null}
+        {data.wrong ? (
+          <ListRow
+            icon="close-circle-outline"
+            title={t('practice.wrong')}
+            right={String(data.wrong)}
+            onPress={() =>
+              open(sessionService.startPractice({ source: 'WRONG', count: 30, title: t('practice.wrong') }))
+            }
+          />
+        ) : null}
         {data.pyqCount ? (
           <ListRow
             icon="history"
             title={t('home.pyqDrill')}
             onPress={() =>
-              open(sessionService.startPractice({ source: 'PYQ', count: 10, title: 'PYQ drill' }))
+              open(sessionService.startPractice({ source: 'PYQ', count: 10, title: t('home.pyqDrillTitle') }))
             }
           />
+        ) : null}
+        {!data.focus ? (
+          <ListRow icon="target" title={t('home.focus')} subtitle={t('home.focusEmpty')} />
         ) : null}
       </Card>
 
@@ -280,28 +374,10 @@ export function HomeScreen() {
             nextTitle={g.level.next?.title ?? null}
             xpToNext={g.level.next ? Math.max(g.level.next.minXp - g.xpTotal, 0) : null}
             xp={g.xpTotal}
+            linked
           />
-          <Text variant="label" tone="accent">
-            {t('game.seeAchievements')}
-          </Text>
         </Card>
       ) : null}
-
-      <SectionTitle title={t('home.focus')} />
-      {data.focus ? (
-        <Card list>
-          <ListRow
-            icon="target"
-            title={topicLabel(data.focus)}
-            subtitle={t('home.focusHint')}
-            onPress={() => router.push(`/topic/${data.focus}`)}
-          />
-        </Card>
-      ) : (
-        <Card>
-          <Text tone="secondary">{t('home.focusEmpty')}</Text>
-        </Card>
-      )}
 
       {data.maxim ? (
         <>
@@ -325,7 +401,9 @@ export function HomeScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   settings: { paddingTop: spacing.md },
-  today: { gap: spacing.xl, padding: 20 },
+  today: { gap: spacing.lg, padding: 20 },
   group: { gap: spacing.md },
+  goalSquares: { paddingTop: spacing.sm },
+  allDone: { gap: spacing.md },
   maxim: { gap: spacing.sm, padding: 20 },
 });

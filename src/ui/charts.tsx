@@ -3,9 +3,10 @@
  * low-end phones. Every chart has a text alternative for screen readers.
  * One colour leads each chart: the ink accent for the data, red only where something is weak.
  */
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
 
+import { Icon } from './Icon';
 import { ProgressBar } from './ProgressBar';
 import { Text } from './Text';
 import { spacing, useTheme, type Palette } from './theme';
@@ -17,15 +18,15 @@ interface BarRowProps {
   value: number;
   detail?: string;
   color?: keyof Palette;
+  /** Opens what the bar is about, e.g. the topic. */
+  onPress?: () => void;
 }
 
 /** Labelled horizontal bar (0..1). */
-export function BarRow({ label, value, detail, color = 'accent' }: BarRowProps) {
-  return (
-    <View
-      style={styles.barRow}
-      accessible
-      accessibilityLabel={`${label}: ${pct(value)}${detail ? `, ${detail}` : ''}`}>
+export function BarRow({ label, value, detail, color = 'accent', onPress }: BarRowProps) {
+  const a11y = `${label}: ${pct(value)}${detail ? `, ${detail}` : ''}`;
+  const body = (
+    <>
       <View style={styles.barLabel}>
         <Text style={styles.flex} numberOfLines={1}>
           {label}
@@ -38,9 +39,26 @@ export function BarRow({ label, value, detail, color = 'accent' }: BarRowProps) 
             {detail}
           </Text>
         ) : null}
+        {onPress ? <Icon name="chevron-right" color="textMuted" /> : null}
       </View>
       <ProgressBar value={value} color={color} />
-    </View>
+    </>
+  );
+  if (!onPress) {
+    return (
+      <View style={styles.barRow} accessible accessibilityLabel={a11y}>
+        {body}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      style={({ pressed }) => [styles.barRow, styles.pressable, pressed && styles.pressed]}>
+      {body}
+    </Pressable>
   );
 }
 
@@ -139,6 +157,8 @@ export function LineChart({
 
 const styles = StyleSheet.create({
   barRow: { gap: spacing.sm },
+  pressable: { minHeight: 44, justifyContent: 'center' },
+  pressed: { opacity: 0.7 },
   barLabel: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   flex: { flex: 1 },
   detail: { minWidth: 40, textAlign: 'right' },

@@ -23,9 +23,11 @@ import {
   Row,
   Screen,
   SectionTitle,
+  SquareRow,
   spacing,
   Stat,
   Text,
+  type SquareState,
 } from '@/ui';
 
 import { RewardsCard } from '../shared/gamification';
@@ -58,6 +60,13 @@ export function ResultScreen() {
           })
         : [];
     const keyById = new Map(questions.map((q) => [q.id, q.correctKey]));
+    const byQuestion = new Map(responses.map((r) => [r.questionId, r]));
+    // The answer sheet in question order: right, wrong, or left blank.
+    const sheet: SquareState[] = questions.map((q) => {
+      const r = byQuestion.get(q.id);
+      if (r?.selectedKey == null) return 'empty';
+      return isCorrect(r.selectedKey, q.correctKey) ? 'right' : 'wrong';
+    });
     const wrongIds = responses
       .filter((r) => r.visited && !isCorrect(r.selectedKey, keyById.get(r.questionId) ?? ''))
       .map((r) => r.questionId);
@@ -65,12 +74,12 @@ export function ResultScreen() {
       .filter(([, tally]) => tally.total >= 2)
       .sort((a, b) => a[1].correct / a[1].total - b[1].correct / b[1].total)
       .slice(0, 5);
-    return { report, pacing, wrongIds, weakTopics };
+    return { report, pacing, wrongIds, weakTopics, sheet };
   }, [data]);
 
   if (!data || !view) return null;
   const { attempt } = data;
-  const { report, pacing, wrongIds, weakTopics } = view;
+  const { report, pacing, wrongIds, weakTopics, sheet } = view;
   const o = report.overall;
   const timeMs = attempt.finishedAt ? attempt.finishedAt - attempt.startedAt : 0;
 
@@ -95,12 +104,38 @@ export function ResultScreen() {
             {pct(o.total ? o.correct / o.total : 0)}
           </Text>
         </View>
+        {sheet.length <= 30 ? (
+          <SquareRow
+            states={sheet}
+            accessibilityLabel={t('result.sheet', { right: o.correct, wrong: o.wrong, blank: o.unanswered })}
+          />
+        ) : null}
         {attempt.setId ? (
           <Text variant="caption" tone={attempt.isFirstAttempt ? 'accent' : 'muted'}>
             {attempt.isFirstAttempt ? t('result.firstAttempt') : t('result.repeat')}
           </Text>
         ) : null}
       </Card>
+
+      {/* What to do with the result comes right after it. */}
+      <View style={styles.actions}>
+        <Button
+          label={t('result.review')}
+          icon="clipboard-text-search-outline"
+          onPress={() => router.push(`/review/${attemptId}`)}
+        />
+        {wrongIds.length ? (
+          <Button
+            label={t('result.retryWrong', { n: wrongIds.length })}
+            variant="secondary"
+            icon="refresh"
+            onPress={() => {
+              const id = sessionService.startQuestions(wrongIds, t('result.retryTitle'));
+              if (id) router.replace(`/test/${id}`);
+            }}
+          />
+        ) : null}
+      </View>
 
       {game && data.reward ? (
         <RewardsCard reward={data.reward} onAchievements={() => router.push('/achievements')} />
@@ -148,6 +183,9 @@ export function ResultScreen() {
       {weakTopics.length ? (
         <>
           <SectionTitle title={t('result.topics')} />
+          <Text variant="caption" tone="secondary">
+            {t('result.topicsHint')}
+          </Text>
           <Card>
             {weakTopics.map(([topic, tally]) => (
               <BarRow
@@ -156,36 +194,19 @@ export function ResultScreen() {
                 value={tally.correct / tally.total}
                 detail={`${tally.correct}/${tally.total}`}
                 color={accuracyColor(tally.correct / tally.total)}
+                onPress={() => router.push(`/topic/${topic}`)}
               />
             ))}
           </Card>
         </>
       ) : null}
 
-      <View style={styles.actions}>
-        <Button
-          label={t('result.review')}
-          icon="clipboard-text-search-outline"
-          onPress={() => router.push(`/review/${attemptId}`)}
-        />
-        {wrongIds.length ? (
-          <Button
-            label={`${t('result.retryWrong')} (${wrongIds.length})`}
-            variant="secondary"
-            icon="refresh"
-            onPress={() => {
-              const id = sessionService.startQuestions(wrongIds, t('result.retryWrong'));
-              if (id) router.replace(`/test/${id}`);
-            }}
-          />
-        ) : null}
-        <Button label={t('result.home')} variant="ghost" onPress={() => router.dismissTo('/')} />
-      </View>
+      <Button label={t('result.home')} variant="ghost" onPress={() => router.dismissTo('/')} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  score: { padding: 20, gap: spacing.sm },
+  score: { padding: 20, gap: spacing.md },
   actions: { gap: spacing.sm },
 });

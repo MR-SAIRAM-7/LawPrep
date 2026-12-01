@@ -1,5 +1,5 @@
 /** Leitner revision items. Scheduling rules live in `domain/revision/leitner`. */
-import { and, asc, count, eq, lte } from 'drizzle-orm';
+import { and, asc, count, eq, lte, min } from 'drizzle-orm';
 
 import { db, type Executor } from '@/db/client';
 import { revisionItems } from '@/db/schema';
@@ -45,6 +45,28 @@ export const revisionRepo = {
     return (
       db.select({ n: count() }).from(revisionItems).where(eq(revisionItems.status, 'OPEN')).get()?.n ?? 0
     );
+  },
+
+  /** The earliest day an open item comes back, or null when the queue is empty. */
+  nextDueDay(): DayKey | null {
+    return (
+      db
+        .select({ day: min(revisionItems.dueDay) })
+        .from(revisionItems)
+        .where(eq(revisionItems.status, 'OPEN'))
+        .get()?.day ?? null
+    );
+  },
+
+  /** Open items per Leitner box (1-based), so the screen can show where the queue stands. */
+  openByBox(): Map<number, number> {
+    const rows = db
+      .select({ box: revisionItems.box, n: count() })
+      .from(revisionItems)
+      .where(eq(revisionItems.status, 'OPEN'))
+      .groupBy(revisionItems.box)
+      .all();
+    return new Map(rows.map((r) => [r.box, r.n]));
   },
 
   save(item: RevisionItem, tx: Executor = db) {

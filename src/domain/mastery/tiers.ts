@@ -71,3 +71,31 @@ export function evaluateTier(e: TopicEvidence, rules: MasteryRules): Tier {
   if (meets(e, rules.bronze)) return 'BRONZE';
   return 'NONE';
 }
+
+/** What is still missing for the tier above the current one; every count is 0 or more. */
+export interface TierGap {
+  tier: Exclude<Tier, 'NONE'>;
+  /** More first-exposure questions to answer. */
+  fresh: number;
+  /** Accuracy the first exposures must reach (0..1), or null when already reached. */
+  accuracy: number | null;
+  /** More separate study days. */
+  sessions: number;
+  /** More correct answers a week or more after first seeing the question (Gold only). */
+  retention: number;
+}
+
+/** The next tier and the gap to it, or null at Gold. Lets a topic say what to do next. */
+export function nextTierGap(e: TopicEvidence, rules: MasteryRules): TierGap | null {
+  const current = evaluateTier(e, rules);
+  const next = TIERS[TIERS.indexOf(current) + 1] as TierGap['tier'] | undefined;
+  if (!next) return null;
+  const rule = next === 'BRONZE' ? rules.bronze : next === 'SILVER' ? rules.silver : rules.gold;
+  return {
+    tier: next,
+    fresh: Math.max(rule.minFresh - e.freshAttempted, 0),
+    accuracy: e.freshAccuracy >= rule.minAccuracy ? null : rule.minAccuracy,
+    sessions: Math.max(rule.minSessions - e.sessions, 0),
+    retention: next === 'GOLD' ? Math.max(rules.gold.minRetentionPasses - e.retentionPasses, 0) : 0,
+  };
+}

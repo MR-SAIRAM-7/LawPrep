@@ -44,12 +44,15 @@ export function LevelBar({
   nextTitle,
   xpToNext,
   xp,
+  linked,
 }: {
   title: string;
   progress: number;
   nextTitle: string | null;
   xpToNext: number | null;
   xp: number;
+  /** Shows a chevron when the bar sits in a card that opens Achievements. */
+  linked?: boolean;
 }) {
   return (
     <View style={styles.level}>
@@ -61,6 +64,7 @@ export function LevelBar({
         <Text variant="label" tone="secondary" tabular>
           {t('game.xp', { n: xp })}
         </Text>
+        {linked ? <Icon name="chevron-right" color="textMuted" /> : null}
       </Row>
       <ProgressBar value={progress} />
       <Text variant="caption" tone="muted" tabular>

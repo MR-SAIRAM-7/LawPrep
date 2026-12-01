@@ -66,6 +66,9 @@ const dark: Palette = {
 };
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
+
+/** Durations (ms): a press answers at once, things that enter take a little longer. */
+export const motion = { press: 90, enter: 220 } as const;
 /** Tags and keys 6, controls 10, cards 12, sheets and dialogs 16. */
 export const radius = { xs: 4, sm: 6, md: 10, lg: 12, xl: 16, pill: 999 } as const;
 

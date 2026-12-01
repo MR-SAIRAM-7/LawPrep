@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 
 import { db } from '@/db/client';
 import { cardProgress } from '@/db/schema';
+import { toDayKey, type DayKey } from '@/lib/day';
 
 export type CardStatus = 'NEW' | 'READ' | 'CHECKED';
 export type Familiarity = 'STUDIED' | 'NEEDS_REVISION' | 'NEW';
@@ -47,6 +48,15 @@ export const cardProgressRepo = {
       updatedAt: now,
     };
     db.insert(cardProgress).values(row).onConflictDoUpdate({ target: cardProgress.cardId, set: row }).run();
+  },
+
+  /** Cards read (or passed) on this local day; opening a card again does not count twice. */
+  readOn(day: DayKey): number {
+    return db
+      .select({ readAt: cardProgress.readAt })
+      .from(cardProgress)
+      .all()
+      .filter((r) => r.readAt != null && toDayKey(r.readAt) === day).length;
   },
 
   setFamiliarity(cardId: string, familiarity: Familiarity, now = Date.now()) {

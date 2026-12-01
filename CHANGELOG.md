@@ -12,6 +12,18 @@ A calmer, more legible interface, and a choice of light or dark.
 - Lists in cards have hairline separators; section titles sit with the group they name; charts use the ink accent, with red only for weak areas.
 - The splash screen is graphite in dark mode (needs a new build).
 
+A clearer path through each day's study.
+
+- **Today's plan on Home:** one ordered list (revise what is due → daily challenge → read one concept card → answer the day's questions), each step ticked off as an answer-sheet square, with the next step as the one button. Replaces the separate goal card, "Today" list and next-step button. "More practice" groups the weakest topic, wrong answers and the PYQ drill.
+- **Learn:** "Continue reading" opens the next unread card in the order Learn lists them, with how far through the deck you are; each topic shows its cards as small squares; cards marked "Revisit later" are listed at the top.
+- **Topic:** a mastery card says the tier and exactly what the next one still needs (new questions, accuracy, separate days, delayed retention). Reading comes first ("Read the next card"), practice second.
+- **Concept card:** "Card 2 of 6" with the topic's cards as squares; the next card's full title instead of a cut-off button; "How well do you know this?" (Know it well / Revisit later / New to me) now feeds the revisit list.
+- **Tests:** the answer sheet fills in under the top bar (green and red in practice, answered and marked in mocks); practice uses one button that reads Skip, Check answer, then Next; confidence is asked inline; feedback rises into view, scrolls to itself and shows the linked card's "Remember this" line. Each question opens at the top.
+- **Result:** the answer sheet under the score, Review and Retry right after it; weak topics open their topic.
+- **Revision:** the queue shown by box (1, 3, 7, 14 days) and the day the next questions come back.
+- **Progress:** the confidence card only lists findings that exist.
+- Copy: buttons say what they do ("Read the card", "Retry 3 wrong answers"), no dash asides, singular forms where they were wrong.
+
 ## 1.2.1 — 2026-11-29
 
 Production hardening before the first public release.

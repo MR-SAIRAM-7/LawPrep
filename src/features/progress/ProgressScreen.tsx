@@ -132,10 +132,18 @@ export function ProgressScreen() {
 
           <SectionTitle title={t('progress.confidence')} />
           <Card>
-            <Text>{t('progress.sureWrong', { n: p.confidence.SURE.wrong })}</Text>
-            <Text tone="secondary">{t('progress.luckyGuess', { n: p.confidence.GUESS.correct })}</Text>
+            {/* Only the findings that exist; a zero says nothing worth reading. */}
+            {p.confidence.SURE.wrong ? (
+              <Text>{t('progress.sureWrong', { n: p.confidence.SURE.wrong })}</Text>
+            ) : null}
+            {p.confidence.GUESS.correct ? (
+              <Text tone="secondary">{t('progress.luckyGuess', { n: p.confidence.GUESS.correct })}</Text>
+            ) : null}
             {p.slowWrong.length ? (
               <Text tone="secondary">{t('progress.slowWrong', { n: p.slowWrong.length })}</Text>
+            ) : null}
+            {!p.confidence.SURE.wrong && !p.confidence.GUESS.correct && !p.slowWrong.length ? (
+              <Text tone="secondary">{t('progress.confidenceEmpty')}</Text>
             ) : null}
           </Card>
         </>
