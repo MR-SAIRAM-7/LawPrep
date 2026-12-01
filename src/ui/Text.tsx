@@ -11,17 +11,30 @@ import {
   type TypographyVariant,
 } from './theme';
 
-export type Tone = 'default' | 'muted' | 'primary' | 'accent' | 'success' | 'danger' | 'onPrimary';
+export type Tone =
+  | 'default'
+  | 'secondary'
+  | 'muted'
+  | 'accent'
+  | 'success'
+  | 'danger'
+  | 'warning'
+  | 'marked'
+  | 'onAccent'
+  | 'onAction';
 
-const toneColor = (c: Palette, tone: Tone) =>
+export const toneColor = (c: Palette, tone: Tone) =>
   ({
     default: c.text,
+    secondary: c.textSecondary,
     muted: c.textMuted,
-    primary: c.primary,
     accent: c.accent,
     success: c.success,
     danger: c.danger,
-    onPrimary: c.onPrimary,
+    warning: c.warning,
+    marked: c.marked,
+    onAccent: c.onAccent,
+    onAction: c.onAction,
   })[tone];
 
 export interface TextProps extends RNTextProps {
@@ -30,21 +43,33 @@ export interface TextProps extends RNTextProps {
   /** Set for content text so Telugu gets the bundled font and taller lines. */
   lang?: Language;
   align?: TextStyle['textAlign'];
+  /** Figures that sit in columns or change: counts, scores, times. */
+  tabular?: boolean;
 }
 
-export function Text({ variant = 'body', tone = 'default', lang, align, style, ...rest }: TextProps) {
+export function Text({
+  variant = 'body',
+  tone = 'default',
+  lang,
+  align,
+  tabular,
+  style,
+  ...rest
+}: TextProps) {
   const { colors } = useTheme();
-  const base = typography[variant];
+  const base: TextStyle & { lineHeight: number } = typography[variant];
   const telugu = lang === 'te';
-  const bold = base.fontWeight === '600' || base.fontWeight === '700';
+  // The serif has no Telugu glyphs; Telugu headlines use the bundled semibold instead.
+  const strong = base.fontFamily === fonts.serif || base.fontWeight === '500' || base.fontWeight === '600';
   return (
     <RNText
       maxFontSizeMultiplier={1.4}
       style={[
         base,
         { color: toneColor(colors, tone), textAlign: align },
+        tabular && { fontVariant: ['tabular-nums'] },
         telugu && {
-          fontFamily: bold ? fonts.teluguBold : fonts.telugu,
+          fontFamily: strong ? fonts.teluguBold : fonts.telugu,
           fontWeight: 'normal',
           lineHeight: Math.round(base.lineHeight * TELUGU_LINE_HEIGHT_FACTOR),
         },

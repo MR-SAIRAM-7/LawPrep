@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { Fragment } from 'react';
 
 import { useQuery } from '@/db/useQuery';
 import {
@@ -51,25 +52,32 @@ export function LearnScreen() {
         const topics = [...known, ...extra];
         if (topics.length === 0) return null;
         return (
-          <Card key={section}>
+          <Fragment key={section}>
             <SectionTitle title={`${SECTION_LABELS[section].part} · ${SECTION_LABELS[section].title}`} />
-            {topics.map((topic) => {
-              const p = data.byTopic.get(topic)!;
-              return (
-                <ListRow
-                  key={topic}
-                  icon={p.total && p.read === p.total ? 'check-circle-outline' : 'book-open-variant'}
-                  title={topicLabel(topic)}
-                  subtitle={
-                    p.notes
-                      ? t('learn.cardsAndNotes', { read: p.read, total: p.total, notes: p.notes })
-                      : t('learn.cards', { read: p.read, total: p.total })
-                  }
-                  onPress={() => router.push(`/topic/${topic}`)}
-                />
-              );
-            })}
-          </Card>
+            <Card list>
+              {topics.map((topic) => {
+                const p = data.byTopic.get(topic)!;
+                return (
+                  <ListRow
+                    key={topic}
+                    icon={
+                      p.total && p.read === p.total
+                        ? 'check-circle-outline'
+                        : 'book-open-page-variant-outline'
+                    }
+                    iconColor={p.total && p.read === p.total ? 'success' : 'textMuted'}
+                    title={topicLabel(topic)}
+                    subtitle={
+                      p.notes
+                        ? t('learn.cardsAndNotes', { read: p.read, total: p.total, notes: p.notes })
+                        : t('learn.cards', { read: p.read, total: p.total })
+                    }
+                    onPress={() => router.push(`/topic/${topic}`)}
+                  />
+                );
+              })}
+            </Card>
+          </Fragment>
         );
       })}
     </Screen>

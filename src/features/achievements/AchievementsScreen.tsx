@@ -6,7 +6,7 @@ import { t } from '@/i18n';
 import { toDayKey } from '@/lib/day';
 import { gamificationRepo } from '@/repositories/gamificationRepo';
 import { gamificationService } from '@/services/gamificationService';
-import { Card, Icon, Pill, Row, Screen, SectionTitle, Text, spacing } from '@/ui';
+import { Card, Icon, Row, Screen, SectionTitle, Text, spacing } from '@/ui';
 
 import { AchievementTile, LevelBar, StreakWeek } from '../shared/gamification';
 
@@ -33,9 +33,9 @@ export function AchievementsScreen() {
   return (
     <Screen edges={[]}>
       <Stack.Screen options={{ title: t('game.achievements') }} />
-      <Text tone="muted">{t('game.achievementsSubtitle')}</Text>
+      <Text tone="secondary">{t('game.achievementsSubtitle')}</Text>
 
-      <Card tone="primary">
+      <Card>
         <LevelBar
           title={summary.level.level.title}
           progress={summary.level.progress}
@@ -46,8 +46,8 @@ export function AchievementsScreen() {
       </Card>
 
       <Card>
-        <Row>
-          <Icon name="fire" color="accent" size={28} />
+        <Row gap={spacing.md}>
+          <Icon name="fire" color="textMuted" />
           <View style={{ flex: 1 }}>
             <Text variant="heading">
               {summary.streak.current
@@ -59,7 +59,9 @@ export function AchievementsScreen() {
             </Text>
           </View>
           {summary.streak.tokensAvailable ? (
-            <Pill label={t('game.tokens', { n: summary.streak.tokensAvailable })} tone="accent" />
+            <Text variant="label" tone="secondary" tabular>
+              {t('game.tokens', { n: summary.streak.tokensAvailable })}
+            </Text>
           ) : null}
         </Row>
         <StreakWeek days={week} />
@@ -71,12 +73,12 @@ export function AchievementsScreen() {
       {next ? (
         <>
           <SectionTitle title={t('game.nextUp')} />
-          <Card tone="accent">
-            <Row>
-              <Icon name={next.def.icon as never} color="accent" size={26} />
+          <Card>
+            <Row gap={spacing.md}>
+              <Icon name={next.def.icon as never} color="accent" />
               <View style={{ flex: 1 }}>
                 <Text variant="bodyStrong">{next.def.title}</Text>
-                <Text variant="caption" tone="muted">
+                <Text variant="caption" tone="muted" tabular>
                   {next.def.description} · {Math.min(next.current, next.def.target)}/{next.def.target}
                 </Text>
               </View>
@@ -99,11 +101,9 @@ export function AchievementsScreen() {
           <SectionTitle title={t('game.special')} />
           <Card>
             {special.map((b) => (
-              <Row key={b.key}>
-                <Icon name={(SPECIAL[b.badgeId]?.icon ?? 'medal') as never} color="success" />
-                <Text variant="bodyStrong" style={{ flex: 1 }}>
-                  {SPECIAL[b.badgeId]?.title ?? b.badgeId}
-                </Text>
+              <Row key={b.key} gap={spacing.md}>
+                <Icon name={(SPECIAL[b.badgeId]?.icon ?? 'medal-outline') as never} color="accent" />
+                <Text style={{ flex: 1 }}>{SPECIAL[b.badgeId]?.title ?? b.badgeId}</Text>
                 <Text variant="caption" tone="muted">
                   {new Date(b.awardedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                 </Text>

@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { EXAM } from '@/config/exam';
 import { learningConfig } from '@/config/learning';
@@ -8,7 +8,7 @@ import { SECTION_LABELS, type SectionId } from '@/domain/content/taxonomy';
 import { t } from '@/i18n';
 import { contentRepo } from '@/repositories/contentRepo';
 import { sessionService } from '@/services/sessionService';
-import { Button, Card, Icon, Pill, Row, Screen, Text } from '@/ui';
+import { Button, Card, Icon, Meta, Row, Screen, spacing, Text } from '@/ui';
 import { NotFound } from '../shared/NotFound';
 
 export function InstructionsScreen() {
@@ -39,22 +39,28 @@ export function InstructionsScreen() {
   return (
     <Screen edges={[]}>
       <Stack.Screen options={{ title: t('instructions.title') }} />
-      <Card tone="primary">
+      <View style={styles.titleBlock}>
         <Text variant="title">{set.title}</Text>
-        <Text tone="muted">
-          {t('common.questions', { n: set.questionCount })} · {t('common.minutes', { n: minutes })}
-        </Text>
-        {set.isSample ? <Pill label={t('common.sample')} tone="accent" /> : null}
-      </Card>
+        <Meta
+          tone="secondary"
+          items={[
+            t('common.questions', { n: set.questionCount }),
+            t('common.minutes', { n: minutes }),
+            set.isSample && t('common.sample'),
+          ]}
+        />
+      </View>
 
       {bySection.size > 1 ? (
         <Card>
           {[...bySection].map(([section, n]) => (
             <Row key={section}>
-              <Text style={{ flex: 1 }}>
+              <Text tone="secondary" style={styles.flex}>
                 {SECTION_LABELS[section].part} · {SECTION_LABELS[section].title}
               </Text>
-              <Text variant="bodyStrong">{n}</Text>
+              <Text variant="bodyStrong" tabular>
+                {n}
+              </Text>
             </Row>
           ))}
         </Card>
@@ -66,14 +72,16 @@ export function InstructionsScreen() {
           { icon: 'timer-outline' as const, text: t('instructions.timer') },
           { icon: 'view-grid-outline' as const, text: t('instructions.palette') },
         ].map((line) => (
-          <Row key={line.text} gap={12}>
-            <Icon name={line.icon} color="primary" />
-            <Text style={{ flex: 1 }}>{line.text}</Text>
+          <Row key={line.text} gap={spacing.md} align="flex-start">
+            <View style={styles.icon}>
+              <Icon name={line.icon} color="textMuted" />
+            </View>
+            <Text style={styles.flex}>{line.text}</Text>
           </Row>
         ))}
       </Card>
 
-      <View style={{ gap: 8 }}>
+      <View style={styles.actions}>
         <Button
           label={
             isPaper
@@ -93,3 +101,10 @@ export function InstructionsScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  titleBlock: { gap: spacing.sm },
+  icon: { paddingTop: 2 },
+  actions: { gap: spacing.sm },
+});

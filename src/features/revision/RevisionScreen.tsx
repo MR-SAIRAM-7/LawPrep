@@ -18,13 +18,11 @@ export function RevisionScreen() {
   return (
     <Screen edges={[]}>
       <Stack.Screen options={{ title: t('revision.title') }} />
-      <Card>
-        <Text tone="muted">{t('revision.body')}</Text>
-      </Card>
+      <Text tone="secondary">{t('revision.body')}</Text>
       <Card>
         <Row>
-          <Stat label={t('revision.due', { n: '' }).trim()} value={String(data.due)} />
-          <Stat label={t('revision.open', { n: '' }).trim()} value={String(data.open)} />
+          <Stat label={t('revision.dueLabel')} value={String(data.due)} />
+          <Stat label={t('revision.openLabel')} value={String(data.open)} />
         </Row>
       </Card>
       {data.due ? (

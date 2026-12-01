@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { Stack } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Linking, StyleSheet, Switch, TextInput, View } from 'react-native';
 
 import { env, isSyncConfigured } from '@/config/env';
@@ -10,7 +10,7 @@ import { addDays, isDayKey, toDayKey } from '@/lib/day';
 import { contentRepo } from '@/repositories/contentRepo';
 import { notificationService } from '@/services/notificationService';
 import { syncService } from '@/services/syncService';
-import { isBoardModeActive, useSettings } from '@/stores/settings';
+import { isBoardModeActive, useSettings, type AppearancePreference } from '@/stores/settings';
 import { Button, Card, ChipGroup, Row, Screen, SectionTitle, Text, radius, spacing, useTheme } from '@/ui';
 
 import { examPatternText, useExamProfile } from '../shared/display';
@@ -31,11 +31,33 @@ function ToggleRow({
   value: boolean;
   onChange: (v: boolean) => void;
 }) {
+  const { colors } = useTheme();
   return (
-    <Row>
+    <Row gap={spacing.md}>
       <Text style={styles.flex}>{label}</Text>
-      <Switch value={value} onValueChange={onChange} accessibilityLabel={label} />
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        accessibilityLabel={label}
+        trackColor={{ false: colors.borderStrong, true: colors.accent }}
+        thumbColor={colors.surface}
+        ios_backgroundColor={colors.borderStrong}
+        // react-native-web ignores thumbColor when on and falls back to its own teal.
+        {...({ activeThumbColor: colors.surface } as object)}
+      />
     </Row>
+  );
+}
+
+/** A label above its control, 8 apart; fields sit 16 apart inside a card. */
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <View style={styles.field}>
+      <Text variant="label" tone="muted">
+        {label}
+      </Text>
+      {children}
+    </View>
   );
 }
 
@@ -50,7 +72,10 @@ export function SettingsScreen() {
   const today = toDayKey();
   const boardActive = isBoardModeActive(s.boardModeRanges, today);
   const boardEnd = s.boardModeRanges.find((r) => r.start <= today && r.end >= today)?.end;
-  const inputStyle = [styles.input, { borderColor: colors.border, color: colors.text }];
+  const inputStyle = [
+    styles.input,
+    { borderColor: colors.borderStrong, color: colors.text, backgroundColor: colors.surface },
+  ];
 
   const toggleReminder = async (on: boolean) => {
     if (on && !(await notificationService.requestPermission())) return;
@@ -94,45 +119,61 @@ export function SettingsScreen() {
       <Stack.Screen options={{ title: t('settings.title') }} />
 
       <SectionTitle title={t('settings.exam')} />
-      <Card>
-        <Text variant="bodyStrong">{profile?.name ?? EXAM.name}</Text>
-        <Text variant="caption" tone="muted">
-          {t('settings.examInfo', { pattern: examPatternText(profile), body: EXAM.conductedBy })}
-        </Text>
-        <Text variant="label" tone="muted">
-          {t('settings.examDate')}
-        </Text>
-        <TextInput
-          value={examDate}
-          onChangeText={setExamDate}
-          onEndEditing={() => (isDayKey(examDate) ? s.update({ examDate }) : setExamDate(s.examDate))}
-          keyboardType="numbers-and-punctuation"
-          style={inputStyle}
-        />
-        <Text variant="label" tone="muted">
-          {t('settings.target')}
-        </Text>
-        <ChipGroup
-          options={[70, 80, 85, 90, 100].map((n) => ({ value: n, label: `${n}/120` }))}
-          value={s.targetScore}
-          onChange={(targetScore) => s.update({ targetScore })}
-        />
+      <Card style={styles.form}>
+        <View>
+          <Text variant="bodyStrong">{profile?.name ?? EXAM.name}</Text>
+          <Text variant="caption" tone="muted">
+            {t('settings.examInfo', { pattern: examPatternText(profile), body: EXAM.conductedBy })}
+          </Text>
+        </View>
+        <Field label={t('settings.examDate')}>
+          <TextInput
+            value={examDate}
+            onChangeText={setExamDate}
+            onEndEditing={() => (isDayKey(examDate) ? s.update({ examDate }) : setExamDate(s.examDate))}
+            keyboardType="numbers-and-punctuation"
+            style={inputStyle}
+          />
+        </Field>
+        <Field label={t('settings.target')}>
+          <ChipGroup
+            options={[70, 80, 85, 90, 100].map((n) => ({ value: n, label: `${n}/120` }))}
+            value={s.targetScore}
+            onChange={(targetScore) => s.update({ targetScore })}
+          />
+        </Field>
+      </Card>
+
+      <SectionTitle title={t('settings.appearance')} />
+      <Card style={styles.form}>
+        <Field label={t('settings.appearanceHint')}>
+          <ChipGroup
+            options={
+              [
+                { value: 'system', label: t('settings.appearanceSystem') },
+                { value: 'light', label: t('settings.appearanceLight') },
+                { value: 'dark', label: t('settings.appearanceDark') },
+              ] as { value: AppearancePreference; label: string }[]
+            }
+            value={s.appearance}
+            onChange={(appearance) => s.update({ appearance })}
+          />
+        </Field>
       </Card>
 
       <SectionTitle title={t('settings.learning')} />
-      <Card>
-        <Text variant="label" tone="muted">
-          {t('settings.content')}
-        </Text>
-        <ChipGroup
-          options={[
-            { value: 'en' as const, label: 'English' },
-            { value: 'te' as const, label: 'తెలుగు' },
-            { value: 'both' as const, label: t('settings.contentBoth') },
-          ]}
-          value={s.contentLanguage}
-          onChange={(contentLanguage) => s.update({ contentLanguage })}
-        />
+      <Card style={styles.form}>
+        <Field label={t('settings.content')}>
+          <ChipGroup
+            options={[
+              { value: 'en' as const, label: 'English' },
+              { value: 'te' as const, label: 'తెలుగు' },
+              { value: 'both' as const, label: t('settings.contentBoth') },
+            ]}
+            value={s.contentLanguage}
+            onChange={(contentLanguage) => s.update({ contentLanguage })}
+          />
+        </Field>
         <ToggleRow
           label={t('settings.askConfidence')}
           value={s.askConfidence}
@@ -153,26 +194,22 @@ export function SettingsScreen() {
             <Text variant="caption" tone="muted">
               {t('settings.boardModeHint', { end: boardEnd })}
             </Text>
-            <Text variant="label" tone="muted">
-              {t('settings.boardModeFor')}
-            </Text>
-            <ChipGroup
-              options={[14, 28, 42, 56].map((d) => ({ value: d, label: `${d / 7} weeks` }))}
-              value={null}
-              onChange={(days) => s.startBoardMode(addDays(today, days), today)}
-            />
+            <Field label={t('settings.boardModeFor')}>
+              <ChipGroup
+                options={[14, 28, 42, 56].map((d) => ({ value: d, label: `${d / 7} weeks` }))}
+                value={null}
+                onChange={(days) => s.startBoardMode(addDays(today, days), today)}
+              />
+            </Field>
           </View>
         ) : null}
       </Card>
 
       <SectionTitle title={t('settings.reminders')} />
-      <Card>
+      <Card style={styles.form}>
         <ToggleRow label={t('settings.reminders')} value={s.reminderEnabled} onChange={toggleReminder} />
         {s.reminderEnabled ? (
-          <>
-            <Text variant="label" tone="muted">
-              {t('settings.reminderTime')}
-            </Text>
+          <Field label={t('settings.reminderTime')}>
             <ChipGroup
               options={REMINDER_TIMES}
               value={s.reminderHour}
@@ -181,12 +218,12 @@ export function SettingsScreen() {
                 await notificationService.scheduleDailyReminder(reminderHour, 0);
               }}
             />
-          </>
+          </Field>
         ) : null}
       </Card>
 
       <SectionTitle title={t('settings.sync')} />
-      <Card>
+      <Card style={styles.form}>
         {isSyncConfigured() ? (
           <>
             <Text variant="caption" tone="muted">
@@ -212,7 +249,7 @@ export function SettingsScreen() {
             ) : null}
           </>
         ) : (
-          <Text tone="muted">{t('settings.syncNotConfigured')}</Text>
+          <Text tone="secondary">{t('settings.syncNotConfigured')}</Text>
         )}
       </Card>
 
@@ -240,6 +277,15 @@ export function SettingsScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  gap: { gap: spacing.sm },
-  input: { borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: spacing.md, minHeight: 44 },
+  gap: { gap: spacing.lg },
+  form: { gap: spacing.lg },
+  field: { gap: spacing.sm },
+  input: {
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    minHeight: 44,
+    fontSize: 15,
+    fontVariant: ['tabular-nums'],
+  },
 });

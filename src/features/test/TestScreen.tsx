@@ -17,9 +17,12 @@ import {
   Card,
   ChipGroup,
   Icon,
+  ICON_SIZE,
+  Meta,
   Pill,
   Row,
   Text,
+  radius,
   spacing,
   useTheme,
 } from '@/ui';
@@ -141,13 +144,13 @@ export function TestScreen() {
       {/* Top bar */}
       <View style={[styles.topBar, { borderColor: colors.border, backgroundColor: colors.surface }]}>
         <Pressable onPress={() => setExitOpen(true)} hitSlop={12} accessibilityLabel={t('test.exit')}>
-          <Icon name="close" />
+          <Icon name="close" size={ICON_SIZE.action} />
         </Pressable>
         <View style={styles.flex}>
           <Text variant="label" numberOfLines={1}>
             {attempt.title}
           </Text>
-          <Text variant="caption" tone="muted">
+          <Text variant="caption" tone="muted" tabular>
             {t('test.question', { n: s.index + 1, total: s.questions.length })}
           </Text>
         </View>
@@ -159,25 +162,31 @@ export function TestScreen() {
             onPress={() => updateSettings({ contentLanguage: nextContentLanguage(mode) })}
             hitSlop={8}
             accessibilityLabel={t('test.language')}
-            style={[styles.langToggle, { borderColor: colors.border }]}>
+            style={[styles.langToggle, { borderColor: colors.borderStrong }]}>
             <Text variant="label" lang={mode === 'en' ? 'en' : 'te'}>
               {modeLabel}
             </Text>
           </Pressable>
         ) : null}
         <Pressable onPress={() => setPaletteOpen(true)} hitSlop={8} accessibilityLabel={t('test.palette')}>
-          <Icon name="view-grid-outline" />
+          <Icon name="view-grid-outline" size={ICON_SIZE.action} />
         </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={styles.body}>
-        <Row wrap>
-          <Pill label={SECTION_LABELS[q.section].part} />
-          <Pill label={topicLabel(q.topic)} />
-          {q.isSample ? <Pill label={t('common.sample')} tone="accent" /> : null}
-          {q.isPyq ? <Pill label={t('common.pyq')} tone="success" /> : null}
-          {q.isAi ? <Pill label={t('common.ai')} /> : null}
-          {response?.flagged ? <Pill label={t('palette.MARKED')} tone="accent" /> : null}
+        <Row wrap align="flex-start">
+          <View style={styles.flex}>
+            <Meta
+              items={[
+                SECTION_LABELS[q.section].part,
+                topicLabel(q.topic),
+                q.isPyq && t('common.pyq'),
+                q.isSample && t('common.sample'),
+                q.isAi && t('common.ai'),
+              ]}
+            />
+          </View>
+          {response?.flagged ? <Pill label={t('palette.MARKED')} tone="marked" /> : null}
         </Row>
 
         {q.passage ? <PassageBlock passage={q.passage} mode={mode} /> : null}
@@ -224,16 +233,23 @@ export function TestScreen() {
           <Card tone={response?.selectedKey === q.correctKey ? 'success' : 'danger'}>
             <Row>
               <Icon
-                name={response?.selectedKey === q.correctKey ? 'check-circle' : 'close-circle'}
+                name={
+                  response?.selectedKey === q.correctKey ? 'check-circle-outline' : 'close-circle-outline'
+                }
                 color={response?.selectedKey === q.correctKey ? 'success' : 'danger'}
               />
-              <Text variant="bodyStrong" style={styles.flex}>
+              <Text
+                variant="bodyStrong"
+                tone={response?.selectedKey === q.correctKey ? 'success' : 'danger'}
+                style={styles.flex}>
                 {response?.selectedKey === q.correctKey
                   ? t('test.correct')
                   : t('test.incorrect', { key: label(q.correctKey) })}
               </Text>
               {game && response?.selectedKey === q.correctKey && inARow >= 2 ? (
-                <Pill label={`🔥 ${t('game.inARow', { n: inARow })}`} tone="accent" />
+                <Text variant="label" tone="secondary" tabular>
+                  {t('game.inARow', { n: inARow })}
+                </Text>
               ) : null}
             </Row>
             <Bilingual text={q.explanation} mode={mode} />
@@ -260,8 +276,9 @@ export function TestScreen() {
       <View style={[styles.bottomBar, { borderColor: colors.border, backgroundColor: colors.surface }]}>
         <Button
           label={t('common.previous')}
-          variant="ghost"
+          variant="secondary"
           compact
+          iconOnly
           icon="chevron-left"
           disabled={s.index === 0}
           onPress={() => s.goTo(s.index - 1)}
@@ -272,7 +289,7 @@ export function TestScreen() {
               label={response?.flagged ? t('test.unmark') : t('test.mark')}
               variant="secondary"
               compact
-              icon={response?.flagged ? 'bookmark' : 'bookmark-outline'}
+              icon={response?.flagged ? 'bookmark-check-outline' : 'bookmark-outline'}
               onPress={s.toggleFlag}
             />
             {response?.selectedKey ? (
@@ -282,9 +299,20 @@ export function TestScreen() {
         ) : null}
         <View style={styles.flex} />
         {isLast ? (
-          <Button label={t('common.submit')} compact icon="send" onPress={() => setConfirmOpen(true)} />
+          <Button
+            label={t('common.submit')}
+            compact
+            icon="send-outline"
+            onPress={() => setConfirmOpen(true)}
+          />
         ) : (
-          <Button label={t('common.next')} compact icon="chevron-right" onPress={() => s.goTo(s.index + 1)} />
+          <Button
+            label={t('common.next')}
+            compact
+            iconEnd
+            icon="chevron-right"
+            onPress={() => s.goTo(s.index + 1)}
+          />
         )}
       </View>
 
@@ -333,11 +361,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+    minHeight: 56,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  langToggle: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
+  langToggle: {
+    minWidth: 36,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+  },
   body: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl },
   question: { fontWeight: '500' },
   options: { gap: spacing.sm },

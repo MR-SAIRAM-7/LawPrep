@@ -20,7 +20,7 @@ import {
   reportService,
   type ReportReason,
 } from '@/services/reportService';
-import { Bilingual, Button, Card, ChipGroup, Icon, Pill, Row, Text, radius, spacing, useTheme } from '@/ui';
+import { Bilingual, Button, Card, ChipGroup, Icon, Meta, Row, Text, radius, spacing, useTheme } from '@/ui';
 
 import { useContentLanguage, useOptionLabel } from '../shared/display';
 import { MatchTable, PassageBlock } from '../test/components';
@@ -149,7 +149,11 @@ const ReviewItem = memo(function ReviewItem({
   const [note, setNote] = useState(meta.note ?? '');
   const cards = useMemo(() => (expanded ? contentRepo.cardsForQuestion(q.id) : []), [expanded, q.id]);
   const corrected = r?.keyAtAnswer != null && r.keyAtAnswer !== q.correctKey;
-  const statusIcon = { correct: 'check-circle', wrong: 'close-circle', skipped: 'minus-circle' } as const;
+  const statusIcon = {
+    correct: 'check-circle-outline',
+    wrong: 'close-circle-outline',
+    skipped: 'minus-circle-outline',
+  } as const;
   const statusColor = { correct: 'success', wrong: 'danger', skipped: 'textMuted' } as const;
 
   return (
@@ -161,7 +165,7 @@ const ReviewItem = memo(function ReviewItem({
         style={styles.head}>
         <Icon name={statusIcon[status]} color={statusColor[status]} />
         <View style={styles.flex}>
-          <Text variant="caption" tone="muted">
+          <Text variant="caption" tone="muted" tabular>
             Q{item.index + 1} · {topicLabel(q.topic)}
             {r?.timeSpentMs ? ` · ${formatDuration(r.timeSpentMs)}` : ''}
           </Text>
@@ -178,9 +182,12 @@ const ReviewItem = memo(function ReviewItem({
 
       {expanded ? (
         <View style={styles.detail}>
-          {corrected ? <Pill label={t('review.corrected')} tone="accent" /> : null}
-          {q.isPyq ? <Pill label={t('common.pyq')} tone="success" /> : null}
-          {q.isAi ? <Pill label={t('common.ai')} /> : null}
+          {corrected ? (
+            <Text variant="caption" tone="warning">
+              {t('review.corrected')}
+            </Text>
+          ) : null}
+          <Meta items={[q.isPyq && t('common.pyq'), q.isAi && t('common.ai')]} />
           {q.passage ? <PassageBlock passage={q.passage} mode={mode} /> : null}
           {q.match ? <MatchTable match={q.match} mode={mode} /> : null}
           {q.options.map((o) => {
@@ -200,7 +207,17 @@ const ReviewItem = memo(function ReviewItem({
                         : 'transparent',
                   },
                 ]}>
-                <Text variant="label">{label(o.key)}</Text>
+                <View
+                  style={[
+                    styles.key,
+                    {
+                      backgroundColor: isAnswer ? colors.success : isMine ? colors.danger : colors.surfaceAlt,
+                    },
+                  ]}>
+                  <Text variant="caption" tone={isAnswer || isMine ? 'onAccent' : 'secondary'} tabular>
+                    {label(o.key)}
+                  </Text>
+                </View>
                 <View style={styles.flex}>
                   <Bilingual text={o.text} mode={mode} />
                 </View>
@@ -220,7 +237,7 @@ const ReviewItem = memo(function ReviewItem({
 
           <Bilingual text={q.explanation} mode={mode} />
           {q.lawVersionNote ? (
-            <Text variant="caption" tone="accent">
+            <Text variant="caption" tone="warning">
               {q.lawVersionNote}
             </Text>
           ) : null}
@@ -276,7 +293,7 @@ const ReviewItem = memo(function ReviewItem({
             placeholder={t('review.note')}
             placeholderTextColor={colors.textMuted}
             multiline
-            style={[styles.note, { borderColor: colors.border, color: colors.text }]}
+            style={[styles.note, { borderColor: colors.borderStrong, color: colors.text }]}
           />
           <ReportBox questionId={q.id} />
         </View>
@@ -330,7 +347,7 @@ function ReportBox({ questionId }: { questionId: string }) {
         placeholderTextColor={colors.textMuted}
         maxLength={500}
         multiline
-        style={[styles.note, { borderColor: colors.border, color: colors.text }]}
+        style={[styles.note, { borderColor: colors.borderStrong, color: colors.text }]}
       />
       <Row>
         <Button
@@ -356,14 +373,22 @@ const styles = StyleSheet.create({
   list: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
   flex: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  detail: { gap: spacing.sm, marginTop: spacing.sm },
+  detail: { gap: spacing.md, marginTop: spacing.xs },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.md,
     padding: spacing.sm,
     borderWidth: 1,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
   },
-  note: { borderWidth: 1, borderRadius: radius.sm, padding: spacing.sm, minHeight: 44 },
+  key: { width: 24, height: 24, borderRadius: radius.xs, alignItems: 'center', justifyContent: 'center' },
+  note: {
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    minHeight: 44,
+    fontSize: 15,
+  },
 });

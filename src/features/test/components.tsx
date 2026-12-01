@@ -50,13 +50,13 @@ export function OptionButton({
 }) {
   const { colors } = useTheme();
   const look = {
-    idle: { bg: colors.surface, border: colors.border, badge: colors.surfaceAlt, fg: 'default' as const },
-    selected: {
-      bg: colors.primarySoft,
-      border: colors.primary,
-      badge: colors.primary,
+    idle: {
+      bg: colors.surface,
+      border: colors.borderStrong,
+      badge: colors.surfaceAlt,
       fg: 'default' as const,
     },
+    selected: { bg: colors.accentSoft, border: colors.accent, badge: colors.accent, fg: 'default' as const },
     correct: {
       bg: colors.successSoft,
       border: colors.success,
@@ -66,7 +66,7 @@ export function OptionButton({
     wrong: { bg: colors.dangerSoft, border: colors.danger, badge: colors.danger, fg: 'default' as const },
     dimmed: { bg: colors.surface, border: colors.border, badge: colors.surfaceAlt, fg: 'muted' as const },
   }[state];
-  const badgeText = state === 'idle' || state === 'dimmed' ? 'default' : 'onPrimary';
+  const badgeText = state === 'idle' || state === 'dimmed' ? 'secondary' : 'onAccent';
   const icon = state === 'correct' ? 'check' : state === 'wrong' ? 'close' : null;
 
   return (
@@ -76,12 +76,17 @@ export function OptionButton({
       accessibilityRole="radio"
       accessibilityState={{ selected: state === 'selected', disabled }}
       accessibilityLabel={`Option ${label}: ${option.text.en}`}
-      style={[styles.option, { backgroundColor: look.bg, borderColor: look.border }]}>
+      style={({ pressed }) => [
+        styles.option,
+        { backgroundColor: look.bg, borderColor: look.border },
+        pressed && !disabled && styles.pressed,
+      ]}>
+      {/* The answer-sheet square, as on the CBT paper. */}
       <View style={[styles.optionKey, { backgroundColor: look.badge }]}>
         {icon ? (
-          <Icon name={icon} size={18} color="onPrimary" />
+          <Icon name={icon} size={16} color="onAccent" />
         ) : (
-          <Text variant="label" tone={badgeText}>
+          <Text variant="label" tone={badgeText} tabular>
             {label}
           </Text>
         )}
@@ -100,18 +105,18 @@ export function PassageBlock({ passage, mode }: { passage: Passage; mode: Conten
   const { colors } = useTheme();
   const [open, setOpen] = useState(true);
   return (
-    <View style={[styles.passage, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+    <View style={[styles.passage, { backgroundColor: colors.surfaceAlt }]}>
       <Pressable
         onPress={() => setOpen(!open)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         style={styles.passageHead}>
-        <Icon name="text-box-outline" size={18} color="primary" />
-        <Text variant="label" tone="primary" style={styles.flex}>
+        <Icon name="text-box-outline" color="textMuted" />
+        <Text variant="label" tone="secondary" style={styles.flex}>
           {t('test.passage')}
           {passage.title ? ` · ${passage.title}` : ''}
         </Text>
-        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} color="textMuted" />
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} color="textMuted" />
       </Pressable>
       {open ? <Bilingual text={passage.text} mode={mode} /> : null}
     </View>
@@ -127,8 +132,8 @@ export function MatchTable({ match, mode }: { match: MatchLists; mode: ContentLa
         {title}
       </Text>
       {items.map((item, i) => (
-        <Row key={i} gap={6}>
-          <Text variant="label" style={styles.matchLabel}>
+        <Row key={i} gap={spacing.sm} align="flex-start">
+          <Text variant="label" tone="muted" style={styles.matchLabel}>
             {labels[i]})
           </Text>
           <View style={styles.flex}>
@@ -172,13 +177,13 @@ export function TimerText({
 
   const low = left < 5 * 60_000;
   return (
-    <Row gap={4}>
-      <Icon name="timer-outline" size={18} color={low ? 'danger' : 'textMuted'} />
+    <Row gap={spacing.xs}>
+      <Icon name="timer-outline" color={low ? 'danger' : 'textMuted'} />
       <Text
         variant="bodyStrong"
         tone={low ? 'danger' : 'default'}
         accessibilityLabel={`Time left ${formatClock(left)}`}
-        style={styles.mono}>
+        tabular>
         {formatClock(left)}
       </Text>
     </Row>
@@ -187,13 +192,16 @@ export function TimerText({
 
 // ── Palette ──
 
-export function paletteColors(c: Palette): Record<PaletteState, { bg: string; fg: 'default' | 'onPrimary' }> {
+/** The CBT palette convention: green answered, red skipped, violet marked for review. */
+export function paletteColors(
+  c: Palette,
+): Record<PaletteState, { bg: string; fg: 'secondary' | 'onAccent' }> {
   return {
-    NOT_VISITED: { bg: c.surfaceAlt, fg: 'default' },
-    NOT_ANSWERED: { bg: c.danger, fg: 'onPrimary' },
-    ANSWERED: { bg: c.success, fg: 'onPrimary' },
-    MARKED: { bg: c.marked, fg: 'onPrimary' },
-    ANSWERED_AND_MARKED: { bg: c.marked, fg: 'onPrimary' },
+    NOT_VISITED: { bg: c.surfaceAlt, fg: 'secondary' },
+    NOT_ANSWERED: { bg: c.danger, fg: 'onAccent' },
+    ANSWERED: { bg: c.success, fg: 'onAccent' },
+    MARKED: { bg: c.marked, fg: 'onAccent' },
+    ANSWERED_AND_MARKED: { bg: c.marked, fg: 'onAccent' },
   };
 }
 
@@ -221,20 +229,21 @@ export function PaletteSheet({
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose} />
       <View style={[styles.sheet, { backgroundColor: colors.surface }]}>
+        <View style={[styles.grabber, { backgroundColor: colors.borderStrong }]} />
         <Row>
           <Text variant="heading" style={styles.flex}>
             {t('test.palette')}
           </Text>
           <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Close">
-            <Icon name="close" />
+            <Icon name="close" size={22} />
           </Pressable>
         </Row>
         <View style={styles.legend}>
           {PALETTE_STATES.map((s) => (
-            <Row key={s} gap={6}>
+            <Row key={s} gap={spacing.sm}>
               <View style={[styles.legendDot, { backgroundColor: map[s].bg }]} />
-              <Text variant="caption">
-                {t(`palette.${s}`)} ({counts[s]})
+              <Text variant="caption" tone="secondary" tabular>
+                {t(`palette.${s}`)} {counts[s]}
               </Text>
             </Row>
           ))}
@@ -253,13 +262,18 @@ export function PaletteSheet({
                 style={[
                   styles.cell,
                   { backgroundColor: map[s].bg },
-                  i === current && { borderColor: colors.primary, borderWidth: 2 },
+                  i === current && { borderColor: colors.text },
                 ]}>
-                <Text variant="label" tone={map[s].fg}>
+                <Text variant="label" tone={map[s].fg} tabular>
                   {i + 1}
                 </Text>
                 {s === 'ANSWERED_AND_MARKED' ? (
-                  <View style={[styles.answeredDot, { backgroundColor: colors.success }]} />
+                  <View
+                    style={[
+                      styles.answeredDot,
+                      { backgroundColor: colors.success, borderColor: colors.surface },
+                    ]}
+                  />
                 ) : null}
               </Pressable>
             );
@@ -291,15 +305,15 @@ export function ConfirmDialog({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={[styles.center, { backgroundColor: colors.overlay }]}>
-        <View style={[styles.dialog, { backgroundColor: colors.surface }]}>
+        <View style={[styles.dialog, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Text variant="title">{title}</Text>
           {body.map((line) => (
-            <Text key={line} tone="muted">
+            <Text key={line} tone="secondary">
               {line}
             </Text>
           ))}
           <Row gap={spacing.sm}>
-            <Button label={t('common.cancel')} variant="ghost" onPress={onCancel} style={styles.flex} />
+            <Button label={t('common.cancel')} variant="secondary" onPress={onCancel} style={styles.flex} />
             <Button label={confirmLabel} onPress={onConfirm} style={styles.flex} />
           </Row>
         </View>
@@ -310,7 +324,6 @@ export function ConfirmDialog({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  mono: { fontVariant: ['tabular-nums'] },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -318,10 +331,17 @@ const styles = StyleSheet.create({
     minHeight: TOUCH_TARGET + 8,
     padding: spacing.md,
     borderRadius: radius.md,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
-  optionKey: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  passage: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
+  pressed: { opacity: 0.88, transform: [{ scale: 0.99 }] },
+  optionKey: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  passage: { borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
   passageHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   match: {
     flexDirection: 'row',
@@ -336,13 +356,15 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1 },
   sheet: {
     maxHeight: '75%',
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
     padding: spacing.lg,
-    gap: spacing.md,
+    paddingTop: spacing.sm,
+    gap: spacing.lg,
   },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  legendDot: { width: 14, height: 14, borderRadius: 4 },
+  grabber: { alignSelf: 'center', width: 32, height: 4, borderRadius: 2 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.sm },
+  legendDot: { width: 12, height: 12, borderRadius: 3 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingBottom: spacing.xl },
   cell: {
     width: 48,
@@ -353,7 +375,22 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: 'transparent',
   },
-  answeredDot: { position: 'absolute', right: 4, top: 4, width: 8, height: 8, borderRadius: 4 },
+  answeredDot: {
+    position: 'absolute',
+    right: 4,
+    top: 4,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    borderWidth: 2,
+  },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
-  dialog: { width: '100%', maxWidth: 420, borderRadius: radius.lg, padding: spacing.xl, gap: spacing.md },
+  dialog: {
+    width: '100%',
+    maxWidth: 420,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    padding: spacing.xl,
+    gap: spacing.md,
+  },
 });

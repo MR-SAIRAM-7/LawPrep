@@ -13,6 +13,9 @@ import {
 import { contentRepo } from '@/repositories/contentRepo';
 import { useSettings } from '@/stores/settings';
 
+/** Mastery tiers in sentence case, as quiet text next to a topic. */
+export const TIER_LABEL = { NONE: '', BRONZE: 'Bronze', SILVER: 'Silver', GOLD: 'Gold' } as const;
+
 export function useContentLanguage(): { mode: ContentLanguage; primary: Language } {
   const mode = useSettings((s) => s.contentLanguage);
   return { mode, primary: primaryLanguage(mode) };

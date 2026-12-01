@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { notifyDataChanged } from '@/db/events';
 import { useQuery } from '@/db/useQuery';
@@ -19,11 +19,14 @@ import {
   Button,
   Card,
   ChipGroup,
-  Pill,
+  Icon,
+  Meta,
   Row,
   Screen,
   SectionTitle,
+  spacing,
   Text,
+  useTheme,
 } from '@/ui';
 
 import { useContentLanguage, useOptionLabel } from '../shared/display';
@@ -37,6 +40,7 @@ export function CardScreen() {
   const { mode, primary } = useContentLanguage();
   const label = useOptionLabel();
   const game = useSettings().gamificationEnabled;
+  const { colors } = useTheme();
   const [answers, setAnswers] = useState<Record<string, string>>({});
   // Achievements unlocked by opening this card, and by passing its quick check.
   const [readUnlocks, setReadUnlocks] = useState<AchievementDef[]>([]);
@@ -106,14 +110,16 @@ export function CardScreen() {
   return (
     <Screen edges={[]}>
       <Stack.Screen options={{ title: topicLabel(card.topic) }} />
-      <View style={{ gap: 6 }}>
+      <View style={styles.titleBlock}>
         <Bilingual text={card.title} mode={mode} variant="title" />
-        <Row wrap>
-          {card.subtopic ? <Pill label={card.subtopic} /> : null}
-          {card.isSample ? <Pill label={t('common.sample')} tone="accent" /> : null}
-          {card.isAi ? <Pill label={t('common.ai')} /> : null}
-          {card.lawVersionDate ? <Pill label={`Law as of ${card.lawVersionDate}`} /> : null}
-        </Row>
+        <Meta
+          items={[
+            card.subtopic,
+            card.isSample && t('common.sample'),
+            card.isAi && t('common.ai'),
+            card.lawVersionDate && `Law as of ${card.lawVersionDate}`,
+          ]}
+        />
       </View>
 
       {game ? readUnlocks.map((a) => <UnlockBanner key={a.id} a={a} onPress={seeAchievements} />) : null}
@@ -135,26 +141,30 @@ export function CardScreen() {
             {t('card.keyRefs')}
           </Text>
           {card.keyReferences.map((r) => (
-            <Text key={r.label}>
+            <View key={r.label}>
               <Text variant="bodyStrong">{r.label}</Text>
-              {r.detail ? ` — ${r.detail}` : ''}
-            </Text>
+              {r.detail ? <Text tone="secondary">{r.detail}</Text> : null}
+            </View>
           ))}
         </Card>
       ) : null}
 
-      <Card tone="primary">
-        <Text variant="label" tone="primary">
+      {/* The one passage to keep: an inked margin note in the reading serif. */}
+      <View style={[styles.remember, { borderColor: colors.accent }]}>
+        <Text variant="label" tone="accent">
           {t('card.remember')}
         </Text>
-        <Bilingual text={card.remember} mode={mode} variant="bodyStrong" />
-      </Card>
+        <Bilingual text={card.remember} mode={mode} variant="quote" />
+      </View>
 
       {card.trap ? (
         <Card tone="danger">
-          <Text variant="label" tone="danger">
-            {t('card.trap')}
-          </Text>
+          <Row>
+            <Icon name="alert-outline" color="danger" />
+            <Text variant="label" tone="danger">
+              {t('card.trap')}
+            </Text>
+          </Row>
           <Bilingual text={card.trap} mode={mode} />
         </Card>
       ) : null}
@@ -188,7 +198,7 @@ export function CardScreen() {
                     onPress={() => answer(q.id, o.key, q.correctKey)}
                   />
                 ))}
-                {chosen ? <Bilingual text={q.explanation} mode={mode} /> : null}
+                {chosen ? <Bilingual text={q.explanation} mode={mode} tone="secondary" /> : null}
               </Card>
             );
           })}
@@ -215,7 +225,7 @@ export function CardScreen() {
         />
       </Card>
 
-      <View style={{ gap: 8 }}>
+      <View style={styles.actions}>
         {nextCard && nextIsNewTopic ? (
           <Text tone="muted" variant="caption">
             {t('card.topicDone', { topic: topicLabel(card.topic) })}
@@ -229,6 +239,7 @@ export function CardScreen() {
                 : `${t('card.next')} · ${localized(nextCard.title, primary)}`
             }
             icon="arrow-right"
+            iconEnd
             onPress={() => router.replace(`/card/${nextCard.id}`)}
           />
         ) : (
@@ -244,16 +255,23 @@ export function CardScreen() {
         />
       </View>
 
-      <View style={{ gap: 4 }}>
+      <View style={styles.sources}>
         <Text variant="label" tone="muted">
           {t('card.sources')}
         </Text>
         {card.sources.map((s) => (
           <Text key={s} variant="caption" tone="muted">
-            • {s}
+            {s}
           </Text>
         ))}
       </View>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  titleBlock: { gap: spacing.sm },
+  remember: { borderLeftWidth: 2, paddingLeft: spacing.lg, paddingVertical: spacing.xs, gap: spacing.sm },
+  actions: { gap: spacing.sm },
+  sources: { gap: spacing.xs },
+});

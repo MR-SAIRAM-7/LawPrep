@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useQuery } from '@/db/useQuery';
 import { localized } from '@/domain/content/schema';
@@ -7,7 +7,7 @@ import { topicLabel } from '@/domain/content/taxonomy';
 import { t } from '@/i18n';
 import { contentRepo } from '@/repositories/contentRepo';
 import { sessionService } from '@/services/sessionService';
-import { Bilingual, Button, Card, ListRow, Pill, Row, Screen, SectionTitle, Text } from '@/ui';
+import { Bilingual, Button, Card, Icon, ListRow, Meta, Row, Screen, SectionTitle, spacing, Text } from '@/ui';
 
 import { useContentLanguage } from '../shared/display';
 import { NotFound } from '../shared/NotFound';
@@ -46,29 +46,31 @@ export function MaterialScreen() {
   return (
     <Screen edges={[]}>
       <Stack.Screen options={{ title: topicLabel(material.topic) }} />
-      <View style={{ gap: 6 }}>
+      <View style={styles.titleBlock}>
         <Bilingual text={material.title} mode={mode} variant="title" />
-        <Row wrap>
-          {material.readMinutes ? <Pill label={t('material.minutes', { n: material.readMinutes })} /> : null}
-          {material.subtopic ? <Pill label={material.subtopic} /> : null}
-          {material.isAi ? <Pill label={t('common.ai')} /> : null}
-          {material.isSample ? <Pill label={t('common.sample')} tone="accent" /> : null}
-          {material.lawVersionDate ? <Pill label={`Law as of ${material.lawVersionDate}`} /> : null}
-        </Row>
+        <Meta
+          items={[
+            material.readMinutes && t('material.minutes', { n: material.readMinutes }),
+            material.subtopic,
+            material.isAi && t('common.ai'),
+            material.isSample && t('common.sample'),
+            material.lawVersionDate && `Law as of ${material.lawVersionDate}`,
+          ]}
+        />
       </View>
 
-      <Card tone="primary">
+      <Card tone="raised">
         <Bilingual text={material.summary} mode={mode} />
       </Card>
 
       {material.sections.map((s, i) => (
-        <View key={i} style={{ gap: 6 }}>
-          <Bilingual text={s.heading} mode={mode} variant="bodyStrong" />
+        <View key={i} style={styles.section}>
+          <Bilingual text={s.heading} mode={mode} variant="heading" />
           <Bilingual text={s.body} mode={mode} />
           {s.bullets.map((b, j) => (
-            <Row key={j} align="flex-start">
-              <Text>•</Text>
-              <View style={{ flex: 1 }}>
+            <Row key={j} align="flex-start" gap={spacing.md}>
+              <Text tone="muted">•</Text>
+              <View style={styles.flex}>
                 <Bilingual text={b} mode={mode} />
               </View>
             </Row>
@@ -77,14 +79,16 @@ export function MaterialScreen() {
       ))}
 
       {material.keyPoints.length ? (
-        <Card tone="accent">
+        <Card>
           <Text variant="label" tone="muted">
             {t('material.keyPoints')}
           </Text>
           {material.keyPoints.map((p, i) => (
-            <Row key={i} align="flex-start">
-              <Text>✓</Text>
-              <View style={{ flex: 1 }}>
+            <Row key={i} align="flex-start" gap={spacing.md}>
+              <View style={styles.check}>
+                <Icon name="check" color="accent" />
+              </View>
+              <View style={styles.flex}>
                 <Bilingual text={p} mode={mode} />
               </View>
             </Row>
@@ -98,10 +102,10 @@ export function MaterialScreen() {
             {t('material.keyRefs')}
           </Text>
           {material.keyReferences.map((r) => (
-            <Text key={r.label}>
+            <View key={r.label}>
               <Text variant="bodyStrong">{r.label}</Text>
-              {r.detail ? ` — ${r.detail}` : ''}
-            </Text>
+              {r.detail ? <Text tone="secondary">{r.detail}</Text> : null}
+            </View>
           ))}
         </Card>
       ) : null}
@@ -109,7 +113,7 @@ export function MaterialScreen() {
       {cards.length ? (
         <>
           <SectionTitle title={t('material.cards')} />
-          <Card>
+          <Card list>
             {cards.map((c) => (
               <ListRow
                 key={c.id}
@@ -128,16 +132,24 @@ export function MaterialScreen() {
         onPress={practise}
       />
 
-      <View style={{ gap: 4 }}>
+      <View style={styles.sources}>
         <Text variant="label" tone="muted">
           {t('material.sources')}
         </Text>
         {material.sources.map((s) => (
           <Text key={s} variant="caption" tone="muted">
-            • {s}
+            {s}
           </Text>
         ))}
       </View>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  titleBlock: { gap: spacing.sm },
+  section: { gap: spacing.sm },
+  check: { paddingTop: 2 },
+  sources: { gap: spacing.xs },
+});

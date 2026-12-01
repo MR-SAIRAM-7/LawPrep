@@ -17,10 +17,14 @@ const kvStorage: StateStorage = {
   },
 };
 
+/** Light or dark interface; "system" follows the phone. */
+export type AppearancePreference = 'system' | 'light' | 'dark';
+
 export interface SettingsState {
   /** Expected TG LAWCET exam day; update when the official notification is out. */
   examDate: DayKey;
   contentLanguage: ContentLanguage;
+  appearance: AppearancePreference;
   targetScore: number;
   gamificationEnabled: boolean;
   askConfidence: boolean;
@@ -43,6 +47,7 @@ interface SettingsActions {
 export const DEFAULT_SETTINGS: SettingsState = {
   examDate: '2027-05-18',
   contentLanguage: 'en',
+  appearance: 'system',
   targetScore: 85,
   gamificationEnabled: true,
   askConfidence: true,

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useQuery } from '@/db/useQuery';
 import { topicLabel } from '@/domain/content/taxonomy';
@@ -21,12 +21,13 @@ import {
   Button,
   Card,
   Icon,
+  ICON_SIZE,
   ListRow,
-  Pill,
-  ProgressRing,
   Row,
   Screen,
   SectionTitle,
+  SquareRow,
+  spacing,
   Text,
 } from '@/ui';
 
@@ -66,11 +67,24 @@ export function HomeScreen() {
       maxim,
       announcement: contentRepo.activeAnnouncement(),
       pyqCount: contentRepo.pyqQuestionCount(),
-      focusPyq: 0,
     };
   }, [today]);
 
   const daysLeft = diffDays(today, settings.examDate);
+  const examDay = new Date(`${settings.examDate}T00:00:00`).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  // The countdown is the number that matters most here, so it is the title.
+  const countdown =
+    daysLeft < 0
+      ? t('home.examPassed')
+      : daysLeft === 0
+        ? t('home.examToday')
+        : daysLeft === 1
+          ? t('home.countdownOne')
+          : t('home.countdown', { n: daysLeft });
   const boardMode = isBoardModeActive(settings.boardModeRanges, today);
   const g = data.game;
   const goalLeft = Math.max(g.dailyTarget - g.practicedToday, 0);
@@ -89,14 +103,14 @@ export function HomeScreen() {
     : data.challenge !== 'DONE'
       ? {
           label: t('home.startChallenge'),
-          icon: 'lightning-bolt' as const,
+          icon: 'lightning-bolt-outline' as const,
           run: () => open(sessionService.startDailyChallenge(today)),
         }
       : {
           label: data.focus
             ? `${t('home.startPractice')} · ${topicLabel(data.focus)}`
             : t('home.startPractice'),
-          icon: 'pencil' as const,
+          icon: 'pencil-outline' as const,
           run: () =>
             open(
               sessionService.startPractice({
@@ -115,78 +129,94 @@ export function HomeScreen() {
 
   return (
     <Screen
-      title={t('app.name')}
-      subtitle={daysLeft >= 0 ? t('home.daysLeft', { n: daysLeft }) : t('home.examPassed')}
+      title={countdown}
+      titleVariant={daysLeft < 0 ? 'display' : 'figure'}
+      subtitle={daysLeft < 0 ? t('home.examPassedHint') : t('home.countdownSub', { date: examDay })}
       onRefresh={refresh}
       refreshing={refreshing}
       right={
         <Pressable
           onPress={() => router.push('/settings')}
           hitSlop={12}
+          style={styles.settings}
           accessibilityLabel={t('settings.title')}>
-          <Icon name="cog-outline" size={26} />
+          <Icon name="cog-outline" size={ICON_SIZE.action} />
         </Pressable>
       }>
       {data.announcement ? (
-        <Card tone="primary">
+        <Card tone="raised">
           <Text variant="bodyStrong">{data.announcement.title}</Text>
-          {data.announcement.body ? <Text tone="muted">{data.announcement.body}</Text> : null}
+          {data.announcement.body ? <Text tone="secondary">{data.announcement.body}</Text> : null}
         </Card>
       ) : null}
 
       {data.inProgress ? (
-        <Card tone="primary" onPress={() => open(data.inProgress!.id)}>
-          <Row>
-            <Icon name="play-circle-outline" color="primary" />
-            <Text variant="bodyStrong" style={{ flex: 1 }}>
+        <Card tone="raised" onPress={() => open(data.inProgress!.id)}>
+          <Row gap={spacing.md}>
+            <Icon name="play-circle-outline" />
+            <Text style={styles.flex} numberOfLines={2}>
               {t('home.resumeTitle', { title: data.inProgress.title })}
             </Text>
-            <Text tone="primary" variant="label">
+            <Text tone="accent" variant="label">
               {t('common.resume')}
             </Text>
           </Row>
         </Card>
       ) : null}
 
-      {/* Today: goal ring, streak and the one next step */}
-      <Card>
-        <Row gap={16}>
-          <ProgressRing
-            value={g.practicedToday / g.dailyTarget}
-            color={goalLeft === 0 ? 'success' : 'primary'}
-            accessibilityLabel={t('home.practiceTarget', { done: g.practicedToday, target: g.dailyTarget })}>
-            <Text variant="heading">{Math.min(g.practicedToday, g.dailyTarget)}</Text>
-            <Text variant="caption" tone="muted">
-              / {g.dailyTarget}
+      {/* Today: the goal as one square per question, the streak week, and the one next step */}
+      <Card style={styles.today}>
+        <View style={styles.group}>
+          <Row>
+            <View style={styles.flex}>
+              <Text variant="caption" tone="muted">
+                {t('home.goal')}
+              </Text>
+              <Text variant="heading">
+                {goalLeft === 0 ? t('home.goalDone') : t('home.goalLeft', { n: goalLeft })}
+              </Text>
+            </View>
+            <Text variant="label" tone="secondary" tabular>
+              {Math.min(g.practicedToday, g.dailyTarget)} / {g.dailyTarget}
             </Text>
-          </ProgressRing>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text variant="label" tone="muted">
-              {t('home.goal')}
+          </Row>
+          <SquareRow
+            total={g.dailyTarget}
+            done={g.practicedToday}
+            color={goalLeft === 0 ? 'success' : 'accent'}
+            accessibilityLabel={t('home.practiceTarget', { done: g.practicedToday, target: g.dailyTarget })}
+          />
+          {boardMode ? (
+            <Text variant="caption" tone="warning">
+              {t('home.boardMode')}
             </Text>
-            <Text variant="heading">
-              {goalLeft === 0 ? t('home.goalDone') : t('home.goalLeft', { n: goalLeft })}
-            </Text>
-            {game ? (
-              <Row gap={6}>
-                <Icon name="fire" color="accent" size={18} />
-                <Text variant="label" tone="accent">
-                  {g.streak.current ? t('home.streak', { n: g.streak.current }) : t('game.startStreak')}
+          ) : null}
+        </View>
+
+        {game ? (
+          <View style={styles.group}>
+            <Row>
+              <Icon name="fire" color="textMuted" />
+              <Text tone="secondary" style={styles.flex}>
+                {g.streak.current ? t('home.streak', { n: g.streak.current }) : t('game.startStreak')}
+              </Text>
+              {g.xpToday ? (
+                <Text variant="label" tone="secondary" tabular>
+                  {t('game.gained', { n: g.xpToday })}
                 </Text>
-                {g.xpToday ? <Pill label={`+${g.xpToday} XP`} tone="accent" /> : null}
-              </Row>
-            ) : null}
-            {boardMode ? <Pill label={t('home.boardMode')} tone="accent" /> : null}
+              ) : null}
+            </Row>
+            <StreakWeek days={data.week} />
           </View>
-        </Row>
-        {game ? <StreakWeek days={data.week} /> : null}
+        ) : null}
+
         <Button label={next.label} icon={next.icon} onPress={next.run} />
       </Card>
 
       {data.newPaper || data.unreadCards || data.newSets.length ? (
         <>
           <SectionTitle title={t('home.newForYou')} />
-          <Card>
+          <Card list>
             {data.newPaper ? (
               <ListRow
                 icon="file-document-edit-outline"
@@ -206,7 +236,7 @@ export function HomeScreen() {
             {data.newSets.map((s) => (
               <ListRow
                 key={s.id}
-                icon="new-box"
+                icon="file-document-outline"
                 title={s.title}
                 subtitle={t('common.questions', { n: s.questionCount })}
                 onPress={() => router.push(`/instructions/${s.id}`)}
@@ -217,14 +247,15 @@ export function HomeScreen() {
       ) : null}
 
       <SectionTitle title={t('home.today')} />
-      <Card>
+      <Card list>
         <ListRow
           icon="cards-outline"
           title={data.due ? t('home.revisionDue', { n: data.due }) : t('home.revisionNone')}
           onPress={data.due ? () => router.push('/revision') : undefined}
         />
         <ListRow
-          icon={data.challenge === 'DONE' ? 'check-decagram' : 'lightning-bolt-outline'}
+          icon={data.challenge === 'DONE' ? 'check-circle-outline' : 'lightning-bolt-outline'}
+          iconColor={data.challenge === 'DONE' ? 'success' : 'textMuted'}
           title={data.challenge === 'DONE' ? t('home.challengeDone') : t('home.challenge')}
           onPress={
             data.challenge === 'DONE' ? undefined : () => open(sessionService.startDailyChallenge(today))
@@ -250,7 +281,7 @@ export function HomeScreen() {
             xpToNext={g.level.next ? Math.max(g.level.next.minXp - g.xpTotal, 0) : null}
             xp={g.xpTotal}
           />
-          <Text variant="label" tone="primary">
+          <Text variant="label" tone="accent">
             {t('game.seeAchievements')}
           </Text>
         </Card>
@@ -258,24 +289,26 @@ export function HomeScreen() {
 
       <SectionTitle title={t('home.focus')} />
       {data.focus ? (
-        <Card onPress={() => router.push(`/topic/${data.focus}`)}>
-          <Text variant="bodyStrong">{topicLabel(data.focus)}</Text>
-          <Text tone="muted" variant="caption">
-            {t('topic.cards')} → {t('topic.practise')}
-          </Text>
+        <Card list>
+          <ListRow
+            icon="target"
+            title={topicLabel(data.focus)}
+            subtitle={t('home.focusHint')}
+            onPress={() => router.push(`/topic/${data.focus}`)}
+          />
         </Card>
       ) : (
         <Card>
-          <Text tone="muted">{t('home.focusEmpty')}</Text>
+          <Text tone="secondary">{t('home.focusEmpty')}</Text>
         </Card>
       )}
 
       {data.maxim ? (
         <>
           <SectionTitle title={t('home.maxim')} />
-          <Card tone="accent" onPress={() => router.push(`/card/${data.maxim!.id}`)}>
-            <Bilingual text={data.maxim.title} mode={settings.contentLanguage} variant="bodyStrong" />
-            <Bilingual text={data.maxim.remember} mode={settings.contentLanguage} />
+          <Card onPress={() => router.push(`/card/${data.maxim!.id}`)} style={styles.maxim}>
+            <Bilingual text={data.maxim.title} mode={settings.contentLanguage} variant="quote" />
+            <Bilingual text={data.maxim.remember} mode={settings.contentLanguage} tone="secondary" />
           </Card>
         </>
       ) : null}
@@ -288,3 +321,11 @@ export function HomeScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  settings: { paddingTop: spacing.md },
+  today: { gap: spacing.xl, padding: 20 },
+  group: { gap: spacing.md },
+  maxim: { gap: spacing.sm, padding: 20 },
+});
