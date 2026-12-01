@@ -1,9 +1,10 @@
 /**
  * Lightweight charts built on react-native-svg and plain views, to stay fast on
  * low-end phones. Every chart has a text alternative for screen readers.
+ * One colour leads each chart: the ink accent for the data, red only where something is weak.
  */
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Line, Polyline } from 'react-native-svg';
+import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
 
 import { ProgressBar } from './ProgressBar';
 import { Text } from './Text';
@@ -19,31 +20,33 @@ interface BarRowProps {
 }
 
 /** Labelled horizontal bar (0..1). */
-export function BarRow({ label, value, detail, color = 'primary' }: BarRowProps) {
+export function BarRow({ label, value, detail, color = 'accent' }: BarRowProps) {
   return (
     <View
       style={styles.barRow}
       accessible
       accessibilityLabel={`${label}: ${pct(value)}${detail ? `, ${detail}` : ''}`}>
       <View style={styles.barLabel}>
-        <Text variant="label" style={styles.flex} numberOfLines={1}>
+        <Text style={styles.flex} numberOfLines={1}>
           {label}
         </Text>
-        <Text variant="label" tone="muted">
+        <Text variant="label" tone="secondary" tabular>
           {pct(value)}
-          {detail ? ` · ${detail}` : ''}
         </Text>
+        {detail ? (
+          <Text variant="caption" tone="muted" tabular style={styles.detail}>
+            {detail}
+          </Text>
+        ) : null}
       </View>
       <ProgressBar value={value} color={color} />
     </View>
   );
 }
 
-/** Colour for an accuracy value: red below 50%, amber below 70%, green above. */
+/** Weak areas (below 50%) are flagged in red; everything else is the plain ink bar. */
 export function accuracyColor(accuracy: number): keyof Palette {
-  if (accuracy < 0.5) return 'danger';
-  if (accuracy < 0.7) return 'accent';
-  return 'success';
+  return accuracy < 0.5 ? 'danger' : 'accent';
 }
 
 interface LineChartProps {
@@ -59,16 +62,20 @@ interface LineChartProps {
 export function LineChart({
   values,
   secondary,
-  height = 140,
+  height = 160,
   width = 320,
   accessibilityLabel,
 }: LineChartProps) {
   const { colors } = useTheme();
-  const pad = 12;
+  const padY = 12;
+  const left = 36;
+  const right = 8;
   const n = values.length;
-  const x = (i: number) => (n <= 1 ? width / 2 : pad + (i * (width - pad * 2)) / (n - 1));
-  const y = (v: number) => pad + (1 - Math.max(0, Math.min(1, v))) * (height - pad * 2);
+  const x = (i: number) =>
+    n <= 1 ? (left + width - right) / 2 : left + (i * (width - left - right)) / (n - 1);
+  const y = (v: number) => padY + (1 - Math.max(0, Math.min(1, v))) * (height - padY * 2);
   const points = (vs: readonly number[]) => vs.map((v, i) => `${x(i)},${y(v)}`).join(' ');
+  const last = n - 1;
 
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel}>
@@ -76,28 +83,54 @@ export function LineChart({
         {[0, 0.5, 1].map((g) => (
           <Line
             key={g}
-            x1={pad}
-            x2={width - pad}
+            x1={left}
+            x2={width - right}
             y1={y(g)}
             y2={y(g)}
             stroke={colors.border}
             strokeWidth={1}
           />
         ))}
+        {[0, 0.5, 1].map((g) => (
+          <SvgText
+            key={`l${g}`}
+            x={left - 8}
+            y={y(g) + 4}
+            fontSize={11}
+            fill={colors.textMuted}
+            textAnchor="end">
+            {pct(g)}
+          </SvgText>
+        ))}
         {secondary && secondary.length > 1 ? (
           <Polyline
             points={points(secondary)}
             fill="none"
-            stroke={colors.accent}
-            strokeWidth={2}
-            strokeDasharray="5,4"
+            stroke={colors.neutral}
+            strokeWidth={1.5}
+            strokeDasharray="4,4"
           />
         ) : null}
         {n > 1 ? (
-          <Polyline points={points(values)} fill="none" stroke={colors.primary} strokeWidth={2.5} />
+          <Polyline
+            points={points(values)}
+            fill="none"
+            stroke={colors.accent}
+            strokeWidth={2}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
         ) : null}
         {values.map((v, i) => (
-          <Circle key={i} cx={x(i)} cy={y(v)} r={3.5} fill={colors.primary} />
+          <Circle
+            key={i}
+            cx={x(i)}
+            cy={y(v)}
+            r={i === last ? 4.5 : 3}
+            fill={colors.accent}
+            stroke={colors.surface}
+            strokeWidth={i === last ? 2 : 0}
+          />
         ))}
       </Svg>
     </View>
@@ -105,7 +138,8 @@ export function LineChart({
 }
 
 const styles = StyleSheet.create({
-  barRow: { gap: spacing.xs },
-  barLabel: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  barRow: { gap: spacing.sm },
+  barLabel: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   flex: { flex: 1 },
+  detail: { minWidth: 40, textAlign: 'right' },
 });

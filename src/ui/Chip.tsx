@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Text } from './Text';
+import { Text, type Tone } from './Text';
 import { radius, spacing, useTheme } from './theme';
 
 interface ChipProps {
@@ -16,15 +16,16 @@ export function Chip({ label, selected, onPress }: ChipProps) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      hitSlop={6}
-      style={[
+      hitSlop={4}
+      style={({ pressed }) => [
         styles.chip,
         {
-          backgroundColor: selected ? colors.primary : colors.surface,
-          borderColor: selected ? colors.primary : colors.border,
+          backgroundColor: selected ? colors.accentSoft : colors.surface,
+          borderColor: selected ? colors.accent : colors.borderStrong,
         },
+        pressed && styles.pressed,
       ]}>
-      <Text variant="label" tone={selected ? 'onPrimary' : 'default'}>
+      <Text variant="label" tone={selected ? 'accent' : 'secondary'}>
         {label}
       </Text>
     </Pressable>
@@ -62,25 +63,18 @@ export function ChipGroup<T extends string | number>({
   return <View style={[styles.row, styles.wrap]}>{chips}</View>;
 }
 
-/** Small non-interactive label. */
+/** Small quiet tag for a state that needs to stand apart from the meta line (e.g. Marked). */
 export function Pill({
   label,
-  tone = 'default',
+  tone = 'muted',
 }: {
   label: string;
-  tone?: 'default' | 'accent' | 'success' | 'danger';
+  tone?: Extract<Tone, 'muted' | 'secondary' | 'accent' | 'success' | 'danger' | 'warning' | 'marked'>;
 }) {
   const { colors } = useTheme();
-  const bg = {
-    default: colors.surfaceAlt,
-    accent: colors.accentSoft,
-    success: colors.successSoft,
-    danger: colors.dangerSoft,
-  }[tone];
-  const fg = ({ default: 'muted', accent: 'accent', success: 'success', danger: 'danger' } as const)[tone];
   return (
-    <View style={[styles.pill, { backgroundColor: bg }]}>
-      <Text variant="caption" tone={fg} style={styles.pillText}>
+    <View style={[styles.pill, { borderColor: colors.borderStrong }]}>
+      <Text variant="caption" tone={tone}>
         {label}
       </Text>
     </View>
@@ -91,17 +85,18 @@ const styles = StyleSheet.create({
   chip: {
     minHeight: 36,
     paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm + 2,
     borderWidth: 1,
     justifyContent: 'center',
   },
+  pressed: { opacity: 0.8 },
   row: { flexDirection: 'row', gap: spacing.sm },
   wrap: { flexWrap: 'wrap' },
   pill: {
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.sm - 2,
     paddingVertical: 2,
-    borderRadius: radius.pill,
+    borderRadius: radius.xs,
+    borderWidth: 1,
     alignSelf: 'flex-start',
   },
-  pillText: { fontWeight: '600' },
 });

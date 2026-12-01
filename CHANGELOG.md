@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+A calmer, more legible interface, and a choice of light or dark.
+
+- **Appearance:** Settings → Appearance offers System, Light or Dark. The choice is saved and also applies to native UI (switches, alerts, keyboard, tab bar). Dark mode is graphite instead of navy.
+- **New look:** grey, paper-toned neutrals with one blue-black ink accent for the action, the selection and the key figure; green and red only mean right and wrong. Weights are 400/500, with Source Serif 4 for large headlines and figures only.
+- **Home:** the countdown to exam day is the headline; today's goal is a row of answer-sheet squares, one per question, and the streak week uses the same squares.
+- **Concept cards:** "Remember this" is set as a margin note in the reading serif; metadata (subtopic, sample, AI-written, law date) is one quiet line instead of a row of pills.
+- **Tests:** option keys are squares like the CBT paper; the bottom bar fits narrow phones (Previous is an icon button); no emoji in the "in a row" note.
+- Lists in cards have hairline separators; section titles sit with the group they name; charts use the ink accent, with red only for weak areas.
+- The splash screen is graphite in dark mode (needs a new build).
+
 ## 1.2.1 — 2026-11-29
 
 Production hardening before the first public release.

@@ -9,6 +9,8 @@ import { t } from '@/i18n';
 import { analyticsService } from '@/services/analyticsService';
 import { gamificationService } from '@/services/gamificationService';
 import { useSettings } from '@/stores/settings';
+
+import { TIER_LABEL } from '../shared/display';
 import {
   accuracyColor,
   BarRow,
@@ -18,7 +20,6 @@ import {
   LineChart,
   ListRow,
   pct,
-  Pill,
   Row,
   Screen,
   SectionTitle,
@@ -50,12 +51,12 @@ export function ProgressScreen() {
       />
 
       {game ? (
-        <Card>
+        <Card list>
           <ListRow
             icon="trophy-outline"
             title={t('progress.achievements')}
             subtitle={t('game.achievementsSubtitle')}
-            right={<Pill label={`${badges.earned}/${badges.total}`} tone="accent" />}
+            right={`${badges.earned}/${badges.total}`}
             onPress={() => router.push('/achievements')}
           />
         </Card>
@@ -82,7 +83,7 @@ export function ProgressScreen() {
                 accessibilityLabel={`Mock scores: ${p.trend.map((x) => pct(x.percent)).join(', ')}`}
               />
             ) : (
-              <Text tone="muted">{t('progress.trendEmpty')}</Text>
+              <Text tone="secondary">{t('progress.trendEmpty')}</Text>
             )}
           </Card>
 
@@ -100,13 +101,13 @@ export function ProgressScreen() {
           </Card>
 
           <SectionTitle title={t('progress.topics')} />
-          <Card>
+          <Card list>
             {p.topics.slice(0, 10).map((topic) => (
               <ListRow
                 key={topic.topic}
                 title={topicLabel(topic.topic)}
                 subtitle={`${pct(topic.accuracy)} · ${topic.correct}/${topic.attempted}`}
-                right={topic.tier !== 'NONE' ? <Pill label={topic.tier} tone="success" /> : undefined}
+                right={topic.tier !== 'NONE' ? TIER_LABEL[topic.tier] : undefined}
                 onPress={() => router.push(`/topic/${topic.topic}`)}
               />
             ))}
@@ -122,7 +123,7 @@ export function ProgressScreen() {
                     label={tag === 'UNTAGGED' ? 'Not tagged yet' : ERROR_TAG_LABELS[tag]}
                     value={p.errorTags[tag] / wrongTotal}
                     detail={String(p.errorTags[tag])}
-                    color={tag === 'UNTAGGED' ? 'neutral' : 'danger'}
+                    color="neutral"
                   />
                 ))}
               </Card>
@@ -132,9 +133,9 @@ export function ProgressScreen() {
           <SectionTitle title={t('progress.confidence')} />
           <Card>
             <Text>{t('progress.sureWrong', { n: p.confidence.SURE.wrong })}</Text>
-            <Text tone="muted">{t('progress.luckyGuess', { n: p.confidence.GUESS.correct })}</Text>
+            <Text tone="secondary">{t('progress.luckyGuess', { n: p.confidence.GUESS.correct })}</Text>
             {p.slowWrong.length ? (
-              <Text tone="muted">{t('progress.slowWrong', { n: p.slowWrong.length })}</Text>
+              <Text tone="secondary">{t('progress.slowWrong', { n: p.slowWrong.length })}</Text>
             ) : null}
           </Card>
         </>

@@ -10,9 +10,9 @@ import { contentRepo } from '@/repositories/contentRepo';
 import { analyticsService } from '@/services/analyticsService';
 import { sessionService } from '@/services/sessionService';
 import { useSettings } from '@/stores/settings';
-import { Button, Card, EmptyState, ListRow, pct, Pill, Row, Screen, SectionTitle, Text } from '@/ui';
+import { Button, Card, EmptyState, ListRow, pct, Row, Screen, SectionTitle, Text } from '@/ui';
 
-const TIER_TONE = { NONE: 'default', BRONZE: 'accent', SILVER: 'default', GOLD: 'success' } as const;
+import { TIER_LABEL } from '../shared/display';
 
 export function TopicScreen() {
   const { topic: raw } = useLocalSearchParams<{ topic: string }>();
@@ -50,13 +50,15 @@ export function TopicScreen() {
       <Stack.Screen options={{ title: topicLabel(topic) }} />
 
       {data.stats ? (
-        <Card tone="primary">
+        <Card tone="raised">
           <Row>
-            <Text variant="bodyStrong" style={{ flex: 1 }}>
+            <Text style={{ flex: 1 }}>
               {t('topic.stats', { acc: pct(data.stats.accuracy), n: data.stats.evidence.freshAttempted })}
             </Text>
             {data.stats.tier !== 'NONE' ? (
-              <Pill label={data.stats.tier} tone={TIER_TONE[data.stats.tier]} />
+              <Text variant="label" tone="secondary">
+                {TIER_LABEL[data.stats.tier]}
+              </Text>
             ) : null}
           </Row>
         </Card>
@@ -80,7 +82,7 @@ export function TopicScreen() {
       {data.materials.length ? (
         <>
           <SectionTitle title={t('topic.notes')} />
-          <Card>
+          <Card list>
             {data.materials.map((m) => (
               <ListRow
                 key={m.id}
@@ -104,17 +106,18 @@ export function TopicScreen() {
       {data.cards.length === 0 ? (
         <EmptyState icon="book-outline" title={t('learn.noCards')} />
       ) : (
-        <Card>
+        <Card list>
           {data.cards.map(({ card, status }) => (
             <ListRow
               key={card.id}
               icon={
                 status === 'CHECKED'
-                  ? 'check-circle'
+                  ? 'check-circle-outline'
                   : status === 'READ'
                     ? 'eye-check-outline'
                     : 'circle-outline'
               }
+              iconColor={status === 'CHECKED' ? 'success' : 'textMuted'}
               title={localized(card.title, lang)}
               subtitle={card.isSample ? t('common.sample') : card.isAi ? t('common.ai') : undefined}
               onPress={() => router.push(`/card/${card.id}`)}

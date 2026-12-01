@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { learningConfig } from '@/config/learning';
 import { useQuery } from '@/db/useQuery';
@@ -14,7 +14,19 @@ import { contentRepo } from '@/repositories/contentRepo';
 import { gamificationService } from '@/services/gamificationService';
 import { sessionService } from '@/services/sessionService';
 import { useSettings } from '@/stores/settings';
-import { accuracyColor, BarRow, Button, Card, pct, Pill, Row, Screen, SectionTitle, Stat, Text } from '@/ui';
+import {
+  accuracyColor,
+  BarRow,
+  Button,
+  Card,
+  pct,
+  Row,
+  Screen,
+  SectionTitle,
+  spacing,
+  Stat,
+  Text,
+} from '@/ui';
 
 import { RewardsCard } from '../shared/gamification';
 
@@ -66,19 +78,27 @@ export function ResultScreen() {
     <Screen edges={[]}>
       <Stack.Screen options={{ title: t('result.title') }} />
 
-      <Card tone="primary">
-        <Text variant="label" tone="muted">
+      {/* The score is this screen's one big figure. */}
+      <Card style={styles.score}>
+        <Text variant="caption" tone="muted">
           {attempt.title}
         </Text>
-        <Text variant="display">
-          {o.correct} / {o.total}
-        </Text>
-        <Text tone="muted">{pct(o.total ? o.correct / o.total : 0)}</Text>
+        <View>
+          <Text variant="figure" accessibilityLabel={`${o.correct} out of ${o.total}`}>
+            {o.correct}
+            <Text variant="title" tone="muted">
+              {' '}
+              / {o.total}
+            </Text>
+          </Text>
+          <Text tone="secondary" tabular>
+            {pct(o.total ? o.correct / o.total : 0)}
+          </Text>
+        </View>
         {attempt.setId ? (
-          <Pill
-            label={attempt.isFirstAttempt ? t('result.firstAttempt') : t('result.repeat')}
-            tone={attempt.isFirstAttempt ? 'success' : 'accent'}
-          />
+          <Text variant="caption" tone={attempt.isFirstAttempt ? 'accent' : 'muted'}>
+            {attempt.isFirstAttempt ? t('result.firstAttempt') : t('result.repeat')}
+          </Text>
         ) : null}
       </Card>
 
@@ -117,7 +137,7 @@ export function ResultScreen() {
           <SectionTitle title={t('result.pacing')} />
           <Card>
             {pacing.map((p) => (
-              <Text key={p.minute} tone={p.delta < 0 ? 'danger' : 'default'}>
+              <Text key={p.minute} tone={p.delta < 0 ? 'danger' : 'default'} tabular>
                 {t('result.pacingLine', { m: p.minute, answered: p.answered, target: p.target })}
               </Text>
             ))}
@@ -142,7 +162,7 @@ export function ResultScreen() {
         </>
       ) : null}
 
-      <View style={{ gap: 8 }}>
+      <View style={styles.actions}>
         <Button
           label={t('result.review')}
           icon="clipboard-text-search-outline"
@@ -164,3 +184,8 @@ export function ResultScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  score: { padding: 20, gap: spacing.sm },
+  actions: { gap: spacing.sm },
+});

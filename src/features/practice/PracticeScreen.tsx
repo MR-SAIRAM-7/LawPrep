@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { learningConfig } from '@/config/learning';
 import { useQuery } from '@/db/useQuery';
@@ -16,7 +16,7 @@ import { attemptRepo } from '@/repositories/attemptRepo';
 import { contentRepo } from '@/repositories/contentRepo';
 import { metaRepo } from '@/repositories/metaRepo';
 import { sessionService, type PracticeSource } from '@/services/sessionService';
-import { Button, Card, ChipGroup, ListRow, Screen, SectionTitle, Text } from '@/ui';
+import { Button, Card, ChipGroup, ListRow, Screen, SectionTitle, spacing, Text } from '@/ui';
 
 const monthLabel = (ms: number) =>
   new Date(ms).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
@@ -80,69 +80,77 @@ export function PracticeScreen() {
 
   return (
     <Screen title={t('tab.practice')} subtitle={t('practice.subtitle')}>
-      <Card>
-        <Text variant="label" tone="muted">
-          {t('practice.source')}
-        </Text>
-        <ChipGroup
-          options={[
-            { value: 'ALL' as const, label: t('practice.sourceAll') },
-            { value: 'PYQ' as const, label: `${t('practice.sourcePyq')} (${data.pyqTotal})` },
-          ]}
-          value={pyqOnly ? 'PYQ' : 'ALL'}
-          onChange={(v) => {
-            setPyqOnly(v === 'PYQ');
-            setTopic('ALL');
-          }}
-        />
-        <Text variant="label" tone="muted">
-          {t('practice.section')}
-        </Text>
-        <ChipGroup
-          scroll
-          options={[
-            { value: 'ALL' as const, label: t('practice.all') },
-            ...SECTIONS.map((s) => ({ value: s, label: SECTION_LABELS[s].title })),
-          ]}
-          value={section}
-          onChange={(v) => {
-            setSection(v);
-            setTopic('ALL');
-          }}
-        />
-        <Text variant="label" tone="muted">
-          {t('practice.topic')}
-        </Text>
-        <ChipGroup
-          options={[
-            { value: 'ALL' as const, label: t('practice.all') },
-            ...topics.map((c) => ({ value: c.topic, label: `${topicLabel(c.topic)} (${c.count})` })),
-          ]}
-          value={topic}
-          onChange={setTopic}
-        />
-        <Text variant="label" tone="muted">
-          {t('practice.count')}
-        </Text>
-        <ChipGroup
-          options={learningConfig.practiceSessionSizes.map((n) => ({ value: n, label: String(n) }))}
-          value={count}
-          onChange={setCount}
-        />
-        <Button label={t('practice.start')} icon="play" onPress={() => start()} />
+      <Card style={styles.builder}>
+        <View style={styles.field}>
+          <Text variant="label" tone="muted">
+            {t('practice.source')}
+          </Text>
+          <ChipGroup
+            options={[
+              { value: 'ALL' as const, label: t('practice.sourceAll') },
+              { value: 'PYQ' as const, label: `${t('practice.sourcePyq')} (${data.pyqTotal})` },
+            ]}
+            value={pyqOnly ? 'PYQ' : 'ALL'}
+            onChange={(v) => {
+              setPyqOnly(v === 'PYQ');
+              setTopic('ALL');
+            }}
+          />
+        </View>
+        <View style={styles.field}>
+          <Text variant="label" tone="muted">
+            {t('practice.section')}
+          </Text>
+          <ChipGroup
+            scroll
+            options={[
+              { value: 'ALL' as const, label: t('practice.all') },
+              ...SECTIONS.map((s) => ({ value: s, label: SECTION_LABELS[s].title })),
+            ]}
+            value={section}
+            onChange={(v) => {
+              setSection(v);
+              setTopic('ALL');
+            }}
+          />
+        </View>
+        <View style={styles.field}>
+          <Text variant="label" tone="muted">
+            {t('practice.topic')}
+          </Text>
+          <ChipGroup
+            options={[
+              { value: 'ALL' as const, label: t('practice.all') },
+              ...topics.map((c) => ({ value: c.topic, label: `${topicLabel(c.topic)} (${c.count})` })),
+            ]}
+            value={topic}
+            onChange={setTopic}
+          />
+        </View>
+        <View style={styles.field}>
+          <Text variant="label" tone="muted">
+            {t('practice.count')}
+          </Text>
+          <ChipGroup
+            options={learningConfig.practiceSessionSizes.map((n) => ({ value: n, label: String(n) }))}
+            value={count}
+            onChange={setCount}
+          />
+        </View>
+        <Button label={t('practice.start')} icon="play-outline" onPress={() => start()} />
       </Card>
 
-      <Card>
+      <Card list>
         <ListRow
           icon="close-circle-outline"
           title={t('practice.wrong')}
-          subtitle={String(data.wrong)}
+          right={String(data.wrong)}
           onPress={data.wrong ? () => start('WRONG') : undefined}
         />
         <ListRow
           icon="star-outline"
           title={t('practice.bookmarked')}
-          subtitle={String(data.bookmarked)}
+          right={String(data.bookmarked)}
           onPress={data.bookmarked ? () => start('BOOKMARKED') : undefined}
         />
         <ListRow icon="cards-outline" title={t('revision.title')} onPress={() => router.push('/revision')} />
@@ -151,7 +159,7 @@ export function PracticeScreen() {
       {data.topicSets.length ? (
         <>
           <SectionTitle title={t('practice.topicSets')} />
-          <Card>
+          <Card list>
             {data.topicSets.map((s) => (
               <ListRow
                 key={s.id}
@@ -168,10 +176,12 @@ export function PracticeScreen() {
         <>
           <SectionTitle title={t('practice.currentAffairs')} />
           {caByMonth.map(([month, sets]) => (
-            <Card key={month}>
-              <Text variant="label" tone="muted">
-                {month}
-              </Text>
+            <Card key={month} list>
+              <View style={styles.month}>
+                <Text variant="label" tone="muted">
+                  {month}
+                </Text>
+              </View>
               {sets.map((s) => (
                 <ListRow
                   key={s.id}
@@ -187,3 +197,9 @@ export function PracticeScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  builder: { gap: spacing.lg + 4 },
+  field: { gap: spacing.sm },
+  month: { paddingTop: spacing.md, paddingBottom: spacing.xs },
+});

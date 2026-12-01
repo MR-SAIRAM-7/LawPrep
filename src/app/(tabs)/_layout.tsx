@@ -13,7 +13,7 @@ const TABS: { name: string; label: StringKey; icon: IconName }[] = [
   { name: 'learn', label: 'tab.learn', icon: 'book-open-page-variant-outline' },
   { name: 'practice', label: 'tab.practice', icon: 'pencil-outline' },
   { name: 'mocks', label: 'tab.mocks', icon: 'timer-outline' },
-  { name: 'progress', label: 'tab.progress', icon: 'chart-line' },
+  { name: 'progress', label: 'tab.progress', icon: 'chart-line-variant' },
 ];
 
 export default function TabsLayout() {
@@ -21,9 +21,12 @@ export default function TabsLayout() {
   return (
     <NativeTabs
       backgroundColor={colors.surface}
-      indicatorColor={colors.primarySoft}
-      iconColor={{ default: colors.textMuted, selected: colors.primary }}
-      labelStyle={{ default: { color: colors.textMuted }, selected: { color: colors.primary } }}>
+      indicatorColor={colors.accentSoft}
+      iconColor={{ default: colors.textMuted, selected: colors.accent }}
+      labelStyle={{
+        default: { color: colors.textMuted, fontWeight: '400' },
+        selected: { color: colors.text, fontWeight: '500' },
+      }}>
       {TABS.map((tab) => (
         <NativeTabs.Trigger key={tab.name} name={tab.name}>
           <NativeTabs.Trigger.Label>{t(tab.label)}</NativeTabs.Trigger.Label>

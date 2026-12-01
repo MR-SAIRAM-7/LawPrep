@@ -3,6 +3,8 @@ import {
   NotoSansTelugu_600SemiBold,
   useFonts,
 } from '@expo-google-fonts/noto-sans-telugu';
+// One weight from its own entry point, so the other sixteen are not bundled.
+import { SourceSerif4_500Medium } from '@expo-google-fonts/source-serif-4/500Medium';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as Notifications from 'expo-notifications';
@@ -18,10 +20,12 @@ import { registerBackgroundSync } from '@/services/backgroundSync';
 import { importBundledSeed } from '@/services/seedService';
 import { refreshTaxonomy } from '@/services/taxonomyService';
 import { syncService } from '@/services/syncService';
-import { getSettings } from '@/stores/settings';
-import { Button, spacing, Text, useTheme } from '@/ui';
+import { getSettings, useSettings } from '@/stores/settings';
+import { applyNativeAppearance, applyRootBackground, Button, spacing, Text, useTheme } from '@/ui';
 
 SplashScreen.preventAutoHideAsync();
+// Before the first frame, so native UI never shows the other theme.
+applyNativeAppearance(getSettings().appearance);
 
 /**
  * Last line of defence for a crash while rendering: instead of a blank screen (or a stuck
@@ -39,8 +43,8 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       contentContainerStyle={styles.error}
       accessibilityRole="alert">
       <Text variant="title">Something went wrong</Text>
-      <Text tone="muted">{error.message}</Text>
-      <Text tone="muted">Your saved progress has not been deleted.</Text>
+      <Text tone="secondary">{error.message}</Text>
+      <Text tone="secondary">Your saved progress has not been deleted.</Text>
       <Button label="Try again" icon="refresh" onPress={() => void retry()} />
     </ScrollView>
   );
@@ -71,8 +75,16 @@ export default function RootLayout() {
 
 function AppRoot() {
   const theme = useTheme();
+  const appearance = useSettings((s) => s.appearance);
   const migration = useMigrations(db, migrations);
-  const [fontsLoaded, fontError] = useFonts({ NotoSansTelugu_400Regular, NotoSansTelugu_600SemiBold });
+  const [fontsLoaded, fontError] = useFonts({
+    NotoSansTelugu_400Regular,
+    NotoSansTelugu_600SemiBold,
+    SourceSerif4_500Medium,
+  });
+
+  useEffect(() => applyNativeAppearance(appearance), [appearance]);
+  useEffect(() => applyRootBackground(theme.colors.bg), [theme.colors.bg]);
   const [seeded, setSeeded] = useState(false);
   const [bootError, setBootError] = useState<string | null>(null);
 
@@ -139,9 +151,9 @@ function AppRoot() {
       ...base,
       colors: {
         ...base.colors,
-        primary: theme.colors.primary,
+        primary: theme.colors.accent,
         background: theme.colors.bg,
-        card: theme.colors.surface,
+        card: theme.colors.bg,
         text: theme.colors.text,
         border: theme.colors.border,
       },
@@ -150,10 +162,10 @@ function AppRoot() {
 
   if (failure) {
     return (
-      <ScrollView contentContainerStyle={styles.error}>
+      <ScrollView style={{ backgroundColor: theme.colors.bg }} contentContainerStyle={styles.error}>
         <Text variant="title">Something went wrong while starting</Text>
-        <Text tone="muted">{failure}</Text>
-        <Text tone="muted">Your saved progress has not been deleted. Please report this error.</Text>
+        <Text tone="secondary">{failure}</Text>
+        <Text tone="secondary">Your saved progress has not been deleted. Please report this error.</Text>
       </ScrollView>
     );
   }
@@ -162,7 +174,14 @@ function AppRoot() {
   return (
     <ThemeProvider value={navTheme}>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
-      <Stack screenOptions={{ contentStyle: { backgroundColor: theme.colors.bg } }}>
+      <Stack
+        screenOptions={{
+          contentStyle: { backgroundColor: theme.colors.bg },
+          headerStyle: { backgroundColor: theme.colors.bg },
+          headerTitleStyle: { fontWeight: '500', fontSize: 17 },
+          headerShadowVisible: false,
+          headerTintColor: theme.colors.text,
+        }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="test/[attemptId]" options={{ headerShown: false, gestureEnabled: false }} />
       </Stack>

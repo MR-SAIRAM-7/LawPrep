@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
-import { spacing, TOUCH_TARGET, useTheme } from './theme';
+import { spacing, TOUCH_TARGET, useTheme, type Palette } from './theme';
 
 export function Row({
   children,
@@ -25,6 +25,10 @@ export function Row({
   );
 }
 
+/**
+ * Heading for the group that follows. Inside a screen (16 between children) it sits 32 below
+ * the previous group and 12 above its own, so it reads as part of what it names.
+ */
 export function SectionTitle({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <View style={styles.sectionTitle}>
@@ -36,12 +40,15 @@ export function SectionTitle({ title, action }: { title: string; action?: ReactN
   );
 }
 
+/** A figure and what it counts. Several sit side by side in a card. */
 export function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <View style={styles.stat}>
-      <Text variant="title">{value}</Text>
-      <Text variant="caption" tone="muted">
+      <Text variant="caption" tone="muted" numberOfLines={1}>
         {label}
+      </Text>
+      <Text variant="title" tabular>
+        {value}
       </Text>
       {hint ? (
         <Text variant="caption" tone="muted">
@@ -52,28 +59,59 @@ export function Stat({ label, value, hint }: { label: string; value: string; hin
   );
 }
 
+/** Quiet meta line: "Part A · Constitution · Previous-year question". Empty parts are skipped. */
+export function Meta({
+  items,
+  tone = 'muted',
+}: {
+  /** Falsy parts (including `0 && …`) are dropped. */
+  items: (string | 0 | null | undefined | false)[];
+  tone?: 'muted' | 'secondary';
+}) {
+  const text = items.filter(Boolean).join('  ·  ');
+  if (!text) return null;
+  return (
+    <Text variant="caption" tone={tone}>
+      {text}
+    </Text>
+  );
+}
+
 interface ListRowProps {
   title: string;
   subtitle?: string;
   icon?: IconName;
+  iconColor?: keyof Palette;
+  /** Trailing content; a count or status as quiet text. */
   right?: ReactNode;
   onPress?: () => void;
 }
 
-export function ListRow({ title, subtitle, icon, right, onPress }: ListRowProps) {
+export function ListRow({ title, subtitle, icon, iconColor = 'textMuted', right, onPress }: ListRowProps) {
   const { colors } = useTheme();
   const content = (
     <>
-      {icon ? <Icon name={icon} color="primary" /> : null}
+      {icon ? (
+        <View style={styles.iconBox}>
+          <Icon name={icon} color={iconColor} />
+        </View>
+      ) : null}
       <View style={styles.flex}>
-        <Text variant="bodyStrong">{title}</Text>
+        <Text>{title}</Text>
         {subtitle ? (
           <Text variant="caption" tone="muted">
             {subtitle}
           </Text>
         ) : null}
       </View>
-      {right ?? (onPress ? <Icon name="chevron-right" color="textMuted" /> : null)}
+      {typeof right === 'string' ? (
+        <Text variant="label" tone="muted" tabular>
+          {right}
+        </Text>
+      ) : (
+        right
+      )}
+      {onPress ? <Icon name="chevron-right" color="textMuted" /> : null}
     </>
   );
   if (!onPress) return <View style={styles.listRow}>{content}</View>;
@@ -82,7 +120,7 @@ export function ListRow({ title, subtitle, icon, right, onPress }: ListRowProps)
       onPress={onPress}
       accessibilityRole="button"
       android_ripple={{ color: colors.border }}
-      style={styles.listRow}>
+      style={({ pressed }) => [styles.listRow, pressed && styles.pressed]}>
       {content}
     </Pressable>
   );
@@ -101,12 +139,12 @@ export function EmptyState({
 }) {
   return (
     <View style={styles.empty}>
-      <Icon name={icon} size={40} color="textMuted" />
+      <Icon name={icon} size={32} color="textMuted" />
       <Text variant="heading" align="center">
         {title}
       </Text>
       {body ? (
-        <Text tone="muted" align="center">
+        <Text tone="secondary" align="center">
           {body}
         </Text>
       ) : null}
@@ -124,15 +162,23 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   wrap: { flexWrap: 'wrap' },
   flex: { flex: 1 },
-  sectionTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
-  stat: { flex: 1, gap: 2 },
+  sectionTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+    marginBottom: -spacing.xs,
+  },
+  stat: { flex: 1, gap: spacing.xs },
+  iconBox: { width: 24, alignItems: 'center' },
   listRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    minHeight: TOUCH_TARGET + 8,
-    paddingVertical: spacing.sm,
+    minHeight: TOUCH_TARGET + 4,
+    paddingVertical: spacing.md,
   },
+  pressed: { opacity: 0.7 },
   empty: {
     alignItems: 'center',
     gap: spacing.sm,

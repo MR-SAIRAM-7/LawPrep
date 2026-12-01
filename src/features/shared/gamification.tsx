@@ -6,9 +6,9 @@ import { t } from '@/i18n';
 import type { SessionReward } from '@/services/gamificationService';
 import { Card, Icon, ProgressBar, Row, Text, radius, spacing, useTheme, type IconName } from '@/ui';
 
-const TIER_COLOR = { bronze: 'accent', silver: 'primary', gold: 'success' } as const;
+const TIER_LABEL: Record<string, string> = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' };
 
-/** Seven dots, oldest to today; filled when the day counted toward the streak. */
+/** Seven answer-sheet squares, oldest to today; filled when the day counted toward the streak. */
 export function StreakWeek({
   days,
 }: {
@@ -16,20 +16,20 @@ export function StreakWeek({
 }) {
   const { colors } = useTheme();
   return (
-    <Row gap={6}>
+    <Row gap={spacing.sm}>
       {days.map((d) => (
         <View key={d.day} style={styles.dayCol} accessibilityLabel={`${d.day}${d.done ? ', counted' : ''}`}>
           <View
             style={[
-              styles.dot,
+              styles.day,
               {
                 backgroundColor: d.done ? colors.accent : colors.surfaceAlt,
-                borderColor: d.isToday ? colors.accent : 'transparent',
+                borderColor: d.isToday && !d.done ? colors.accent : 'transparent',
               },
             ]}>
-            {d.done ? <Icon name="fire" size={14} color="onPrimary" /> : null}
+            {d.done ? <Icon name="check" size={14} color="onAccent" /> : null}
           </View>
-          <Text variant="caption" tone={d.isToday ? 'accent' : 'muted'}>
+          <Text variant="caption" tone={d.isToday ? 'default' : 'muted'}>
             {d.label}
           </Text>
         </View>
@@ -52,18 +52,18 @@ export function LevelBar({
   xp: number;
 }) {
   return (
-    <View style={{ gap: 6 }}>
+    <View style={styles.level}>
       <Row>
-        <Icon name="star-four-points-outline" color="primary" size={18} />
-        <Text variant="label" style={{ flex: 1 }}>
+        <Icon name="scale-balance" color="textMuted" />
+        <Text variant="bodyStrong" style={styles.flex}>
           {title}
         </Text>
-        <Text variant="caption" tone="muted">
+        <Text variant="label" tone="secondary" tabular>
           {t('game.xp', { n: xp })}
         </Text>
       </Row>
-      <ProgressBar value={progress} color="primary" />
-      <Text variant="caption" tone="muted">
+      <ProgressBar value={progress} />
+      <Text variant="caption" tone="muted" tabular>
         {nextTitle && xpToNext != null
           ? t('game.toNext', { n: xpToNext, title: nextTitle })
           : t('game.topLevel')}
@@ -74,31 +74,29 @@ export function LevelBar({
 
 export function AchievementTile({ a }: { a: AchievementProgress }) {
   const { colors } = useTheme();
-  const tone = TIER_COLOR[a.def.tier];
   return (
     <View
-      style={[
-        styles.tile,
-        { borderColor: a.earned ? colors[tone] : colors.border, backgroundColor: colors.surface },
-      ]}
+      style={[styles.tile, { borderColor: colors.border, backgroundColor: colors.surface }]}
       accessibilityLabel={`${a.def.title}: ${a.def.description}${a.earned ? ', earned' : `, ${a.current} of ${a.def.target}`}`}>
-      <View style={[styles.badge, { backgroundColor: a.earned ? colors[`${tone}Soft`] : colors.surfaceAlt }]}>
-        <Icon name={a.def.icon as IconName} size={26} color={a.earned ? tone : 'textMuted'} />
+      <View style={[styles.badge, { backgroundColor: a.earned ? colors.accentSoft : colors.surfaceAlt }]}>
+        <Icon name={a.def.icon as IconName} size={22} color={a.earned ? 'accent' : 'textMuted'} />
       </View>
-      <Text variant="label" align="center" numberOfLines={2}>
-        {a.def.title}
-      </Text>
-      <Text variant="caption" tone="muted" align="center" numberOfLines={2}>
-        {a.def.description}
-      </Text>
+      <View style={styles.tileText}>
+        <Text variant="label" numberOfLines={2}>
+          {a.def.title}
+        </Text>
+        <Text variant="caption" tone="muted" numberOfLines={2}>
+          {a.def.description}
+        </Text>
+      </View>
       {a.earned ? (
-        <Text variant="caption" tone={tone}>
-          {t('game.earned')}
+        <Text variant="caption" tone="accent">
+          {t('game.earned')} · {TIER_LABEL[a.def.tier] ?? a.def.tier}
         </Text>
       ) : (
-        <View style={{ alignSelf: 'stretch', gap: 2 }}>
-          <ProgressBar value={a.progress} color={tone} />
-          <Text variant="caption" tone="muted" align="center">
+        <View style={styles.tileProgress}>
+          <ProgressBar value={a.progress} height={4} />
+          <Text variant="caption" tone="muted" tabular>
             {Math.min(a.current, a.def.target)}/{a.def.target}
           </Text>
         </View>
@@ -118,16 +116,14 @@ export function UnlockBanner({
   const { colors } = useTheme();
   return (
     <View
-      style={[styles.unlock, { backgroundColor: colors.surface, borderColor: colors.accent }]}
+      style={[styles.unlock, { backgroundColor: colors.surface, borderColor: colors.border }]}
       accessibilityLiveRegion="polite"
       accessibilityLabel={`${t('game.unlocked')}: ${a.title}. ${a.description}`}>
-      <Icon
-        name={a.icon as IconName}
-        color={TIER_COLOR[a.tier as keyof typeof TIER_COLOR] ?? 'accent'}
-        size={26}
-      />
-      <View style={{ flex: 1 }}>
-        <Text variant="label" tone="accent">
+      <View style={[styles.unlockIcon, { backgroundColor: colors.accentSoft }]}>
+        <Icon name={a.icon as IconName} color="accent" />
+      </View>
+      <View style={styles.flex}>
+        <Text variant="caption" tone="accent">
           {t('game.unlocked')}
         </Text>
         <Text variant="bodyStrong">{a.title}</Text>
@@ -136,7 +132,7 @@ export function UnlockBanner({
         </Text>
       </View>
       {onPress ? (
-        <Text variant="label" tone="primary" onPress={onPress} accessibilityRole="link">
+        <Text variant="label" tone="accent" onPress={onPress} accessibilityRole="link">
           {t('common.view')}
         </Text>
       ) : null}
@@ -144,7 +140,7 @@ export function UnlockBanner({
   );
 }
 
-/** The celebration after a session: XP, level, streak, new achievements. */
+/** What a session earned: XP, level, streak, new achievements. */
 export function RewardsCard({
   reward,
   onAchievements,
@@ -154,35 +150,38 @@ export function RewardsCard({
 }) {
   const { colors } = useTheme();
   return (
-    <Card tone="accent">
-      <Row>
-        <Icon name="star-circle" color="accent" size={30} />
-        <View style={{ flex: 1 }}>
-          <Text variant="title">{t('game.gained', { n: reward.xpGained })}</Text>
-          <Text variant="caption" tone="muted">
-            {reward.leveledUp ? t('game.levelUp', { title: reward.levelAfter }) : reward.levelAfter}
-          </Text>
-        </View>
-      </Row>
-      {reward.lines.map((l) => (
-        <Row key={l.label}>
-          <Text variant="caption" style={{ flex: 1 }}>
-            {l.label}
-          </Text>
-          <Text variant="label" tone="accent">
-            +{l.amount}
-          </Text>
-        </Row>
-      ))}
-      <ProgressBar value={reward.levelProgress} color="accent" />
-      <Text variant="caption" tone="muted">
-        {reward.nextLevel && reward.xpToNext != null
-          ? t('game.toNext', { n: reward.xpToNext, title: reward.nextLevel })
-          : t('game.topLevel')}
-      </Text>
-      <View style={[styles.streakLine, { backgroundColor: colors.surface }]}>
-        <Icon name="fire" color="accent" />
-        <Text variant="bodyStrong" style={{ flex: 1 }}>
+    <Card>
+      <View>
+        <Text variant="title" tabular>
+          {t('game.gained', { n: reward.xpGained })}
+        </Text>
+        <Text variant="caption" tone="muted">
+          {reward.leveledUp ? t('game.levelUp', { title: reward.levelAfter }) : reward.levelAfter}
+        </Text>
+      </View>
+      <View style={styles.lines}>
+        {reward.lines.map((l) => (
+          <Row key={l.label}>
+            <Text tone="secondary" style={styles.flex}>
+              {l.label}
+            </Text>
+            <Text variant="label" tone="secondary" tabular>
+              +{l.amount}
+            </Text>
+          </Row>
+        ))}
+      </View>
+      <View style={styles.level}>
+        <ProgressBar value={reward.levelProgress} />
+        <Text variant="caption" tone="muted" tabular>
+          {reward.nextLevel && reward.xpToNext != null
+            ? t('game.toNext', { n: reward.xpToNext, title: reward.nextLevel })
+            : t('game.topLevel')}
+        </Text>
+      </View>
+      <View style={[styles.streakLine, { backgroundColor: colors.surfaceAlt }]}>
+        <Icon name="fire" color="textSecondary" />
+        <Text style={styles.flex}>
           {reward.todayCounts
             ? reward.streakExtended
               ? t('game.streakExtended', { n: reward.streak })
@@ -193,7 +192,7 @@ export function RewardsCard({
       {reward.achievements.map((a) => (
         <UnlockBanner key={a.id} a={a} />
       ))}
-      <Text variant="label" tone="primary" onPress={onAchievements} accessibilityRole="link">
+      <Text variant="label" tone="accent" onPress={onAchievements} accessibilityRole="link">
         {t('game.seeAchievements')}
       </Text>
     </Card>
@@ -201,37 +200,49 @@ export function RewardsCard({
 }
 
 const styles = StyleSheet.create({
-  dayCol: { alignItems: 'center', gap: 2, flex: 1 },
-  dot: {
+  flex: { flex: 1 },
+  dayCol: { alignItems: 'center', gap: spacing.xs, flex: 1 },
+  day: {
     width: 28,
     height: 28,
-    borderRadius: 14,
-    borderWidth: 2,
+    borderRadius: radius.sm,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  level: { gap: spacing.sm },
+  lines: { gap: spacing.xs },
   tile: {
     width: '48%',
-    borderWidth: 1.5,
-    borderRadius: radius.md,
+    borderWidth: 1,
+    borderRadius: radius.lg,
     padding: spacing.md,
-    gap: 6,
-    alignItems: 'center',
+    gap: spacing.md,
   },
-  badge: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  tileText: { gap: 2 },
+  tileProgress: { gap: spacing.xs },
+  badge: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   streakLine: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    padding: spacing.sm,
-    borderRadius: radius.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
   },
   unlock: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+  },
+  unlockIcon: {
+    width: 36,
+    height: 36,
     borderRadius: radius.md,
-    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

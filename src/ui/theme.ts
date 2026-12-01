@@ -1,74 +1,98 @@
 /**
  * Design tokens. Screens use these through `useTheme()`; never hard-code colours.
- * Palette: calm indigo for trust and focus, a saffron accent for progress moments.
+ *
+ * Direction: a law student's desk. Neutrals are graphite leaning very slightly toward paper,
+ * one blue-black ink accent marks the action, the selection and the figure that matters,
+ * and green/red only ever mean right and wrong.
  */
-import { useColorScheme } from 'react-native';
+import { useColorScheme, type TextStyle } from 'react-native';
+
+import { useSettings, type AppearancePreference } from '@/stores/settings';
 
 const light = {
-  bg: '#F5F6FA',
+  bg: '#F7F7F5',
   surface: '#FFFFFF',
-  surfaceAlt: '#EDF0F7',
-  border: '#DCE1EC',
-  text: '#121829',
-  textMuted: '#586178',
-  primary: '#2B3F9E',
-  onPrimary: '#FFFFFF',
-  primarySoft: '#E4E8F9',
-  accent: '#B86E0A',
-  accentSoft: '#FBEEDA',
-  success: '#1D7F53',
-  successSoft: '#DCF2E6',
-  danger: '#BE3A34',
-  dangerSoft: '#FBE2E0',
-  marked: '#6B47C2',
-  markedSoft: '#ECE5FB',
-  neutral: '#C7CDDB',
-  overlay: 'rgba(10, 14, 28, 0.45)',
+  /** Raised step: inputs, tracks, quiet panels. */
+  surfaceAlt: '#F0EFEC',
+  border: 'rgba(28, 27, 25, 0.09)',
+  borderStrong: 'rgba(28, 27, 25, 0.16)',
+  text: '#1C1B19',
+  textSecondary: '#55524D',
+  textMuted: '#726E67',
+  /** Blue-black ink: selection, links, key figures. */
+  accent: '#2C4391',
+  onAccent: '#FFFFFF',
+  accentSoft: '#E9ECF6',
+  /** Primary button fill. */
+  action: '#2C4391',
+  onAction: '#FFFFFF',
+  success: '#1E7A4C',
+  successSoft: '#E7F2EB',
+  danger: '#B83A32',
+  dangerSoft: '#F8EAE8',
+  warning: '#94590E',
+  /** Marked-for-review, as on the CBT question palette. */
+  marked: '#6A4BB5',
+  /** Neutral data, like bars that are not the point of the chart. */
+  neutral: '#BDB9B2',
+  overlay: 'rgba(20, 19, 17, 0.45)',
 };
 
 export type Palette = typeof light;
 
 const dark: Palette = {
-  bg: '#0D111E',
-  surface: '#161B2C',
-  surfaceAlt: '#1F2539',
-  border: '#2B324B',
-  text: '#ECEFF8',
-  textMuted: '#A0A8BE',
-  primary: '#93A5FF',
-  onPrimary: '#0D111E',
-  primarySoft: '#232B52',
-  accent: '#F0A945',
-  accentSoft: '#3A2B13',
-  success: '#52C48E',
-  successSoft: '#13301F',
-  danger: '#F27E76',
-  dangerSoft: '#3A1919',
-  marked: '#B59EFF',
-  markedSoft: '#2B2350',
-  neutral: '#3A4260',
+  bg: '#141413',
+  surface: '#1C1B1A',
+  surfaceAlt: '#262523',
+  border: 'rgba(237, 235, 231, 0.09)',
+  borderStrong: 'rgba(237, 235, 231, 0.16)',
+  text: '#EDEBE7',
+  textSecondary: '#ABA7A0',
+  textMuted: '#8C8881',
+  accent: '#9FB1F2',
+  onAccent: '#141413',
+  accentSoft: '#222838',
+  // On dark the primary button is off-white paper with dark text; the ink stays for selection.
+  action: '#EDEBE7',
+  onAction: '#141413',
+  success: '#5BBF8A',
+  successSoft: '#16261D',
+  danger: '#EE7B70',
+  dangerSoft: '#2D1B19',
+  warning: '#D9A35A',
+  marked: '#B39BF0',
+  neutral: '#4D4B47',
   overlay: 'rgba(0, 0, 0, 0.6)',
 };
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { sm: 8, md: 12, lg: 16, pill: 999 } as const;
+/** Tags and keys 6, controls 10, cards 12, sheets and dialogs 16. */
+export const radius = { xs: 4, sm: 6, md: 10, lg: 12, xl: 16, pill: 999 } as const;
 
 export const fonts = {
-  /** System font for Latin text keeps the APK small. */
+  /** System font for Latin interface text keeps the APK small. */
   latin: undefined as string | undefined,
+  /** Large headlines and figures only, never labels or buttons. */
+  serif: 'SourceSerif4_500Medium',
   telugu: 'NotoSansTelugu_400Regular',
   teluguBold: 'NotoSansTelugu_600SemiBold',
 };
 
+type Variant = TextStyle & { fontSize: number; lineHeight: number };
+
 export const typography = {
-  display: { fontSize: 28, lineHeight: 34, fontWeight: '700' },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: '700' },
-  heading: { fontSize: 17, lineHeight: 24, fontWeight: '600' },
+  /** The countdown on Home and the score on Result. */
+  figure: { fontSize: 44, lineHeight: 50, fontFamily: fonts.serif, fontVariant: ['tabular-nums'] },
+  display: { fontSize: 30, lineHeight: 36, fontFamily: fonts.serif },
+  title: { fontSize: 24, lineHeight: 30, fontFamily: fonts.serif },
+  /** Serif reading text for the one passage a screen wants remembered. */
+  quote: { fontSize: 19, lineHeight: 28, fontFamily: fonts.serif },
+  heading: { fontSize: 17, lineHeight: 24, fontWeight: '500' },
   body: { fontSize: 15, lineHeight: 22, fontWeight: '400' },
-  bodyStrong: { fontSize: 15, lineHeight: 22, fontWeight: '600' },
-  label: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  bodyStrong: { fontSize: 15, lineHeight: 22, fontWeight: '500' },
+  label: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
   caption: { fontSize: 12, lineHeight: 16, fontWeight: '400' },
-} as const;
+} satisfies Record<string, Variant>;
 
 export type TypographyVariant = keyof typeof typography;
 
@@ -88,6 +112,17 @@ export interface Theme {
 const lightTheme: Theme = { dark: false, colors: light, spacing, radius };
 const darkTheme: Theme = { dark: true, colors: dark, spacing, radius };
 
+/** The scheme in use: the Settings choice, or the phone's when that is "System". */
+export function resolveScheme(
+  preference: AppearancePreference,
+  system: string | null | undefined,
+): 'light' | 'dark' {
+  if (preference !== 'system') return preference;
+  return system === 'dark' ? 'dark' : 'light';
+}
+
 export function useTheme(): Theme {
-  return useColorScheme() === 'dark' ? darkTheme : lightTheme;
+  const preference = useSettings((s) => s.appearance);
+  const system = useColorScheme();
+  return resolveScheme(preference, system) === 'dark' ? darkTheme : lightTheme;
 }
